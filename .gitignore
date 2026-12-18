@@ -10,10 +10,7 @@ node_modules/
 .env.test.local
 .env.production.local
 *.local
-AGENTS.md
-agents.md
-[aA][gG][eE][nN][tT][sS].[mM][dD]
-*[aA][gG][eE][nN][tT][sS]*.[mM][dD]
+temp
 
 # Production Builds & Frameworks
 dist/
