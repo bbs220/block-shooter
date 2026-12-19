@@ -3,8 +3,8 @@ import {
   GizmoHelper,
   GizmoViewport,
   PerspectiveCamera,
-  Stats,
 } from "@react-three/drei";
+import { PerfMonitor } from "r3f-monitor";
 import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
 import { useEffect, Suspense } from "react";
@@ -47,10 +47,15 @@ const PrimaryScene = () => {
         <PerspectiveCamera makeDefault fov={FOV}>
           <WeaponViewmodel />
         </PerspectiveCamera>
-        <GizmoHelper alignment="top-left" margin={[60, 120]}>
+        <GizmoHelper alignment="top-left" margin={[60, 300]}>
           <GizmoViewport labelColor="white" visible={showGizmo} />
         </GizmoHelper>
-        <Stats showPanel={showFPS ? 0 : 4} />
+        {showFPS && (
+          <PerfMonitor
+            position="top-left"
+            style={{ marginTop: "5rem", marginLeft: "0.5rem" }}
+          />
+        )}
         <SkyBox />
         <>
           {/* captures mouse and moves camera for local player */}
