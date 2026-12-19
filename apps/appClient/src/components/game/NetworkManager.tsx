@@ -68,6 +68,14 @@ const NetworkManager = () => {
       });
     });
 
+    socket.on("match_reset", () => {
+      useGameStore.getState().clearKillFeed();
+    });
+
+    socket.on("server_full", (data: { maxPlayers: number }) => {
+      console.warn(`server full max players ${data.maxPlayers}`);
+    });
+
     return () => {
       // clear interval before disconnecting
       clearInterval(pingInterval);

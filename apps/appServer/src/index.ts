@@ -3,6 +3,7 @@ import { logger } from "./utils/logger.js";
 import { Server } from "socket.io";
 import RAPIER from "@dimforge/rapier3d-compat";
 import http from "http";
+import crypto from "crypto";
 import { expressApp } from "./expressApp.js";
 import { getFullState, matchData, players } from "./state/gameState.js";
 import {
@@ -17,7 +18,7 @@ import {
 } from "./events/playerEvents.js";
 import { getRandomSpawn } from "./utils/helpers.js";
 import { envValid } from "./utils/envValid.js";
-import { GRAVITY, MAPS } from "@block-shooter/shared";
+import { GRAVITY, MAPS, WEAPONS } from "@block-shooter/shared";
 
 const PORT = Number(envValid.PORT) || 9208;
 
@@ -141,6 +142,12 @@ async function startServer() {
       handleReload(socket.id);
     });
 
+    socket.on("ping", (callback?: () => void) => {
+      if (typeof callback === "function") {
+        callback();
+      }
+    });
+
     socket.on("disconnect", (reason) => {
       handleDisconnect(socket.id, reason);
     });
@@ -173,7 +180,7 @@ async function startServer() {
           p.deaths += 1;
 
           io.emit("kill_feed", {
-            id: Math.random().toString(36).substring(2, 9),
+            id: crypto.randomUUID(),
             shooter: "Environment",
             target: p.name,
             weapon: "Gravity",
@@ -237,12 +244,18 @@ async function startServer() {
 
   setInterval(gameLoop, tickInterval);
 
+  let matchResetTimer: NodeJS.Timeout | null = null;
+
   // the 1hz slow loop for the match timer
   setInterval(() => {
     const playerCount = players.size;
 
     // if the server is completely empty, reset and wait.
     if (playerCount === 0) {
+      if (matchResetTimer) {
+        clearTimeout(matchResetTimer);
+        matchResetTimer = null;
+      }
       if (matchData.matchState !== "waiting") {
         matchData.matchState = "waiting";
         matchData.timeRemaining = 240;
@@ -269,7 +282,11 @@ async function startServer() {
         logger.info("match has ended!");
 
         // simple mvp reset: wait 5 seconds, then restart the match
-        setTimeout(() => {
+        if (matchResetTimer) {
+          clearTimeout(matchResetTimer);
+        }
+        matchResetTimer = setTimeout(() => {
+          matchResetTimer = null;
           // double check if everyone left during the 5-second scoreboard screen
           matchData.matchState = players.size > 0 ? "playing" : "waiting";
           matchData.timeRemaining = 240;
@@ -283,14 +300,30 @@ async function startServer() {
 
           // reset all players' stats and health for the new match
           players.forEach((p) => {
+            if (p.reloadTimer) {
+              clearTimeout(p.reloadTimer);
+              p.reloadTimer = null;
+            }
+            if (p.respawnTimer) {
+              clearTimeout(p.respawnTimer);
+              p.respawnTimer = null;
+            }
             p.kills = 0;
             p.deaths = 0;
             p.health = 100;
             p.isDead = false;
+            p.isReloading = false;
+            p.magazines = {
+              assaultRifle: WEAPONS.assaultRifle.magSize,
+              pistol: WEAPONS.pistol.magSize,
+              burstRifle: WEAPONS.burstRifle.magSize,
+            };
+            p.ammo = p.magazines[p.currentWeapon];
 
             // teleport everyone back to a proper team spawn point
             const newSpawn = getRandomSpawn(p.team);
             p.x = newSpawn.x;
+            p.y = 10.0;
             p.z = newSpawn.z;
             p.body.setTranslation(
               {
@@ -300,8 +333,10 @@ async function startServer() {
               },
               true,
             ); // 'true' wakes the body up if it went to sleep
+            p.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
           });
 
+          io.emit("match_reset");
           logger.info("new match started!");
         }, 5000);
       }
