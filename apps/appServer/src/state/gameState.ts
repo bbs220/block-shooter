@@ -11,20 +11,46 @@ export const matchData = {
   teamScores: { red: 0, blue: 0 },
 };
 
-// helper to serialize state for socket broadcast
+// helper to serialize public state without private combat fields
 export const getFullState = () => {
   const safePlayers: Record<string, any> = {};
 
   players.forEach((player, id) => {
-    // extract timers physics body and private input before broadcast
-    const { reloadTimer, respawnTimer, body, input, ...safePlayerData } =
-      player;
-    safePlayers[id] = safePlayerData;
+    // omit private fields timers body and internal networking buffers
+    const {
+      reloadTimer,
+      respawnTimer,
+      body,
+      input,
+      magazines,
+      lastShotTime,
+      ammo,
+      isReloading,
+      lastProcessedSeq,
+      rttMs,
+      positionHistory,
+      ...publicPlayerData
+    } = player;
+    safePlayers[id] = publicPlayerData;
   });
 
   // bundle the payload
   return {
+    t: Date.now(),
     players: safePlayers,
-    ...matchData, // spread the match data so it sits at the root level of the payload
+    ...matchData,
+  };
+};
+
+// helper to serialize private state meant only for the owning socket
+export const getSelfState = (id: string) => {
+  const player = players.get(id);
+  if (!player) return null;
+
+  return {
+    ammo: player.ammo,
+    isReloading: player.isReloading,
+    currentWeapon: player.currentWeapon,
+    lastProcessedSeq: player.lastProcessedSeq,
   };
 };

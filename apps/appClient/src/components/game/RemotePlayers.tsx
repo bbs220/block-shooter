@@ -1,11 +1,17 @@
-import { useRef } from "react";
+import { useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { Clone, useGLTF } from "@react-three/drei";
 import { RigidBody } from "@react-three/rapier";
-import { useGameStore, type PlayerState } from "../../stores/useGameStore";
+import {
+  sampleRemoteTransform,
+  useGameStore,
+  type PlayerState,
+} from "../../stores/useGameStore";
 import RemotePlayersUI from "./ui/RemotePlayersUI";
 import { modelsBank } from "../../utils/assetPaths";
+
+const INTERP_DELAY_MS = 100;
 
 // plug your dialled-in numbers here
 const REMOTE_WEAPON_TRANSFORMS: Record<
@@ -60,10 +66,12 @@ const RemoteWeapon = ({ weaponId }: { weaponId: string }) => {
 // pure visual robot component
 const HoverBotModel = ({
   pos,
+  pitchRef,
   mainColor,
   glowColor,
 }: {
   pos: PlayerState;
+  pitchRef: MutableRefObject<number>;
   mainColor: string;
   glowColor: string;
 }) => {
@@ -78,7 +86,7 @@ const HoverBotModel = ({
     // clamp pitch to max 85 degrees to prevent neck snapping
     const maxPitch = Math.PI / 2.2;
     const targetPitch = THREE.MathUtils.clamp(
-      -(pos.pitch || 0),
+      -(pitchRef.current || 0),
       -maxPitch,
       maxPitch,
     );
@@ -315,7 +323,10 @@ const HoverBotModel = ({
 };
 
 // individual network entity wrapper
-const RemotePlayerItem = ({ pos }: { pos: PlayerState }) => {
+const RemotePlayerItem = ({ id, pos }: { id: string; pos: PlayerState }) => {
+  const groupRef = useRef<THREE.Group>(null);
+  const pitchRef = useRef(pos.pitch || 0);
+
   const mainColor =
     pos.team === "red"
       ? "#ff4444"
@@ -329,10 +340,29 @@ const RemotePlayerItem = ({ pos }: { pos: PlayerState }) => {
         ? "#8888ff"
         : "#00ffff";
 
+  useFrame(() => {
+    if (!groupRef.current) return;
+    const sample = sampleRemoteTransform(id, performance.now() - INTERP_DELAY_MS);
+    if (sample) {
+      groupRef.current.position.set(sample.x, sample.y, sample.z);
+      groupRef.current.rotation.y = sample.yaw;
+      pitchRef.current = sample.pitch;
+    } else {
+      groupRef.current.position.set(pos.x, pos.y, pos.z);
+      groupRef.current.rotation.y = pos.yaw;
+      pitchRef.current = pos.pitch;
+    }
+  });
+
   return (
-    <RigidBody type="kinematicPosition" position={[pos.x, pos.y, pos.z]}>
-      <group rotation={[0, pos.yaw, 0]}>
-        <HoverBotModel pos={pos} mainColor={mainColor} glowColor={glowColor} />
+    <RigidBody type="kinematicPosition">
+      <group ref={groupRef}>
+        <HoverBotModel
+          pos={pos}
+          pitchRef={pitchRef}
+          mainColor={mainColor}
+          glowColor={glowColor}
+        />
         <RemotePlayersUI player={pos} />
       </group>
     </RigidBody>
@@ -349,7 +379,7 @@ const RemotePlayers = () => {
       {Object.entries(players)
         .filter(([id, pos]) => id !== localId && !pos.isDead)
         .map(([id, pos]) => (
-          <RemotePlayerItem key={id} pos={pos} />
+          <RemotePlayerItem key={id} id={id} pos={pos} />
         ))}
     </>
   );

@@ -1,5 +1,12 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 
+export type PositionSample = {
+  t: number;
+  x: number;
+  y: number;
+  z: number;
+};
+
 export type ServerPlayerState = {
   name: string;
   color: string;
@@ -40,4 +47,9 @@ export type ServerPlayerState = {
     right: boolean;
     sprint: boolean;
   };
+  lastProcessedSeq: number;
+
+  // lag compensation and server measured latency
+  rttMs: number;
+  positionHistory: PositionSample[];
 };

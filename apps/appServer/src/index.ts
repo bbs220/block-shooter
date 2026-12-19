@@ -5,7 +5,12 @@ import RAPIER from "@dimforge/rapier3d-compat";
 import http from "http";
 import crypto from "crypto";
 import { expressApp } from "./expressApp.js";
-import { getFullState, matchData, players } from "./state/gameState.js";
+import {
+  getFullState,
+  getSelfState,
+  matchData,
+  players,
+} from "./state/gameState.js";
 import {
   applyPlayerMovement,
   handleConnection,
@@ -15,6 +20,7 @@ import {
   handleSwitchWeapon,
   handleReload,
   handleJump,
+  recordPositionHistory,
   scheduleRespawn,
 } from "./events/playerEvents.js";
 import { getRandomSpawn } from "./utils/helpers.js";
@@ -77,6 +83,8 @@ async function startServer() {
       : "http://localhost:5173";
 
   const io = new Server(expressServer, {
+    transports: ["websocket"],
+    perMessageDeflate: false,
     cors: {
       origin: corsOrigin,
       methods: ["GET", "POST"],
@@ -184,7 +192,21 @@ async function startServer() {
       }
     });
 
+    // server measured rtt ping for cheat resistant lag compensation
+    const rttInterval = setInterval(() => {
+      const p = players.get(socket.id);
+      if (!p || !socket.connected) return;
+      const sentAt = Date.now();
+      socket.emit("rtt_ping", () => {
+        const latest = players.get(socket.id);
+        if (latest) {
+          latest.rttMs = Math.min(400, Math.max(0, Date.now() - sentAt));
+        }
+      });
+    }, 2000);
+
     socket.on("disconnect", (reason) => {
+      clearInterval(rttInterval);
       handleDisconnect(socket.id, reason);
     });
 
@@ -193,12 +215,16 @@ async function startServer() {
     });
   });
 
-  const tickRate = 60;
-  const tickInterval = 1000 / tickRate;
+  const physicsHz = 60;
+  const fixedDtMs = 1000 / physicsHz;
+  const broadcastEveryTicks = 3;
+  const maxAccumulatorMs = 100;
 
-  let debugTickCounter = 0;
+  let lastFrameNs = process.hrtime.bigint();
+  let accumulatorMs = 0;
+  let tickCount = 0;
 
-  function gameLoop() {
+  function stepSimulation() {
     // apply authoritative player movement intents before stepping physics
     applyPlayerMovement();
 
@@ -269,19 +295,38 @@ async function startServer() {
       }
     });
 
-    debugTickCounter++;
-    if (debugTickCounter % 60 === 0) {
-      // very heavy logs do not run this for long time
-      // logger.info(
-      //   "SOCKET PAYLOAD SNAPSHOT:\n" + JSON.stringify(getFullState(), null, 2),
-      // );
-    }
+    recordPositionHistory(Date.now());
+    tickCount += 1;
 
-    // broadcast the clean serialized state
-    io.emit("state", getFullState());
+    // broadcast public snapshot and private self state at twenty hz
+    if (tickCount % broadcastEveryTicks === 0) {
+      io.emit("state", getFullState());
+      players.forEach((_p, id) => {
+        const selfState = getSelfState(id);
+        if (selfState) {
+          io.to(id).emit("self_state", selfState);
+        }
+      });
+    }
   }
 
-  setInterval(gameLoop, tickInterval);
+  function runFixedLoop() {
+    const nowNs = process.hrtime.bigint();
+    const elapsedMs = Number(nowNs - lastFrameNs) / 1e6;
+    lastFrameNs = nowNs;
+
+    accumulatorMs = Math.min(maxAccumulatorMs, accumulatorMs + elapsedMs);
+
+    while (accumulatorMs >= fixedDtMs) {
+      stepSimulation();
+      accumulatorMs -= fixedDtMs;
+    }
+
+    const delayMs = Math.max(1, fixedDtMs - accumulatorMs);
+    setTimeout(runFixedLoop, delayMs);
+  }
+
+  setTimeout(runFixedLoop, fixedDtMs);
 
   let matchResetTimer: NodeJS.Timeout | null = null;
 

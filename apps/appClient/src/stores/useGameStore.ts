@@ -29,9 +29,96 @@ export type PlayerState = {
 
   // weapon state
   currentWeapon: WeaponType;
+  ammo?: number;
+  isReloading?: boolean;
+};
+
+export type SelfState = {
   ammo: number;
   isReloading: boolean;
+  currentWeapon: WeaponType;
+  lastProcessedSeq: number;
 };
+
+export type SnapshotSample = {
+  t: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+};
+
+const MAX_BUFFER_MS = 1000;
+const remoteSnapshots = new Map<string, SnapshotSample[]>();
+
+// shortest angular delta between two radian angles
+function lerpAngle(a: number, b: number, t: number) {
+  let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  return a + diff * t;
+}
+
+// push latest server snapshot into per player interpolation buffers
+export function pushRemoteSnapshots(
+  players: Record<string, PlayerState>,
+  nowMs: number,
+) {
+  const cutoff = nowMs - MAX_BUFFER_MS;
+
+  for (const id of remoteSnapshots.keys()) {
+    if (!players[id] || players[id].isDead) {
+      remoteSnapshots.delete(id);
+    }
+  }
+
+  for (const [id, p] of Object.entries(players)) {
+    if (p.isDead) continue;
+    let buffer = remoteSnapshots.get(id);
+    if (!buffer) {
+      buffer = [];
+      remoteSnapshots.set(id, buffer);
+    }
+    buffer.push({
+      t: nowMs,
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      yaw: p.yaw,
+      pitch: p.pitch,
+    });
+    while (buffer.length > 0 && buffer[0].t < cutoff) {
+      buffer.shift();
+    }
+  }
+}
+
+// sample interpolated transform for a remote player at render time
+export function sampleRemoteTransform(id: string, renderTimeMs: number) {
+  const buffer = remoteSnapshots.get(id);
+  if (!buffer || buffer.length === 0) return null;
+  if (renderTimeMs <= buffer[0].t) return buffer[0];
+  const last = buffer[buffer.length - 1];
+  if (renderTimeMs >= last.t) return last;
+
+  for (let i = 0; i < buffer.length - 1; i++) {
+    const a = buffer[i];
+    const b = buffer[i + 1];
+    if (renderTimeMs >= a.t && renderTimeMs <= b.t) {
+      const span = b.t - a.t;
+      const alpha = span > 0 ? (renderTimeMs - a.t) / span : 0;
+      return {
+        t: renderTimeMs,
+        x: a.x + (b.x - a.x) * alpha,
+        y: a.y + (b.y - a.y) * alpha,
+        z: a.z + (b.z - a.z) * alpha,
+        yaw: lerpAngle(a.yaw, b.yaw, alpha),
+        pitch: a.pitch + (b.pitch - a.pitch) * alpha,
+      };
+    }
+  }
+  return last;
+}
 
 export type KillEvent = {
   id: string;
@@ -59,6 +146,7 @@ export type GameStore = {
 
   // players dictionary
   players: Record<string, PlayerState>;
+  selfState: SelfState;
 
   // actions
   setLocalId: (id: string) => void;
@@ -66,6 +154,7 @@ export type GameStore = {
   setIsConnected: (connected: boolean) => void;
   setPing: (ping: number) => void;
   setPlayers: (players: Record<string, PlayerState>) => void;
+  setSelfState: (selfState: SelfState) => void;
 
   // generic updater for match info
   updateMatchData: (data: Partial<GameStore>) => void;
@@ -99,6 +188,12 @@ export const useGameStore = create<GameStore>((set) => ({
   teamScores: { red: 0, blue: 0 },
 
   players: {},
+  selfState: {
+    ammo: 30,
+    isReloading: false,
+    currentWeapon: "assaultRifle",
+    lastProcessedSeq: 0,
+  },
 
   // setters
   setLocalId: (id) => set({ localId: id }),
@@ -128,7 +223,35 @@ export const useGameStore = create<GameStore>((set) => ({
       return { ping, connectionStatus: status };
     }),
 
-  setPlayers: (players) => set({ players }),
+  setPlayers: (players) =>
+    set((state) => {
+      if (state.localId && players[state.localId]) {
+        players[state.localId] = {
+          ...players[state.localId],
+          ammo: state.selfState.ammo,
+          isReloading: state.selfState.isReloading,
+        };
+      }
+      return { players };
+    }),
+  setSelfState: (selfState) =>
+    set((state) => {
+      if (state.localId && state.players[state.localId]) {
+        return {
+          selfState,
+          players: {
+            ...state.players,
+            [state.localId]: {
+              ...state.players[state.localId],
+              ammo: selfState.ammo,
+              isReloading: selfState.isReloading,
+              currentWeapon: selfState.currentWeapon,
+            },
+          },
+        };
+      }
+      return { selfState };
+    }),
   updateMatchData: (data) => set((state) => ({ ...state, ...data })),
 
   isLocked: false,

@@ -30,6 +30,7 @@ const playerInputSchema = z.object({
     .finite()
     .min(-Math.PI / 2)
     .max(Math.PI / 2),
+  seq: z.number().int().nonnegative().optional(),
 });
 
 const shootSchema = z.object({
@@ -91,6 +92,58 @@ export function applyPlayerMovement() {
 
     player.body.setLinvel({ x: vx, y: currentVel.y, z: vz }, true);
   });
+}
+
+const MAX_HISTORY_MS = 500;
+const MAX_REWIND_MS = 200;
+
+// record player position snapshot for hitscan lag compensation
+export function recordPositionHistory(now: number) {
+  const cutoff = now - MAX_HISTORY_MS;
+  players.forEach((player) => {
+    if (player.isDead) {
+      player.positionHistory.length = 0;
+      return;
+    }
+    player.positionHistory.push({
+      t: now,
+      x: player.x,
+      y: player.y,
+      z: player.z,
+    });
+    while (
+      player.positionHistory.length > 0 &&
+      player.positionHistory[0].t < cutoff
+    ) {
+      player.positionHistory.shift();
+    }
+  });
+}
+
+// interpolate a players historical position at target timestamp
+function samplePlayerHistory(
+  history: { t: number; x: number; y: number; z: number }[],
+  targetTime: number,
+) {
+  if (history.length === 0) return null;
+  if (targetTime <= history[0].t) return history[0];
+  const last = history[history.length - 1];
+  if (targetTime >= last.t) return last;
+
+  for (let i = 0; i < history.length - 1; i++) {
+    const a = history[i];
+    const b = history[i + 1];
+    if (targetTime >= a.t && targetTime <= b.t) {
+      const span = b.t - a.t;
+      const alpha = span > 0 ? (targetTime - a.t) / span : 0;
+      return {
+        x: a.x + (b.x - a.x) * alpha,
+        y: a.y + (b.y - a.y) * alpha,
+        z: a.z + (b.z - a.z) * alpha,
+      };
+    }
+  }
+  return last;
 }
 
 // --- UTILS ---
@@ -240,6 +293,9 @@ export function handleConnection(socket: Socket) {
       right: false,
       sprint: false,
     },
+    lastProcessedSeq: 0,
+    rttMs: 0,
+    positionHistory: [],
     body: body,
   });
 
@@ -264,6 +320,9 @@ export function handlePlayerInput(id: string, rawData: unknown) {
     right: parsed.data.right,
     sprint: parsed.data.sprint,
   };
+  if (parsed.data.seq !== undefined && parsed.data.seq > player.lastProcessedSeq) {
+    player.lastProcessedSeq = parsed.data.seq;
+  }
 }
 
 export function handleJump(id: string) {
@@ -353,15 +412,53 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
   const direction = directionFromAngles(shooter.yaw, shooter.pitch);
   const ray = new RAPIER.Ray(origin, direction);
 
-  const hit = world.castRay(
-    ray,
-    range,
-    true,
-    undefined,
-    undefined,
-    undefined,
-    shooter.body,
-  );
+  // rewind other living players briefly based on server measured latency
+  const rewindMs = Math.min(MAX_REWIND_MS, Math.max(0, shooter.rttMs / 2));
+  const savedPositions: {
+    body: RAPIER.RigidBody;
+    pos: { x: number; y: number; z: number };
+  }[] = [];
+
+  let hit: RAPIER.RayColliderHit | null = null;
+  try {
+    if (rewindMs > 10) {
+      const targetTime = now - rewindMs;
+      players.forEach((other, otherId) => {
+        if (otherId === id || other.isDead || !other.body) return;
+        const sampled = samplePlayerHistory(other.positionHistory, targetTime);
+        if (!sampled) return;
+        const current = other.body.translation();
+        savedPositions.push({
+          body: other.body,
+          pos: { x: current.x, y: current.y, z: current.z },
+        });
+        other.body.setTranslation(
+          { x: sampled.x, y: sampled.y, z: sampled.z },
+          false,
+        );
+      });
+      if (savedPositions.length > 0) {
+        world.propagateModifiedBodyPositionsToColliders();
+      }
+    }
+
+    hit = world.castRay(
+      ray,
+      range,
+      true,
+      undefined,
+      undefined,
+      undefined,
+      shooter.body,
+    );
+  } finally {
+    if (savedPositions.length > 0) {
+      for (const entry of savedPositions) {
+        entry.body.setTranslation(entry.pos, false);
+      }
+      world.propagateModifiedBodyPositionsToColliders();
+    }
+  }
 
   if (hit && hit.collider) {
     const hitId = hit.collider.parent()?.userData?.id;

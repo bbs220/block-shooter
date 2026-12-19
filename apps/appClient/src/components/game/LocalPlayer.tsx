@@ -26,6 +26,7 @@ const LocalPlayer = () => {
     useGameStore();
 
   const lastEmit = useRef(0);
+  const inputSeq = useRef(0);
   const initialized = useRef(false);
   const lastShotClient = useRef(0);
   const triggerReady = useRef(true);
@@ -125,6 +126,7 @@ const LocalPlayer = () => {
   const emitPlayerInput = (camera: THREE.Camera) => {
     if (!channel) return;
     euler.setFromQuaternion(camera.quaternion);
+    inputSeq.current += 1;
     channel.emit("playerInput", {
       forward: movementState.forward,
       backward: movementState.backward,
@@ -133,6 +135,7 @@ const LocalPlayer = () => {
       sprint: movementState.sprint,
       yaw: euler.y,
       pitch: euler.x,
+      seq: inputSeq.current,
     });
   };
 
@@ -259,7 +262,8 @@ const LocalPlayer = () => {
     }
 
     // combat state
-    if (me && !me.isDead && !me.isReloading && me.ammo > 0) {
+    const currentAmmo = me?.ammo ?? 0;
+    if (me && !me.isDead && !me.isReloading && currentAmmo > 0) {
       const weapon = WEAPONS[me.currentWeapon];
 
       // burst override: If we are in the middle of a burst, finish it
@@ -293,7 +297,7 @@ const LocalPlayer = () => {
             // if it's a burst weapon, queue up the remaining shots
             if (weapon.mode === "burst") {
               // queue (Max Shots - 1) because just fired the first one above
-              burstShotsLeft.current = Math.min(3, me.ammo) - 1;
+              burstShotsLeft.current = Math.min(3, currentAmmo) - 1;
             }
 
             // lock the trigger for non-auto weapons so you can't hold it down
@@ -330,6 +334,7 @@ const LocalPlayer = () => {
         triggerReady.current = true;
         burstShotsLeft.current = 0;
         if (channel) {
+          inputSeq.current += 1;
           channel.emit("playerInput", {
             forward: false,
             backward: false,
@@ -338,6 +343,7 @@ const LocalPlayer = () => {
             sprint: false,
             yaw: euler.y,
             pitch: euler.x,
+            seq: inputSeq.current,
           });
         }
       }}
