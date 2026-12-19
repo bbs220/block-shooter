@@ -39,6 +39,8 @@ const LocalPlayer = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!useGameStore.getState().isLocked || e.repeat) return;
+
       const key = e.key.toLowerCase();
 
       // Write directly to your shared state
@@ -54,9 +56,18 @@ const LocalPlayer = () => {
       }
 
       // Weapon switching
-      if (key === "1" && channel) channel.emit("switchWeapon", "assaultRifle");
-      if (key === "2" && channel) channel.emit("switchWeapon", "pistol");
-      if (key === "3" && channel) channel.emit("switchWeapon", "burstRifle");
+      if (key === "1" && channel) {
+        burstShotsLeft.current = 0;
+        channel.emit("switchWeapon", "assaultRifle");
+      }
+      if (key === "2" && channel) {
+        burstShotsLeft.current = 0;
+        channel.emit("switchWeapon", "pistol");
+      }
+      if (key === "3" && channel) {
+        burstShotsLeft.current = 0;
+        channel.emit("switchWeapon", "burstRifle");
+      }
 
       // Reloading
       if (key === "r" && channel) channel.emit("reload");
@@ -216,6 +227,10 @@ const LocalPlayer = () => {
     }
 
     const now = performance.now();
+
+    if (me?.isDead) {
+      burstShotsLeft.current = 0;
+    }
 
     // combat state
     if (me && !me.isDead && !me.isReloading && me.ammo > 0) {

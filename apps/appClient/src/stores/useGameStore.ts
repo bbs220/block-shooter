@@ -78,6 +78,7 @@ export type GameStore = {
   killFeed: KillEvent[];
   addKillEvent: (event: KillEvent) => void;
   removeOldKills: () => void;
+  clearKillFeed: () => void;
 
   // dynamic crosshair
   crosshairSpread: number;
@@ -151,6 +152,8 @@ export const useGameStore = create<GameStore>((set) => ({
         killFeed: state.killFeed.filter((k) => now - k.timestamp < 5000),
       };
     }),
+
+  clearKillFeed: () => set({ killFeed: [] }),
 
   crosshairSpread: 0,
   setCrosshairSpread: (spread) => set({ crosshairSpread: spread }),
