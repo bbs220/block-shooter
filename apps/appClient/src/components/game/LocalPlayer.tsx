@@ -5,12 +5,11 @@ import * as THREE from "three";
 import { useGameStore } from "../../stores/useGameStore";
 import {
   WEAPONS,
-  movementState,
-  combatState,
   PLAYER_CONFIG,
   PHYSICS_CONFIG,
   MAPS,
 } from "@block-shooter/shared";
+import { movementState, combatState } from "../../utils/inputStates";
 import { calculateHeadbobOffset } from "../../utils/headbob";
 import { FOV } from "../../utils/tunablesClient";
 
@@ -22,15 +21,19 @@ const maxBoundX = currentMap.floor.width / 2 - 1.5;
 const maxBoundZ = currentMap.floor.depth / 2 - 1.5;
 
 const LocalPlayer = () => {
-  const { localId, channel, players, setLocked, setCrosshairSpread } =
-    useGameStore();
+  const localId = useGameStore((state) => state.localId);
+  const channel = useGameStore((state) => state.channel);
+  const setLocked = useGameStore((state) => state.setLocked);
+  const setCrosshairSpread = useGameStore((state) => state.setCrosshairSpread);
 
   const lastEmit = useRef(0);
+  const inputSeq = useRef(0);
   const initialized = useRef(false);
   const lastShotClient = useRef(0);
   const triggerReady = useRef(true);
   const burstShotsLeft = useRef(0);
   const currentSpread = useRef(0);
+  const lastReportedSpread = useRef(-1);
   const bobTime = useRef(0);
 
   const direction = useRef(new THREE.Vector3());
@@ -39,6 +42,8 @@ const LocalPlayer = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!useGameStore.getState().isLocked || e.repeat) return;
+
       const key = e.key.toLowerCase();
 
       // Write directly to your shared state
@@ -54,9 +59,18 @@ const LocalPlayer = () => {
       }
 
       // Weapon switching
-      if (key === "1" && channel) channel.emit("switchWeapon", "assaultRifle");
-      if (key === "2" && channel) channel.emit("switchWeapon", "pistol");
-      if (key === "3" && channel) channel.emit("switchWeapon", "burstRifle");
+      if (key === "1" && channel) {
+        burstShotsLeft.current = 0;
+        channel.emit("switchWeapon", "assaultRifle");
+      }
+      if (key === "2" && channel) {
+        burstShotsLeft.current = 0;
+        channel.emit("switchWeapon", "pistol");
+      }
+      if (key === "3" && channel) {
+        burstShotsLeft.current = 0;
+        channel.emit("switchWeapon", "burstRifle");
+      }
 
       // Reloading
       if (key === "r" && channel) channel.emit("reload");
@@ -111,11 +125,27 @@ const LocalPlayer = () => {
     };
   }, [channel]);
 
+  const emitPlayerInput = (camera: THREE.Camera) => {
+    if (!channel) return;
+    euler.setFromQuaternion(camera.quaternion);
+    inputSeq.current += 1;
+    channel.emit("playerInput", {
+      forward: movementState.forward,
+      backward: movementState.backward,
+      left: movementState.left,
+      right: movementState.right,
+      sprint: movementState.sprint,
+      yaw: euler.y,
+      pitch: euler.x,
+      seq: inputSeq.current,
+    });
+  };
+
   useFrame((state, delta) => {
     if (!localId) return;
 
     const camera = state.camera as THREE.PerspectiveCamera;
-    const me = players[localId];
+    const me = useGameStore.getState().players[localId];
 
     // Read the physics Y from the server and add the eye-level offset (+0.5)
     // Server center = 1.0 (on ground). Eye level = 1.5.
@@ -130,10 +160,23 @@ const LocalPlayer = () => {
           Math.pow(me.z - camera.position.z, 2),
       );
 
-      // snap the camera if: initializing, dead, OR violently teleported (> 10 units away)
-      if (!initialized.current || me.isDead || dist > 10.0) {
+      // snap the camera if: initializing, dead, OR violently teleported (> 5 units away)
+      if (!initialized.current || me.isDead || dist > 5.0) {
         camera.position.set(me.x, currentEyeLevel, me.z);
         initialized.current = true;
+      } else if (dist > 0.15) {
+        // softly pull camera toward authoritative server position
+        const pullAlpha = 1 - Math.exp(-10 * delta);
+        camera.position.x = THREE.MathUtils.lerp(
+          camera.position.x,
+          me.x,
+          pullAlpha,
+        );
+        camera.position.z = THREE.MathUtils.lerp(
+          camera.position.z,
+          me.z,
+          pullAlpha,
+        );
       }
     }
 
@@ -143,7 +186,11 @@ const LocalPlayer = () => {
     }
 
     const targetFov = combatState.isAiming ? FOV / 1.5 : FOV;
-    camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.15);
+    camera.fov = THREE.MathUtils.lerp(
+      camera.fov,
+      targetFov,
+      1 - Math.exp(-10 * delta),
+    );
     camera.updateProjectionMatrix();
 
     // read from movement state
@@ -211,24 +258,29 @@ const LocalPlayer = () => {
       camera.position.y = THREE.MathUtils.lerp(
         camera.position.y,
         currentEyeLevel,
-        0.1,
+        1 - Math.exp(-6 * delta),
       );
     }
 
     const now = performance.now();
 
+    if (me?.isDead) {
+      burstShotsLeft.current = 0;
+    }
+
     // combat state
-    if (me && !me.isDead && !me.isReloading && me.ammo > 0) {
+    const currentAmmo = me?.ammo ?? 0;
+    if (me && !me.isDead && !me.isReloading && currentAmmo > 0) {
       const weapon = WEAPONS[me.currentWeapon];
 
       // burst override: If we are in the middle of a burst, finish it
       if (burstShotsLeft.current > 0) {
         if (now - lastShotClient.current >= weapon.fireRate) {
-          const dir = new THREE.Vector3();
-          camera.getWorldDirection(dir);
+          euler.setFromQuaternion(camera.quaternion);
 
-          if (channel)
-            channel.emit("shoot", { dirX: dir.x, dirY: dir.y, dirZ: dir.z });
+          if (channel) {
+            channel.emit("shoot", { yaw: euler.y, pitch: euler.x });
+          }
           window.dispatchEvent(new Event("weapon-fired"));
 
           lastShotClient.current = now;
@@ -241,10 +293,9 @@ const LocalPlayer = () => {
         if (now - lastShotClient.current >= weapon.fireRate) {
           if (weapon.mode === "auto" || triggerReady.current) {
             // fire the first shot immediately regardless of weapon mode
-            const dir = new THREE.Vector3();
-            camera.getWorldDirection(dir);
+            euler.setFromQuaternion(camera.quaternion);
 
-            channel.emit("shoot", { dirX: dir.x, dirY: dir.y, dirZ: dir.z });
+            channel.emit("shoot", { yaw: euler.y, pitch: euler.x });
             window.dispatchEvent(new Event("weapon-fired"));
 
             lastShotClient.current = now;
@@ -253,7 +304,7 @@ const LocalPlayer = () => {
             // if it's a burst weapon, queue up the remaining shots
             if (weapon.mode === "burst") {
               // queue (Max Shots - 1) because just fired the first one above
-              burstShotsLeft.current = Math.min(3, me.ammo) - 1;
+              burstShotsLeft.current = Math.min(3, currentAmmo) - 1;
             }
 
             // lock the trigger for non-auto weapons so you can't hold it down
@@ -265,19 +316,17 @@ const LocalPlayer = () => {
       }
     }
 
-    setCrosshairSpread(currentSpread.current);
+    // only update zustand store when spread changes meaningfully
+    if (
+      Math.abs(currentSpread.current - lastReportedSpread.current) > 0.05 ||
+      (currentSpread.current === 0 && lastReportedSpread.current !== 0)
+    ) {
+      lastReportedSpread.current = currentSpread.current;
+      setCrosshairSpread(currentSpread.current);
+    }
 
     if (channel && now - lastEmit.current > 50) {
-      // safely extract yaw and pitch without gimbal lock
-      euler.setFromQuaternion(camera.quaternion);
-
-      channel.emit("playerInput", {
-        yaw: euler.y,
-        pitch: euler.x,
-        x: camera.position.x,
-        z: camera.position.z,
-        // no need to emit Y anymore! the server handles it.
-      });
+      emitPlayerInput(camera);
       lastEmit.current = now;
     }
   });
@@ -286,7 +335,32 @@ const LocalPlayer = () => {
     <PointerLockControls
       selector="#play-button"
       onLock={() => setLocked(true)}
-      onUnlock={() => setLocked(false)}
+      onUnlock={() => {
+        setLocked(false);
+        movementState.forward = false;
+        movementState.backward = false;
+        movementState.left = false;
+        movementState.right = false;
+        movementState.sprint = false;
+        movementState.jump = false;
+        combatState.isShooting = false;
+        combatState.isAiming = false;
+        triggerReady.current = true;
+        burstShotsLeft.current = 0;
+        if (channel) {
+          inputSeq.current += 1;
+          channel.emit("playerInput", {
+            forward: false,
+            backward: false,
+            left: false,
+            right: false,
+            sprint: false,
+            yaw: euler.y,
+            pitch: euler.x,
+            seq: inputSeq.current,
+          });
+        }
+      }}
     />
   );
 };

@@ -105,7 +105,7 @@ const LocalPlayerUI = () => {
                         }`}
                       >
                         <span className="text-3xl font-black tabular-nums tracking-tighter leading-none mt-1">
-                          {String(me.ammo).padStart(2, "0")}
+                          {String(me.ammo ?? 0).padStart(2, "0")}
                         </span>
                         <span className="text-sm font-bold text-gray-400 tabular-nums">
                           /{" "}

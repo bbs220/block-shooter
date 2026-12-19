@@ -78,13 +78,13 @@ const MuzzleFlash = ({ position }: MuzzleFlashProps) => {
     return () => window.removeEventListener("weapon-fired", onShoot);
   }, []);
 
-  useFrame(() => {
+  useFrame((_state, delta) => {
     if (materialRef.current && materialRef.current.uOpacity > 0) {
-      // rapidly fade the flash back out
+      // rapidly fade the flash back out independent of frame rate
       materialRef.current.uOpacity = THREE.MathUtils.lerp(
         materialRef.current.uOpacity,
         0,
-        0.3,
+        1 - Math.exp(-22 * delta),
       );
     }
   });

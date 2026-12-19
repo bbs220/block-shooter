@@ -1,5 +1,5 @@
 // explicit types
-export interface MapWall {
+export type MapWall = {
   name: string;
   x: number;
   y: number;
@@ -7,9 +7,9 @@ export interface MapWall {
   width: number;
   height: number;
   depth: number;
-}
+};
 
-export interface MapData {
+export type MapData = {
   name: string;
   floor: {
     width: number;
@@ -20,7 +20,7 @@ export interface MapData {
     z: number;
   };
   walls: MapWall[];
-}
+};
 
 // reusable factory function that generates perfect X/Y/Z math for ANY size box arena!
 export function createBoxArena(

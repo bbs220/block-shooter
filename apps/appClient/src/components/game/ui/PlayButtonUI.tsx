@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useSound from "use-sound";
 import { useGameStore } from "../../../stores/useGameStore";
 import { soundBank } from "../../../utils/assetPaths";
@@ -10,6 +10,7 @@ const PlayButtonUI = () => {
 
   // track cooldown status locally
   const [isCooldown, setIsCooldown] = useState(false);
+  const cooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // apply chromium timeout restriction when pointer unlocks
   useEffect(() => {
@@ -17,16 +18,26 @@ const PlayButtonUI = () => {
       if (!document.pointerLockElement) {
         setIsCooldown(true);
 
+        if (cooldownTimerRef.current) {
+          clearTimeout(cooldownTimerRef.current);
+        }
+
         // unlock button after timeout window completes
-        setTimeout(() => {
+        cooldownTimerRef.current = setTimeout(() => {
           setIsCooldown(false);
+          cooldownTimerRef.current = null;
         }, 1200);
       }
     };
 
     document.addEventListener("pointerlockchange", handleLockChange);
-    return () =>
+    return () => {
       document.removeEventListener("pointerlockchange", handleLockChange);
+      if (cooldownTimerRef.current) {
+        clearTimeout(cooldownTimerRef.current);
+        cooldownTimerRef.current = null;
+      }
+    };
   }, []);
 
   const isHidden = isLocked || matchState === "ended";

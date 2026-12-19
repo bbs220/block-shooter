@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 import { io } from "socket.io-client";
-import { useGameStore } from "../../stores/useGameStore";
+import {
+  pushRemoteSnapshots,
+  useGameStore,
+  type SelfState,
+} from "../../stores/useGameStore";
 
 const NetworkManager = () => {
   const { setChannel, setLocalId, setIsConnected, setPing, setPlayers } =
@@ -13,8 +17,10 @@ const NetworkManager = () => {
     // in development it connects to the local server port
     const socketUrl = isProd ? undefined : "http://localhost:9208";
 
-    // initialize socket connection
-    const socket = io(socketUrl);
+    // initialize websocket only socket connection
+    const socket = io(socketUrl, {
+      transports: ["websocket"],
+    });
 
     socket.on("connect_error", (error) => {
       console.error("connection error", error);
@@ -54,11 +60,23 @@ const NetworkManager = () => {
 
     // update store with authoritative server state
     socket.on("state", (data) => {
-      const { players, ...matchInfo } = data;
+      const { players, t: _serverTime, ...matchInfo } = data;
+
+      pushRemoteSnapshots(players, performance.now());
 
       // sync using separate store setters
       useGameStore.getState().setPlayers(players);
       useGameStore.getState().updateMatchData(matchInfo);
+    });
+
+    socket.on("self_state", (selfState: SelfState) => {
+      useGameStore.getState().setSelfState(selfState);
+    });
+
+    socket.on("rtt_ping", (callback?: () => void) => {
+      if (typeof callback === "function") {
+        callback();
+      }
     });
 
     socket.on("kill_feed", (data) => {
@@ -66,6 +84,14 @@ const NetworkManager = () => {
         ...data,
         timestamp: Date.now(),
       });
+    });
+
+    socket.on("match_reset", () => {
+      useGameStore.getState().clearKillFeed();
+    });
+
+    socket.on("server_full", (data: { maxPlayers: number }) => {
+      console.warn(`server full max players ${data.maxPlayers}`);
     });
 
     return () => {

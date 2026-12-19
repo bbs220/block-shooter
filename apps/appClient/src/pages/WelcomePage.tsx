@@ -42,37 +42,37 @@ const WelcomePage = () => {
             onClick={() => playClick()}
             className="w-full py-4 flex items-center justify-center gap-3 bg-black/60 border-l-4 border-transparent hover:border-white hover:bg-white/10 text-gray-200 hover:text-white text-lg md:text-xl font-black tracking-widest uppercase transition-all duration-300 ease-out cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
           >
-          <UserRoundPlus className="w-6 h-6 text-gray-400 group-hover:text-white transition-colors" />
-          Join Match
-        </Link>
+            <UserRoundPlus className="w-6 h-6 text-gray-400 group-hover:text-white transition-colors" />
+            Join Match
+          </Link>
 
-        <div className="mt-8 flex flex-col items-center gap-2 w-full border-t-2 border-white/10 pt-4">
-          <div className="flex items-center gap-2 text-gray-300 select-none">
-            <Monitor className="w-4 h-4 animate-pulse opacity-75" />
-            <span className="text-[10px] md:text-xs font-black tracking-wider">
-              Desktop Only{" | "}
-              <span className="text-gray-400">v{appVersion}.alpha</span>
-            </span>
+          <div className="mt-8 flex flex-col items-center gap-2 w-full border-t-2 border-white/10 pt-4">
+            <div className="flex items-center gap-2 text-gray-300 select-none">
+              <Monitor className="w-4 h-4 animate-pulse opacity-75" />
+              <span className="text-[10px] md:text-xs font-black tracking-wider">
+                Desktop Only{" | "}
+                <span className="text-gray-400">v{appVersion}.alpha</span>
+              </span>
+            </div>
+
+            <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold select-none">
+              Server dictates Game Mode
+            </p>
           </div>
-
-          <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold select-none">
-            Server dictates Game Mode
-          </p>
         </div>
-      </div>
 
-      <footer className="absolute bottom-6 left-1/2 -translate-x-1/2 text-white text-[10px] font-black tracking-[0.2em] whitespace-nowrap">
-        Made by{" "}
-        <a
-          href="https://github.com/bbs220/project_block_shooter"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="transition-colors duration-200 underline underline-offset-4 decoration-white/20 hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-        >
-          bbs220
-        </a>
-      </footer>
-    </main>
+        <footer className="absolute bottom-6 left-1/2 -translate-x-1/2 text-white text-[10px] font-black tracking-[0.2em] whitespace-nowrap">
+          Made by{" "}
+          <a
+            href="https://github.com/bbs220/block-shooter"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors duration-200 underline underline-offset-4 decoration-white/20 hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            bbs220
+          </a>
+        </footer>
+      </main>
     </>
   );
 };

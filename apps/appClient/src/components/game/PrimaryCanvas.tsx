@@ -1,12 +1,10 @@
-import { GRAVITY } from "@block-shooter/shared";
 import {
   GizmoHelper,
   GizmoViewport,
   PerspectiveCamera,
-  Stats,
 } from "@react-three/drei";
+import { PerfMonitor } from "r3f-monitor";
 import { Canvas } from "@react-three/fiber";
-import { Physics } from "@react-three/rapier";
 import { useEffect, Suspense } from "react";
 import { useTweakpane } from "../../hooks/useTweakPane";
 import { useAppStore } from "../../stores/useAppStore";
@@ -31,10 +29,9 @@ import ConnectionStateUI from "./ui/ConnectionStateUI";
 import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
 
 const PrimaryScene = () => {
-  const { showPhyDebug, showGizmo, showFPS } = useTweakpane(
+  const { showGizmo, showFPS } = useTweakpane(
     { title: "🏞️ Scene", expanded: true },
     {
-      showPhyDebug: { value: false, label: "physics debug" },
       showGizmo: { value: false, label: "show gizmo" },
       showFPS: { value: false, label: "show fps" },
     },
@@ -42,25 +39,27 @@ const PrimaryScene = () => {
 
   return (
     <>
-      {/* rapier physics */}
-      <Physics debug={showPhyDebug} gravity={[GRAVITY.x, GRAVITY.y, GRAVITY.z]}>
-        <PerspectiveCamera makeDefault fov={FOV}>
-          <WeaponViewmodel />
-        </PerspectiveCamera>
-        <GizmoHelper alignment="top-left" margin={[60, 120]}>
-          <GizmoViewport labelColor="white" visible={showGizmo} />
-        </GizmoHelper>
-        <Stats showPanel={showFPS ? 0 : 4} />
-        <SkyBox />
-        <>
-          {/* captures mouse and moves camera for local player */}
-          <LocalPlayer />
-          {/* render all players except the local one */}
-          <RemotePlayers />
-          {/* something to stand on */}
-          <ArenaGeometry />
-        </>
-      </Physics>
+      <PerspectiveCamera makeDefault fov={FOV}>
+        <WeaponViewmodel />
+      </PerspectiveCamera>
+      <GizmoHelper alignment="top-left" margin={[60, 300]}>
+        <GizmoViewport labelColor="white" visible={showGizmo} />
+      </GizmoHelper>
+      {showFPS && (
+        <PerfMonitor
+          position="top-left"
+          style={{ marginTop: "5rem", marginLeft: "0.5rem" }}
+        />
+      )}
+      <SkyBox />
+      <>
+        {/* captures mouse and moves camera for local player */}
+        <LocalPlayer />
+        {/* render all players except the local one */}
+        <RemotePlayers />
+        {/* something to stand on */}
+        <ArenaGeometry />
+      </>
     </>
   );
 };

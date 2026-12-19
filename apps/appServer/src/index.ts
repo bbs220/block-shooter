@@ -3,9 +3,16 @@ import { logger } from "./utils/logger.js";
 import { Server } from "socket.io";
 import RAPIER from "@dimforge/rapier3d-compat";
 import http from "http";
+import crypto from "crypto";
 import { expressApp } from "./expressApp.js";
-import { getFullState, matchData, players } from "./state/gameState.js";
 import {
+  getFullState,
+  getSelfState,
+  matchData,
+  players,
+} from "./state/gameState.js";
+import {
+  applyPlayerMovement,
   handleConnection,
   handleDisconnect,
   handlePlayerInput,
@@ -13,11 +20,12 @@ import {
   handleSwitchWeapon,
   handleReload,
   handleJump,
+  recordPositionHistory,
   scheduleRespawn,
 } from "./events/playerEvents.js";
 import { getRandomSpawn } from "./utils/helpers.js";
 import { envValid } from "./utils/envValid.js";
-import { GRAVITY, MAPS } from "@block-shooter/shared";
+import { GRAVITY, MAPS, WEAPONS } from "@block-shooter/shared";
 
 const PORT = Number(envValid.PORT) || 9208;
 
@@ -68,9 +76,17 @@ async function startServer() {
   // setup unified http and socket server
   const expressServer = http.createServer(expressApp);
 
+  const corsOrigin = envValid.CORS_ORIGIN
+    ? envValid.CORS_ORIGIN.split(",").map((origin) => origin.trim())
+    : envValid.NODE_ENV === "production"
+      ? false
+      : "http://localhost:5173";
+
   const io = new Server(expressServer, {
+    transports: ["websocket"],
+    perMessageDeflate: false,
     cors: {
-      origin: "*",
+      origin: corsOrigin,
       methods: ["GET", "POST"],
     },
   });
@@ -80,8 +96,32 @@ async function startServer() {
     logger.info(`🚀 server is live`);
   });
 
+  let isShuttingDown = false;
+  let fixedLoopTimer: NodeJS.Timeout | null = null;
+  let matchLoopInterval: NodeJS.Timeout | null = null;
+  let matchResetTimer: NodeJS.Timeout | null = null;
+  const activeRttIntervals = new Set<NodeJS.Timeout>();
+
   // unified teardown sequence
   const gracefulShutdown = (signal: string) => {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+
+    if (fixedLoopTimer) {
+      clearTimeout(fixedLoopTimer);
+      fixedLoopTimer = null;
+    }
+    if (matchLoopInterval) {
+      clearInterval(matchLoopInterval);
+      matchLoopInterval = null;
+    }
+    if (matchResetTimer) {
+      clearTimeout(matchResetTimer);
+      matchResetTimer = null;
+    }
+    activeRttIntervals.forEach((interval) => clearInterval(interval));
+    activeRttIntervals.clear();
+
     // drop all socket connections
     io.close();
 
@@ -116,32 +156,84 @@ async function startServer() {
   // handle nodemon restart signal
   process.once("SIGUSR2", () => gracefulShutdown("SIGUSR2"));
 
+  // lightweight per socket fixed window rate limiter
+  const createRateLimiter = (maxEvents: number, windowMs: number) => {
+    let count = 0;
+    let resetAt = Date.now() + windowMs;
+    return () => {
+      const now = Date.now();
+      if (now >= resetAt) {
+        count = 0;
+        resetAt = now + windowMs;
+      }
+      if (count >= maxEvents) return false;
+      count += 1;
+      return true;
+    };
+  };
+
   io.on("connection", (socket) => {
     if (!socket.id) return;
 
-    handleConnection(socket as any);
+    const allowInput = createRateLimiter(60, 1000);
+    const allowJump = createRateLimiter(10, 1000);
+    const allowShoot = createRateLimiter(20, 1000);
+    const allowSwitch = createRateLimiter(10, 1000);
+    const allowReload = createRateLimiter(5, 1000);
+    const allowPing = createRateLimiter(5, 1000);
 
-    socket.on("playerInput", (data: any) => {
+    handleConnection(socket);
+
+    socket.on("playerInput", (data: unknown) => {
+      if (!allowInput()) return;
       handlePlayerInput(socket.id, data);
     });
 
     socket.on("jump", () => {
+      if (!allowJump()) return;
       handleJump(socket.id);
     });
 
-    socket.on("shoot", (data: any) => {
-      handleShoot(socket.id, data, io as any);
+    socket.on("shoot", (data: unknown) => {
+      if (!allowShoot()) return;
+      handleShoot(socket.id, data, io);
     });
 
-    socket.on("switchWeapon", (weaponId: any) => {
+    socket.on("switchWeapon", (weaponId: unknown) => {
+      if (!allowSwitch()) return;
       handleSwitchWeapon(socket.id, weaponId);
     });
 
     socket.on("reload", () => {
+      if (!allowReload()) return;
       handleReload(socket.id);
     });
 
+    socket.on("ping", (callback?: () => void) => {
+      if (!allowPing()) return;
+      if (typeof callback === "function") {
+        callback();
+      }
+    });
+
+    // server measured rtt ping for cheat resistant lag compensation
+    const rttInterval = setInterval(() => {
+      const p = players.get(socket.id);
+      if (!p || !socket.connected) return;
+      const sentAt = Date.now();
+      socket.emit("rtt_ping", () => {
+        const latest = players.get(socket.id);
+        if (latest) {
+          latest.rttMs = Math.min(400, Math.max(0, Date.now() - sentAt));
+        }
+      });
+    }, 2000);
+    rttInterval.unref();
+    activeRttIntervals.add(rttInterval);
+
     socket.on("disconnect", (reason) => {
+      clearInterval(rttInterval);
+      activeRttIntervals.delete(rttInterval);
       handleDisconnect(socket.id, reason);
     });
 
@@ -150,12 +242,19 @@ async function startServer() {
     });
   });
 
-  const tickRate = 60;
-  const tickInterval = 1000 / tickRate;
+  const physicsHz = 60;
+  const fixedDtMs = 1000 / physicsHz;
+  const broadcastEveryTicks = 3;
+  const maxAccumulatorMs = 100;
 
-  let debugTickCounter = 0;
+  let lastFrameNs = process.hrtime.bigint();
+  let accumulatorMs = 0;
+  let tickCount = 0;
 
-  function gameLoop() {
+  function stepSimulation() {
+    // apply authoritative player movement intents before stepping physics
+    applyPlayerMovement();
+
     // step the physics simulation forward
     world.step();
 
@@ -173,7 +272,7 @@ async function startServer() {
           p.deaths += 1;
 
           io.emit("kill_feed", {
-            id: Math.random().toString(36).substring(2, 9),
+            id: crypto.randomUUID(),
             shooter: "Environment",
             target: p.name,
             weapon: "Gravity",
@@ -223,26 +322,52 @@ async function startServer() {
       }
     });
 
-    debugTickCounter++;
-    if (debugTickCounter % 60 === 0) {
-      // very heavy logs do not run this for long time
-      // logger.info(
-      //   "SOCKET PAYLOAD SNAPSHOT:\n" + JSON.stringify(getFullState(), null, 2),
-      // );
-    }
+    recordPositionHistory(Date.now());
+    tickCount += 1;
 
-    // broadcast the clean serialized state
-    io.emit("state", getFullState());
+    // broadcast public snapshot and private self state at twenty hz
+    if (tickCount % broadcastEveryTicks === 0) {
+      io.emit("state", getFullState());
+      players.forEach((_p, id) => {
+        const selfState = getSelfState(id);
+        if (selfState) {
+          io.to(id).emit("self_state", selfState);
+        }
+      });
+    }
   }
 
-  setInterval(gameLoop, tickInterval);
+  function runFixedLoop() {
+    const nowNs = process.hrtime.bigint();
+    const elapsedMs = Number(nowNs - lastFrameNs) / 1e6;
+    lastFrameNs = nowNs;
+
+    accumulatorMs = Math.min(maxAccumulatorMs, accumulatorMs + elapsedMs);
+
+    while (accumulatorMs >= fixedDtMs) {
+      stepSimulation();
+      accumulatorMs -= fixedDtMs;
+    }
+
+    if (isShuttingDown) return;
+    const delayMs = Math.max(1, fixedDtMs - accumulatorMs);
+    fixedLoopTimer = setTimeout(runFixedLoop, delayMs);
+    fixedLoopTimer.unref();
+  }
+
+  fixedLoopTimer = setTimeout(runFixedLoop, fixedDtMs);
+  fixedLoopTimer.unref();
 
   // the 1hz slow loop for the match timer
-  setInterval(() => {
+  matchLoopInterval = setInterval(() => {
     const playerCount = players.size;
 
     // if the server is completely empty, reset and wait.
     if (playerCount === 0) {
+      if (matchResetTimer) {
+        clearTimeout(matchResetTimer);
+        matchResetTimer = null;
+      }
       if (matchData.matchState !== "waiting") {
         matchData.matchState = "waiting";
         matchData.timeRemaining = 240;
@@ -269,7 +394,11 @@ async function startServer() {
         logger.info("match has ended!");
 
         // simple mvp reset: wait 5 seconds, then restart the match
-        setTimeout(() => {
+        if (matchResetTimer) {
+          clearTimeout(matchResetTimer);
+        }
+        matchResetTimer = setTimeout(() => {
+          matchResetTimer = null;
           // double check if everyone left during the 5-second scoreboard screen
           matchData.matchState = players.size > 0 ? "playing" : "waiting";
           matchData.timeRemaining = 240;
@@ -283,14 +412,37 @@ async function startServer() {
 
           // reset all players' stats and health for the new match
           players.forEach((p) => {
+            if (p.reloadTimer) {
+              clearTimeout(p.reloadTimer);
+              p.reloadTimer = null;
+            }
+            if (p.respawnTimer) {
+              clearTimeout(p.respawnTimer);
+              p.respawnTimer = null;
+            }
             p.kills = 0;
             p.deaths = 0;
             p.health = 100;
             p.isDead = false;
+            p.isReloading = false;
+            p.input = {
+              forward: false,
+              backward: false,
+              left: false,
+              right: false,
+              sprint: false,
+            };
+            p.magazines = {
+              assaultRifle: WEAPONS.assaultRifle.magSize,
+              pistol: WEAPONS.pistol.magSize,
+              burstRifle: WEAPONS.burstRifle.magSize,
+            };
+            p.ammo = p.magazines[p.currentWeapon];
 
             // teleport everyone back to a proper team spawn point
             const newSpawn = getRandomSpawn(p.team);
             p.x = newSpawn.x;
+            p.y = 10.0;
             p.z = newSpawn.z;
             p.body.setTranslation(
               {
@@ -300,8 +452,10 @@ async function startServer() {
               },
               true,
             ); // 'true' wakes the body up if it went to sleep
+            p.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
           });
 
+          io.emit("match_reset");
           logger.info("new match started!");
         }, 5000);
       }
