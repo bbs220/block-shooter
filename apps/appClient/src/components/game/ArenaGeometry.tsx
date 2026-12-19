@@ -2,7 +2,6 @@ import { useLoader } from "@react-three/fiber";
 import { TextureLoader, RepeatWrapping, Texture } from "three";
 import { useMemo } from "react";
 import { gridTextures } from "../../utils/assetPaths";
-import { RigidBody } from "@react-three/rapier";
 import { MAPS } from "@block-shooter/shared";
 
 const ArenaGeometry = () => {
@@ -54,7 +53,7 @@ const ArenaGeometry = () => {
   );
 
   return (
-    <RigidBody type="fixed">
+    <group>
       <mesh
         position={[currentMap.floor.x, currentMap.floor.y, currentMap.floor.z]}
         receiveShadow
@@ -83,7 +82,7 @@ const ArenaGeometry = () => {
           </mesh>
         );
       })}
-    </RigidBody>
+    </group>
   );
 };
 

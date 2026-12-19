@@ -5,7 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import useSound from "use-sound";
 import { useGameStore } from "../../stores/useGameStore";
 import { modelsBank, soundBank } from "../../utils/assetPaths";
-import { combatState, type WeaponId } from "@block-shooter/shared";
+import { type WeaponId } from "@block-shooter/shared";
+import { combatState } from "../../utils/inputStates";
 import {
   useEquipAnimation,
   useIdleSway,
@@ -180,19 +181,20 @@ export default function WeaponViewModel() {
       magNodeRef.current.position.y = originalMagPos.current.y + magOffset;
     }
 
-    // apply final blended positions and rotations
+    // apply final blended positions and rotations with delta damping
+    const posAlpha = 1 - Math.exp(-10 * delta);
     groupRef.current.position.set(
       MathUtils.lerp(
         groupRef.current.position.x,
         targetX + mouseSway * 0.5 + idleSway.x,
-        0.15,
+        posAlpha,
       ),
       MathUtils.lerp(
         groupRef.current.position.y,
         targetY + equipOffset + idleSway.y + recoil.y,
-        0.15,
+        posAlpha,
       ),
-      MathUtils.lerp(groupRef.current.position.z, targetZ + recoil.z, 0.15),
+      MathUtils.lerp(groupRef.current.position.z, targetZ + recoil.z, posAlpha),
     );
 
     groupRef.current.rotation.set(

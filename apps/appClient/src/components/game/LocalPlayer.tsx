@@ -5,12 +5,11 @@ import * as THREE from "three";
 import { useGameStore } from "../../stores/useGameStore";
 import {
   WEAPONS,
-  movementState,
-  combatState,
   PLAYER_CONFIG,
   PHYSICS_CONFIG,
   MAPS,
 } from "@block-shooter/shared";
+import { movementState, combatState } from "../../utils/inputStates";
 import { calculateHeadbobOffset } from "../../utils/headbob";
 import { FOV } from "../../utils/tunablesClient";
 
@@ -22,8 +21,10 @@ const maxBoundX = currentMap.floor.width / 2 - 1.5;
 const maxBoundZ = currentMap.floor.depth / 2 - 1.5;
 
 const LocalPlayer = () => {
-  const { localId, channel, players, setLocked, setCrosshairSpread } =
-    useGameStore();
+  const localId = useGameStore((state) => state.localId);
+  const channel = useGameStore((state) => state.channel);
+  const setLocked = useGameStore((state) => state.setLocked);
+  const setCrosshairSpread = useGameStore((state) => state.setCrosshairSpread);
 
   const lastEmit = useRef(0);
   const inputSeq = useRef(0);
@@ -32,6 +33,7 @@ const LocalPlayer = () => {
   const triggerReady = useRef(true);
   const burstShotsLeft = useRef(0);
   const currentSpread = useRef(0);
+  const lastReportedSpread = useRef(-1);
   const bobTime = useRef(0);
 
   const direction = useRef(new THREE.Vector3());
@@ -143,7 +145,7 @@ const LocalPlayer = () => {
     if (!localId) return;
 
     const camera = state.camera as THREE.PerspectiveCamera;
-    const me = players[localId];
+    const me = useGameStore.getState().players[localId];
 
     // Read the physics Y from the server and add the eye-level offset (+0.5)
     // Server center = 1.0 (on ground). Eye level = 1.5.
@@ -164,15 +166,16 @@ const LocalPlayer = () => {
         initialized.current = true;
       } else if (dist > 0.15) {
         // softly pull camera toward authoritative server position
+        const pullAlpha = 1 - Math.exp(-10 * delta);
         camera.position.x = THREE.MathUtils.lerp(
           camera.position.x,
           me.x,
-          0.15,
+          pullAlpha,
         );
         camera.position.z = THREE.MathUtils.lerp(
           camera.position.z,
           me.z,
-          0.15,
+          pullAlpha,
         );
       }
     }
@@ -183,7 +186,11 @@ const LocalPlayer = () => {
     }
 
     const targetFov = combatState.isAiming ? FOV / 1.5 : FOV;
-    camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.15);
+    camera.fov = THREE.MathUtils.lerp(
+      camera.fov,
+      targetFov,
+      1 - Math.exp(-10 * delta),
+    );
     camera.updateProjectionMatrix();
 
     // read from movement state
@@ -251,7 +258,7 @@ const LocalPlayer = () => {
       camera.position.y = THREE.MathUtils.lerp(
         camera.position.y,
         currentEyeLevel,
-        0.1,
+        1 - Math.exp(-6 * delta),
       );
     }
 
@@ -309,7 +316,14 @@ const LocalPlayer = () => {
       }
     }
 
-    setCrosshairSpread(currentSpread.current);
+    // only update zustand store when spread changes meaningfully
+    if (
+      Math.abs(currentSpread.current - lastReportedSpread.current) > 0.05 ||
+      (currentSpread.current === 0 && lastReportedSpread.current !== 0)
+    ) {
+      lastReportedSpread.current = currentSpread.current;
+      setCrosshairSpread(currentSpread.current);
+    }
 
     if (channel && now - lastEmit.current > 50) {
       emitPlayerInput(camera);

@@ -158,7 +158,7 @@ async function startServer() {
     const allowReload = createRateLimiter(5, 1000);
     const allowPing = createRateLimiter(5, 1000);
 
-    handleConnection(socket as any);
+    handleConnection(socket);
 
     socket.on("playerInput", (data: unknown) => {
       if (!allowInput()) return;
@@ -172,7 +172,7 @@ async function startServer() {
 
     socket.on("shoot", (data: unknown) => {
       if (!allowShoot()) return;
-      handleShoot(socket.id, data, io as any);
+      handleShoot(socket.id, data, io);
     });
 
     socket.on("switchWeapon", (weaponId: unknown) => {

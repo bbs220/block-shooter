@@ -18,7 +18,7 @@ const MatchTimerUI = () => {
   // hide the UI completely if we are just sitting in the empty lobby
   if (matchState === "waiting") return null;
 
-  const modeName = mode === "tdm" ? "Team Deathmatch" : "Capture the Point";
+  const modeName = mode === "tdm" ? "Team Deathmatch" : mode;
 
   return (
     <div className="absolute top-0 left-1/2 -translate-x-1/2 p-2 z-10 pointer-events-none drop-shadow-xl flex flex-col items-center">

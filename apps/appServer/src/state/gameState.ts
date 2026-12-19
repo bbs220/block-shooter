@@ -1,4 +1,5 @@
 import { ServerPlayerState } from "../types/typesSource.js";
+import type { PlayerState } from "@block-shooter/shared";
 
 // central authoritative state
 export const players = new Map<string, ServerPlayerState>();
@@ -13,7 +14,7 @@ export const matchData = {
 
 // helper to serialize public state without private combat fields
 export const getFullState = () => {
-  const safePlayers: Record<string, any> = {};
+  const safePlayers: Record<string, PlayerState> = {};
 
   players.forEach((player, id) => {
     // omit private fields timers body and internal networking buffers

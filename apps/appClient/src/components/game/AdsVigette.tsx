@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { combatState } from "@block-shooter/shared";
+import { combatState } from "../../utils/inputStates";
 
 const vignetteShader = {
   uniforms: {
@@ -30,16 +30,16 @@ const vignetteShader = {
 export default function AdsVignette() {
   const materialRef = useRef<THREE.ShaderMaterial>(null);
 
-  useFrame(() => {
+  useFrame((_state, delta) => {
     if (!materialRef.current) return;
 
     const targetDarkness = combatState.isAiming ? 0.8 : 0.0;
 
-    // lerp the GLSL uniform
+    // delta independent exponential damping for vignette uniform
     materialRef.current.uniforms.darkness.value = THREE.MathUtils.lerp(
       materialRef.current.uniforms.darkness.value,
       targetDarkness,
-      0.15,
+      1 - Math.exp(-10 * delta),
     );
   });
 

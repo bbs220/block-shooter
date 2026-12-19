@@ -1,7 +1,7 @@
 export type WeaponId = "assaultRifle" | "pistol" | "burstRifle";
 export type FireMode = "auto" | "semi" | "single" | "burst"; // added burst
 
-export interface WeaponStats {
+export type WeaponStats = {
   id: WeaponId;
   name: string;
   damage: number;
@@ -10,7 +10,7 @@ export interface WeaponStats {
   reloadTime: number;
   range: number;
   mode: FireMode;
-}
+};
 
 export const WEAPONS: Record<WeaponId, WeaponStats> = {
   assaultRifle: {

@@ -1,44 +1,25 @@
 import { create } from "zustand";
 import type { Socket } from "socket.io-client";
+import type {
+  GameMode,
+  KillEvent,
+  MatchState,
+  PlayerState,
+  SelfState,
+  TeamType,
+  WeaponId,
+} from "@block-shooter/shared";
 
-// specific types for strictness
-export type WeaponType = "assaultRifle" | "pistol" | "burstRifle";
-export type TeamType = "red" | "blue" | "none";
-export type MatchState = "waiting" | "playing" | "ended";
-export type GameMode = "tdm";
+export type {
+  GameMode,
+  KillEvent,
+  MatchState,
+  PlayerState,
+  SelfState,
+  TeamType,
+};
+export type WeaponType = WeaponId;
 export type ConnectionStatus = "stable" | "disconnecting" | "disconnected";
-
-export type PlayerState = {
-  // identity
-  name: string;
-  color: string;
-  team: TeamType;
-
-  // transform
-  x: number;
-  y: number;
-  z: number;
-  yaw: number;
-  pitch: number;
-
-  // combat stats
-  health: number;
-  isDead: boolean;
-  kills: number;
-  deaths: number;
-
-  // weapon state
-  currentWeapon: WeaponType;
-  ammo?: number;
-  isReloading?: boolean;
-};
-
-export type SelfState = {
-  ammo: number;
-  isReloading: boolean;
-  currentWeapon: WeaponType;
-  lastProcessedSeq: number;
-};
 
 export type SnapshotSample = {
   t: number;
@@ -119,16 +100,6 @@ export function sampleRemoteTransform(id: string, renderTimeMs: number) {
   }
   return last;
 }
-
-export type KillEvent = {
-  id: string;
-  shooter: string;
-  target: string;
-  weapon: string;
-  shooterTeam: TeamType;
-  targetTeam: TeamType;
-  timestamp: number;
-};
 
 export type GameStore = {
   // network and identity

@@ -2,7 +2,6 @@ import { useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { Clone, useGLTF } from "@react-three/drei";
-import { RigidBody } from "@react-three/rapier";
 import {
   sampleRemoteTransform,
   useGameStore,
@@ -355,17 +354,15 @@ const RemotePlayerItem = ({ id, pos }: { id: string; pos: PlayerState }) => {
   });
 
   return (
-    <RigidBody type="kinematicPosition">
-      <group ref={groupRef}>
-        <HoverBotModel
-          pos={pos}
-          pitchRef={pitchRef}
-          mainColor={mainColor}
-          glowColor={glowColor}
-        />
-        <RemotePlayersUI player={pos} />
-      </group>
-    </RigidBody>
+    <group ref={groupRef}>
+      <HoverBotModel
+        pos={pos}
+        pitchRef={pitchRef}
+        mainColor={mainColor}
+        glowColor={glowColor}
+      />
+      <RemotePlayersUI player={pos} />
+    </group>
   );
 };
 
