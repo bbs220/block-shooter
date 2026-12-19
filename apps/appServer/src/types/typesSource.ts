@@ -46,6 +46,7 @@ export type ServerPlayerState = {
     left: boolean;
     right: boolean;
     sprint: boolean;
+    aiming: boolean;
   };
   lastProcessedSeq: number;
 

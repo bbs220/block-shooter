@@ -4,6 +4,7 @@ import { useRef, useEffect } from "react";
 import * as THREE from "three";
 import { useGameStore } from "../../stores/useGameStore";
 import {
+  GRAVITY,
   WEAPONS,
   PLAYER_CONFIG,
   PHYSICS_CONFIG,
@@ -14,6 +15,8 @@ import { calculateHeadbobOffset } from "../../utils/headbob";
 import { FOV } from "../../utils/tunablesClient";
 
 const euler = new THREE.Euler(0, 0, 0, "YXZ");
+
+const GROUND_Y = PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS;
 
 // pre-calculate bounds same as server
 const currentMap = MAPS.arena_01;
@@ -28,6 +31,12 @@ const LocalPlayer = () => {
 
   const lastEmit = useRef(0);
   const inputSeq = useRef(0);
+  const lastReconciledSeq = useRef(0);
+  const predictedHistory = useRef<
+    { seq: number; x: number; y: number; z: number }[]
+  >([]);
+  const pendingCorrection = useRef({ x: 0, y: 0, z: 0 });
+  const inputDirty = useRef(false);
   const initialized = useRef(false);
   const lastShotClient = useRef(0);
   const triggerReady = useRef(true);
@@ -35,6 +44,9 @@ const LocalPlayer = () => {
   const currentSpread = useRef(0);
   const lastReportedSpread = useRef(-1);
   const bobTime = useRef(0);
+  const bobOffsetRef = useRef(0);
+  const localY = useRef(GROUND_Y);
+  const localVelY = useRef(0);
 
   const direction = useRef(new THREE.Vector3());
   const frontVector = useRef(new THREE.Vector3());
@@ -47,14 +59,32 @@ const LocalPlayer = () => {
       const key = e.key.toLowerCase();
 
       // Write directly to your shared state
-      if (key === "w") movementState.forward = true;
-      if (key === "s") movementState.backward = true;
-      if (key === "a") movementState.left = true;
-      if (key === "d") movementState.right = true;
-      if (key === "shift") movementState.sprint = true;
+      if (key === "w") {
+        movementState.forward = true;
+        inputDirty.current = true;
+      }
+      if (key === "s") {
+        movementState.backward = true;
+        inputDirty.current = true;
+      }
+      if (key === "a") {
+        movementState.left = true;
+        inputDirty.current = true;
+      }
+      if (key === "d") {
+        movementState.right = true;
+        inputDirty.current = true;
+      }
+      if (key === "shift") {
+        movementState.sprint = true;
+        inputDirty.current = true;
+      }
 
       if (key === " ") {
         movementState.jump = true;
+        if (localY.current <= GROUND_Y + 0.08) {
+          localVelY.current = PHYSICS_CONFIG.JUMP_FORCE;
+        }
         if (channel) channel.emit("jump");
       }
 
@@ -79,11 +109,26 @@ const LocalPlayer = () => {
     const handleKeyUp = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
 
-      if (key === "w") movementState.forward = false;
-      if (key === "s") movementState.backward = false;
-      if (key === "a") movementState.left = false;
-      if (key === "d") movementState.right = false;
-      if (key === "shift") movementState.sprint = false;
+      if (key === "w") {
+        movementState.forward = false;
+        inputDirty.current = true;
+      }
+      if (key === "s") {
+        movementState.backward = false;
+        inputDirty.current = true;
+      }
+      if (key === "a") {
+        movementState.left = false;
+        inputDirty.current = true;
+      }
+      if (key === "d") {
+        movementState.right = false;
+        inputDirty.current = true;
+      }
+      if (key === "shift") {
+        movementState.sprint = false;
+        inputDirty.current = true;
+      }
       if (key === " ") movementState.jump = false;
     };
 
@@ -93,6 +138,7 @@ const LocalPlayer = () => {
       }
       if (e.button === 2 && useGameStore.getState().isLocked) {
         combatState.isAiming = true;
+        inputDirty.current = true;
       }
     };
 
@@ -103,6 +149,7 @@ const LocalPlayer = () => {
       }
       if (e.button === 2) {
         combatState.isAiming = false;
+        inputDirty.current = true;
       }
     };
 
@@ -129,15 +176,26 @@ const LocalPlayer = () => {
     if (!channel) return;
     euler.setFromQuaternion(camera.quaternion);
     inputSeq.current += 1;
+    const seq = inputSeq.current;
+    predictedHistory.current.push({
+      seq,
+      x: camera.position.x,
+      y: localY.current,
+      z: camera.position.z,
+    });
+    if (predictedHistory.current.length > 120) {
+      predictedHistory.current.shift();
+    }
     channel.emit("playerInput", {
       forward: movementState.forward,
       backward: movementState.backward,
       left: movementState.left,
       right: movementState.right,
       sprint: movementState.sprint,
+      aiming: combatState.isAiming,
       yaw: euler.y,
       pitch: euler.x,
-      seq: inputSeq.current,
+      seq,
     });
   };
 
@@ -147,38 +205,93 @@ const LocalPlayer = () => {
     const camera = state.camera as THREE.PerspectiveCamera;
     const me = useGameStore.getState().players[localId];
 
-    // Read the physics Y from the server and add the eye-level offset (+0.5)
-    // Server center = 1.0 (on ground). Eye level = 1.5.
-    const currentEyeLevel = me
-      ? me.y + PLAYER_CONFIG.EYE_LEVEL_OFFSET
-      : 1.0 + PLAYER_CONFIG.EYE_LEVEL_OFFSET;
+    // clamp delta so tab switches never cause huge vertical teleports
+    const safeDelta = Math.min(delta, 0.05);
 
     if (me) {
-      // calculate the 2D distance between your local camera and the server's true position
-      const dist = Math.sqrt(
-        Math.pow(me.x - camera.position.x, 2) +
-          Math.pow(me.z - camera.position.z, 2),
+      const ackSeq = useGameStore.getState().selfState.lastProcessedSeq;
+      const dist = Math.hypot(
+        me.x - camera.position.x,
+        me.z - camera.position.z,
       );
+      const yDist = Math.abs(me.y - localY.current);
 
-      // snap the camera if: initializing, dead, OR violently teleported (> 5 units away)
-      if (!initialized.current || me.isDead || dist > 5.0) {
-        camera.position.set(me.x, currentEyeLevel, me.z);
-        initialized.current = true;
-      } else if (dist > 0.15) {
-        // softly pull camera toward authoritative server position
-        const pullAlpha = 1 - Math.exp(-10 * delta);
-        camera.position.x = THREE.MathUtils.lerp(
-          camera.position.x,
+      // snap only on initial spawn death or large teleport desync
+      if (!initialized.current || me.isDead || dist > 5.0 || yDist > 4.0) {
+        localY.current = me.y;
+        localVelY.current = 0;
+        pendingCorrection.current.x = 0;
+        pendingCorrection.current.y = 0;
+        pendingCorrection.current.z = 0;
+        predictedHistory.current.length = 0;
+        lastReconciledSeq.current = ackSeq;
+        camera.position.set(
           me.x,
-          pullAlpha,
-        );
-        camera.position.z = THREE.MathUtils.lerp(
-          camera.position.z,
+          localY.current + PLAYER_CONFIG.EYE_LEVEL_OFFSET,
           me.z,
-          pullAlpha,
         );
+        initialized.current = true;
+      } else if (ackSeq > lastReconciledSeq.current) {
+        // compare server state against what client predicted at that same seq
+        lastReconciledSeq.current = ackSeq;
+        const matchIdx = predictedHistory.current.findIndex(
+          (entry) => entry.seq === ackSeq,
+        );
+        if (matchIdx !== -1) {
+          const hist = predictedHistory.current[matchIdx];
+          predictedHistory.current.splice(0, matchIdx + 1);
+          const errX = me.x - hist.x;
+          const errZ = me.z - hist.z;
+          const errY = me.y - hist.y;
+          // ignore tiny frame jitter and only queue genuine desync corrections
+          if (Math.hypot(errX, errZ) > 0.35) {
+            pendingCorrection.current.x = errX;
+            pendingCorrection.current.z = errZ;
+          }
+          if (Math.abs(errY) > 0.45) {
+            pendingCorrection.current.y = errY;
+          }
+        }
+      }
+
+      // smoothly drain any genuine prediction error without fighting latency
+      const corrAlpha = 1 - Math.exp(-8 * safeDelta);
+      if (Math.abs(pendingCorrection.current.x) > 0.005) {
+        const stepX = pendingCorrection.current.x * corrAlpha;
+        camera.position.x = THREE.MathUtils.clamp(
+          camera.position.x + stepX,
+          -maxBoundX,
+          maxBoundX,
+        );
+        pendingCorrection.current.x -= stepX;
+      }
+      if (Math.abs(pendingCorrection.current.z) > 0.005) {
+        const stepZ = pendingCorrection.current.z * corrAlpha;
+        camera.position.z = THREE.MathUtils.clamp(
+          camera.position.z + stepZ,
+          -maxBoundZ,
+          maxBoundZ,
+        );
+        pendingCorrection.current.z -= stepZ;
+      }
+      if (Math.abs(pendingCorrection.current.y) > 0.005) {
+        const stepY = pendingCorrection.current.y * corrAlpha;
+        localY.current = Math.max(GROUND_Y, localY.current + stepY);
+        pendingCorrection.current.y -= stepY;
       }
     }
+
+    // predict vertical jump and gravity smoothly between server snapshots
+    if (!me?.isDead) {
+      localVelY.current += GRAVITY.y * safeDelta;
+      localY.current += localVelY.current * safeDelta;
+      if (localY.current <= GROUND_Y) {
+        localY.current = GROUND_Y;
+        localVelY.current = 0;
+      }
+    }
+
+    const currentEyeLevel = localY.current + PLAYER_CONFIG.EYE_LEVEL_OFFSET;
 
     if (currentSpread.current > 0) {
       currentSpread.current -= delta * 60;
@@ -242,25 +355,28 @@ const LocalPlayer = () => {
 
       currentSpread.current = Math.min(currentSpread.current + delta * 30, 15);
 
-      bobTime.current += delta;
+      bobTime.current += safeDelta;
 
-      const bobOffset = calculateHeadbobOffset(
-        bobTime.current,
-        movementState.sprint,
+      const isGrounded = localY.current <= GROUND_Y + 0.05;
+      const targetBob = isGrounded
+        ? calculateHeadbobOffset(bobTime.current, movementState.sprint)
+        : 0;
+      bobOffsetRef.current = THREE.MathUtils.lerp(
+        bobOffsetRef.current,
+        targetBob,
+        1 - Math.exp(-14 * safeDelta),
       );
-
-      camera.position.y = currentEyeLevel + bobOffset;
     } else {
       // recovery when stopping
       bobTime.current = 0; // reset timer
-
-      // lerp the camera back to resting eye-level so it doesn't snap abruptly
-      camera.position.y = THREE.MathUtils.lerp(
-        camera.position.y,
-        currentEyeLevel,
-        1 - Math.exp(-6 * delta),
+      bobOffsetRef.current = THREE.MathUtils.lerp(
+        bobOffsetRef.current,
+        0,
+        1 - Math.exp(-10 * safeDelta),
       );
     }
+
+    camera.position.y = currentEyeLevel + bobOffsetRef.current;
 
     const now = performance.now();
 
@@ -325,7 +441,8 @@ const LocalPlayer = () => {
       setCrosshairSpread(currentSpread.current);
     }
 
-    if (channel && now - lastEmit.current > 50) {
+    if (channel && (inputDirty.current || now - lastEmit.current > 33)) {
+      inputDirty.current = false;
       emitPlayerInput(camera);
       lastEmit.current = now;
     }
@@ -355,6 +472,7 @@ const LocalPlayer = () => {
             left: false,
             right: false,
             sprint: false,
+            aiming: false,
             yaw: euler.y,
             pitch: euler.x,
             seq: inputSeq.current,
