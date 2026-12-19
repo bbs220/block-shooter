@@ -96,8 +96,32 @@ async function startServer() {
     logger.info(`🚀 server is live`);
   });
 
+  let isShuttingDown = false;
+  let fixedLoopTimer: NodeJS.Timeout | null = null;
+  let matchLoopInterval: NodeJS.Timeout | null = null;
+  let matchResetTimer: NodeJS.Timeout | null = null;
+  const activeRttIntervals = new Set<NodeJS.Timeout>();
+
   // unified teardown sequence
   const gracefulShutdown = (signal: string) => {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+
+    if (fixedLoopTimer) {
+      clearTimeout(fixedLoopTimer);
+      fixedLoopTimer = null;
+    }
+    if (matchLoopInterval) {
+      clearInterval(matchLoopInterval);
+      matchLoopInterval = null;
+    }
+    if (matchResetTimer) {
+      clearTimeout(matchResetTimer);
+      matchResetTimer = null;
+    }
+    activeRttIntervals.forEach((interval) => clearInterval(interval));
+    activeRttIntervals.clear();
+
     // drop all socket connections
     io.close();
 
@@ -204,9 +228,12 @@ async function startServer() {
         }
       });
     }, 2000);
+    rttInterval.unref();
+    activeRttIntervals.add(rttInterval);
 
     socket.on("disconnect", (reason) => {
       clearInterval(rttInterval);
+      activeRttIntervals.delete(rttInterval);
       handleDisconnect(socket.id, reason);
     });
 
@@ -322,16 +349,17 @@ async function startServer() {
       accumulatorMs -= fixedDtMs;
     }
 
+    if (isShuttingDown) return;
     const delayMs = Math.max(1, fixedDtMs - accumulatorMs);
-    setTimeout(runFixedLoop, delayMs);
+    fixedLoopTimer = setTimeout(runFixedLoop, delayMs);
+    fixedLoopTimer.unref();
   }
 
-  setTimeout(runFixedLoop, fixedDtMs);
-
-  let matchResetTimer: NodeJS.Timeout | null = null;
+  fixedLoopTimer = setTimeout(runFixedLoop, fixedDtMs);
+  fixedLoopTimer.unref();
 
   // the 1hz slow loop for the match timer
-  setInterval(() => {
+  matchLoopInterval = setInterval(() => {
     const playerCount = players.size;
 
     // if the server is completely empty, reset and wait.
