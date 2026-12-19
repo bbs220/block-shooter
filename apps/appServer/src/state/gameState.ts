@@ -16,8 +16,8 @@ export const getFullState = () => {
   const safePlayers: Record<string, any> = {};
 
   players.forEach((player, id) => {
-    // extract both the timer and the physics body
-    const { reloadTimer, body, ...safePlayerData } = player;
+    // extract timers and physics body before broadcast
+    const { reloadTimer, respawnTimer, body, ...safePlayerData } = player;
     safePlayers[id] = safePlayerData;
   });
 

@@ -30,4 +30,5 @@ export type ServerPlayerState = {
   isReloading: boolean;
   lastShotTime: number;
   reloadTimer: NodeJS.Timeout | null;
+  respawnTimer: NodeJS.Timeout | null;
 };

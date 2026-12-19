@@ -1,7 +1,7 @@
 import { Server, Socket } from "socket.io";
 import RAPIER from "@dimforge/rapier3d-compat";
+import crypto from "crypto";
 import {
-  getRandomColor,
   getRandomName,
   getRandomSpawn,
 } from "../utils/helpers.js";
@@ -15,28 +15,53 @@ import {
   WINNING_RULES,
 } from "@block-shooter/shared";
 
+const MAX_PLAYERS = 8;
+
 // --- UTILS ---
 
 export function isPlayerOnGround(playerBody: RAPIER.RigidBody): boolean {
   const position = playerBody.translation();
 
-  // Start ray just below the capsule so it doesn't hit the player's own body
+  // start ray slightly inside bottom cap and exclude player body
   const rayOrigin = {
     x: position.x,
-    y: position.y - (PLAYER_CONFIG.HALF_HEIGHT + 0.01),
+    y: position.y - (PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS) + 0.05,
     z: position.z,
   };
   const rayDirection = { x: 0, y: -1.0, z: 0 };
   const ray = new RAPIER.Ray(rayOrigin, rayDirection);
 
-  const hit = world.castRay(ray, 0.1, true);
+  const hit = world.castRay(
+    ray,
+    0.15,
+    true,
+    undefined,
+    undefined,
+    undefined,
+    playerBody,
+  );
   return hit !== null;
 }
 
 export function scheduleRespawn(id: string, delayMs: number = 3000) {
-  setTimeout(() => {
+  const target = players.get(id);
+  if (!target) return;
+
+  if (target.reloadTimer) {
+    clearTimeout(target.reloadTimer);
+    target.reloadTimer = null;
+    target.isReloading = false;
+  }
+
+  if (target.respawnTimer) {
+    clearTimeout(target.respawnTimer);
+    target.respawnTimer = null;
+  }
+
+  target.respawnTimer = setTimeout(() => {
     const p = players.get(id);
     if (p) {
+      p.respawnTimer = null;
       p.health = 100;
       p.isDead = false;
 
@@ -56,6 +81,7 @@ export function scheduleRespawn(id: string, delayMs: number = 3000) {
         { x: newSpawn.x, y: 10.0, z: newSpawn.z },
         true, // wake up physics body
       );
+      p.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
 
       logger.info(`${p.name} respawned!`);
     }
@@ -66,6 +92,13 @@ export function scheduleRespawn(id: string, delayMs: number = 3000) {
 
 export function handleConnection(socket: Socket) {
   if (!socket.id) return;
+
+  if (players.size >= MAX_PLAYERS) {
+    logger.warn(`server full rejecting connection ${socket.id}`);
+    socket.emit("server_full", { maxPlayers: MAX_PLAYERS });
+    socket.disconnect(true);
+    return;
+  }
 
   const playerName = getRandomName();
   let redCount = 0;
@@ -116,6 +149,7 @@ export function handleConnection(socket: Socket) {
     isReloading: false,
     lastShotTime: 0,
     reloadTimer: null,
+    respawnTimer: null,
     body: body,
   });
 
@@ -204,6 +238,8 @@ export function handleReload(id: string) {
 }
 
 export function handleShoot(id: string, data: any, io: Server) {
+  if (matchData.matchState !== "playing") return;
+
   const shooter = players.get(id);
   if (!shooter || shooter.isDead || shooter.isReloading) return;
 
@@ -253,7 +289,7 @@ export function handleShoot(id: string, data: any, io: Server) {
           `${shooter.name} hit ${hitPlayer.name} with ${weapon.name}! hp: ${hitPlayer.health}`,
         );
 
-        io.emit("hit_confirm", { shooterId: id });
+        io.to(id).emit("hit_confirm", { shooterId: id });
 
         if (hitPlayer.health <= 0) {
           hitPlayer.isDead = true;
@@ -277,7 +313,7 @@ export function handleShoot(id: string, data: any, io: Server) {
           );
 
           io.emit("kill_feed", {
-            id: Math.random().toString(36).substring(2, 9),
+            id: crypto.randomUUID(),
             shooter: shooter.name,
             shooterId: id,
             target: hitPlayer.name,
@@ -302,6 +338,14 @@ export function handleDisconnect(id: string, reason: string) {
   const player = players.get(id);
   if (player) {
     logger.info(`user disconnected: ${player.name} (${reason})`);
+    if (player.reloadTimer) {
+      clearTimeout(player.reloadTimer);
+      player.reloadTimer = null;
+    }
+    if (player.respawnTimer) {
+      clearTimeout(player.respawnTimer);
+      player.respawnTimer = null;
+    }
     if (player.body) {
       world.removeRigidBody(player.body);
     }
