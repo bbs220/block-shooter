@@ -24,6 +24,7 @@ const playerInputSchema = z.object({
   left: z.boolean(),
   right: z.boolean(),
   sprint: z.boolean(),
+  aiming: z.boolean().optional(),
   yaw: z.number().finite(),
   pitch: z
     .number()
@@ -83,9 +84,16 @@ export function applyPlayerMovement() {
     const moveZ = -cosYaw * forwardInput + sinYaw * leftInput;
     const len = Math.hypot(moveX, moveZ);
 
-    const speed = player.input.sprint
+    let aimPenalty = 1.0;
+    if (player.input.aiming) {
+      if (player.currentWeapon === "assaultRifle") aimPenalty = 0.85;
+      if (player.currentWeapon === "burstRifle") aimPenalty = 0.6;
+    }
+
+    const baseSpeed = player.input.sprint
       ? PHYSICS_CONFIG.SPRINT_SPEED
       : PHYSICS_CONFIG.WALK_SPEED;
+    const speed = baseSpeed * aimPenalty;
 
     const vx = len > 0 ? (moveX / len) * speed : 0;
     const vz = len > 0 ? (moveZ / len) * speed : 0;
@@ -199,6 +207,7 @@ export function scheduleRespawn(id: string, delayMs: number = 3000) {
         left: false,
         right: false,
         sprint: false,
+        aiming: false,
       };
 
       // Refill ammo on respawn
@@ -292,6 +301,7 @@ export function handleConnection(socket: Socket) {
       left: false,
       right: false,
       sprint: false,
+      aiming: false,
     },
     lastProcessedSeq: 0,
     rttMs: 0,
@@ -319,6 +329,7 @@ export function handlePlayerInput(id: string, rawData: unknown) {
     left: parsed.data.left,
     right: parsed.data.right,
     sprint: parsed.data.sprint,
+    aiming: parsed.data.aiming ?? false,
   };
   if (parsed.data.seq !== undefined && parsed.data.seq > player.lastProcessedSeq) {
     player.lastProcessedSeq = parsed.data.seq;

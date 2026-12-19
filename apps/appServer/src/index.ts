@@ -431,6 +431,7 @@ async function startServer() {
               left: false,
               right: false,
               sprint: false,
+              aiming: false,
             };
             p.magazines = {
               assaultRifle: WEAPONS.assaultRifle.magSize,
