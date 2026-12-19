@@ -7,6 +7,7 @@ import crypto from "crypto";
 import { expressApp } from "./expressApp.js";
 import { getFullState, matchData, players } from "./state/gameState.js";
 import {
+  applyPlayerMovement,
   handleConnection,
   handleDisconnect,
   handlePlayerInput,
@@ -69,9 +70,15 @@ async function startServer() {
   // setup unified http and socket server
   const expressServer = http.createServer(expressApp);
 
+  const corsOrigin = envValid.CORS_ORIGIN
+    ? envValid.CORS_ORIGIN.split(",").map((origin) => origin.trim())
+    : envValid.NODE_ENV === "production"
+      ? false
+      : "http://localhost:5173";
+
   const io = new Server(expressServer, {
     cors: {
-      origin: "*",
+      origin: corsOrigin,
       methods: ["GET", "POST"],
     },
   });
@@ -117,32 +124,61 @@ async function startServer() {
   // handle nodemon restart signal
   process.once("SIGUSR2", () => gracefulShutdown("SIGUSR2"));
 
+  // lightweight per socket fixed window rate limiter
+  const createRateLimiter = (maxEvents: number, windowMs: number) => {
+    let count = 0;
+    let resetAt = Date.now() + windowMs;
+    return () => {
+      const now = Date.now();
+      if (now >= resetAt) {
+        count = 0;
+        resetAt = now + windowMs;
+      }
+      if (count >= maxEvents) return false;
+      count += 1;
+      return true;
+    };
+  };
+
   io.on("connection", (socket) => {
     if (!socket.id) return;
 
+    const allowInput = createRateLimiter(60, 1000);
+    const allowJump = createRateLimiter(10, 1000);
+    const allowShoot = createRateLimiter(20, 1000);
+    const allowSwitch = createRateLimiter(10, 1000);
+    const allowReload = createRateLimiter(5, 1000);
+    const allowPing = createRateLimiter(5, 1000);
+
     handleConnection(socket as any);
 
-    socket.on("playerInput", (data: any) => {
+    socket.on("playerInput", (data: unknown) => {
+      if (!allowInput()) return;
       handlePlayerInput(socket.id, data);
     });
 
     socket.on("jump", () => {
+      if (!allowJump()) return;
       handleJump(socket.id);
     });
 
-    socket.on("shoot", (data: any) => {
+    socket.on("shoot", (data: unknown) => {
+      if (!allowShoot()) return;
       handleShoot(socket.id, data, io as any);
     });
 
-    socket.on("switchWeapon", (weaponId: any) => {
+    socket.on("switchWeapon", (weaponId: unknown) => {
+      if (!allowSwitch()) return;
       handleSwitchWeapon(socket.id, weaponId);
     });
 
     socket.on("reload", () => {
+      if (!allowReload()) return;
       handleReload(socket.id);
     });
 
     socket.on("ping", (callback?: () => void) => {
+      if (!allowPing()) return;
       if (typeof callback === "function") {
         callback();
       }
@@ -163,6 +199,9 @@ async function startServer() {
   let debugTickCounter = 0;
 
   function gameLoop() {
+    // apply authoritative player movement intents before stepping physics
+    applyPlayerMovement();
+
     // step the physics simulation forward
     world.step();
 
@@ -313,6 +352,13 @@ async function startServer() {
             p.health = 100;
             p.isDead = false;
             p.isReloading = false;
+            p.input = {
+              forward: false,
+              backward: false,
+              left: false,
+              right: false,
+              sprint: false,
+            };
             p.magazines = {
               assaultRifle: WEAPONS.assaultRifle.magSize,
               pistol: WEAPONS.pistol.magSize,

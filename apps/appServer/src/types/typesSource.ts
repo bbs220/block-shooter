@@ -31,4 +31,13 @@ export type ServerPlayerState = {
   lastShotTime: number;
   reloadTimer: NodeJS.Timeout | null;
   respawnTimer: NodeJS.Timeout | null;
+
+  // authoritative movement intent
+  input: {
+    forward: boolean;
+    backward: boolean;
+    left: boolean;
+    right: boolean;
+    sprint: boolean;
+  };
 };

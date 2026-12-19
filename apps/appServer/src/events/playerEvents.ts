@@ -1,6 +1,7 @@
 import { Server, Socket } from "socket.io";
 import RAPIER from "@dimforge/rapier3d-compat";
 import crypto from "crypto";
+import { z } from "zod";
 import {
   getRandomName,
   getRandomSpawn,
@@ -16,6 +17,81 @@ import {
 } from "@block-shooter/shared";
 
 const MAX_PLAYERS = 8;
+
+const playerInputSchema = z.object({
+  forward: z.boolean(),
+  backward: z.boolean(),
+  left: z.boolean(),
+  right: z.boolean(),
+  sprint: z.boolean(),
+  yaw: z.number().finite(),
+  pitch: z
+    .number()
+    .finite()
+    .min(-Math.PI / 2)
+    .max(Math.PI / 2),
+});
+
+const shootSchema = z.object({
+  yaw: z.number().finite(),
+  pitch: z
+    .number()
+    .finite()
+    .min(-Math.PI / 2)
+    .max(Math.PI / 2),
+});
+
+const weaponIdSchema = z.enum(["assaultRifle", "pistol", "burstRifle"]);
+
+// compute unit forward vector matching threejs yxz euler order
+function directionFromAngles(yaw: number, pitch: number) {
+  const cosPitch = Math.cos(pitch);
+  return {
+    x: -Math.sin(yaw) * cosPitch,
+    y: Math.sin(pitch),
+    z: -Math.cos(yaw) * cosPitch,
+  };
+}
+
+// apply authoritative horizontal movement velocity for all players
+export function applyPlayerMovement() {
+  players.forEach((player) => {
+    if (!player.body) return;
+    const currentVel = player.body.linvel();
+
+    if (player.isDead || matchData.matchState === "ended") {
+      player.body.setLinvel({ x: 0, y: currentVel.y, z: 0 }, true);
+      return;
+    }
+
+    const forwardInput =
+      (player.input.forward ? 1 : 0) - (player.input.backward ? 1 : 0);
+    const leftInput =
+      (player.input.left ? 1 : 0) - (player.input.right ? 1 : 0);
+
+    if (forwardInput === 0 && leftInput === 0) {
+      player.body.setLinvel({ x: 0, y: currentVel.y, z: 0 }, true);
+      return;
+    }
+
+    const sinYaw = Math.sin(player.yaw);
+    const cosYaw = Math.cos(player.yaw);
+
+    // forward and left horizontal basis vectors derived from yaw
+    const moveX = -sinYaw * forwardInput - cosYaw * leftInput;
+    const moveZ = -cosYaw * forwardInput + sinYaw * leftInput;
+    const len = Math.hypot(moveX, moveZ);
+
+    const speed = player.input.sprint
+      ? PHYSICS_CONFIG.SPRINT_SPEED
+      : PHYSICS_CONFIG.WALK_SPEED;
+
+    const vx = len > 0 ? (moveX / len) * speed : 0;
+    const vz = len > 0 ? (moveZ / len) * speed : 0;
+
+    player.body.setLinvel({ x: vx, y: currentVel.y, z: vz }, true);
+  });
+}
 
 // --- UTILS ---
 
@@ -64,6 +140,13 @@ export function scheduleRespawn(id: string, delayMs: number = 3000) {
       p.respawnTimer = null;
       p.health = 100;
       p.isDead = false;
+      p.input = {
+        forward: false,
+        backward: false,
+        left: false,
+        right: false,
+        sprint: false,
+      };
 
       // Refill ammo on respawn
       const weapon = WEAPONS[p.currentWeapon];
@@ -150,6 +233,13 @@ export function handleConnection(socket: Socket) {
     lastShotTime: 0,
     reloadTimer: null,
     respawnTimer: null,
+    input: {
+      forward: false,
+      backward: false,
+      left: false,
+      right: false,
+      sprint: false,
+    },
     body: body,
   });
 
@@ -158,28 +248,22 @@ export function handleConnection(socket: Socket) {
   );
 }
 
-export function handlePlayerInput(id: string, data: any) {
+export function handlePlayerInput(id: string, rawData: unknown) {
   const player = players.get(id);
+  if (!player || player.isDead) return;
 
-  if (player && !player.isDead) {
-    player.yaw = data.yaw ?? player.yaw;
-    player.pitch = data.pitch ?? player.pitch;
+  const parsed = playerInputSchema.safeParse(rawData);
+  if (!parsed.success) return;
 
-    const currentPos = player.body.translation();
-
-    player.x = data.x ?? player.x;
-    player.z = data.z ?? player.z;
-    player.y = currentPos.y; // Trust the server for Y!
-
-    player.body.setTranslation(
-      {
-        x: player.x,
-        y: player.y,
-        z: player.z,
-      },
-      true,
-    );
-  }
+  player.yaw = parsed.data.yaw;
+  player.pitch = parsed.data.pitch;
+  player.input = {
+    forward: parsed.data.forward,
+    backward: parsed.data.backward,
+    left: parsed.data.left,
+    right: parsed.data.right,
+    sprint: parsed.data.sprint,
+  };
 }
 
 export function handleJump(id: string) {
@@ -187,17 +271,23 @@ export function handleJump(id: string) {
 
   if (player && !player.isDead) {
     if (isPlayerOnGround(player.body)) {
-      player.body.setLinvel({ x: 0, y: PHYSICS_CONFIG.JUMP_FORCE, z: 0 }, true);
+      const vel = player.body.linvel();
+      player.body.setLinvel(
+        { x: vel.x, y: PHYSICS_CONFIG.JUMP_FORCE, z: vel.z },
+        true,
+      );
     }
   }
 }
 
-export function handleSwitchWeapon(
-  id: string,
-  weaponId: "assaultRifle" | "pistol" | "burstRifle",
-) {
+export function handleSwitchWeapon(id: string, rawWeaponId: unknown) {
   const player = players.get(id);
   if (!player || player.isDead) return;
+
+  const parsed = weaponIdSchema.safeParse(rawWeaponId);
+  if (!parsed.success) return;
+
+  const weaponId = parsed.data;
 
   if (player.isReloading) {
     player.isReloading = false;
@@ -207,14 +297,8 @@ export function handleSwitchWeapon(
     }
   }
 
-  if (
-    weaponId === "assaultRifle" ||
-    weaponId === "pistol" ||
-    weaponId === "burstRifle"
-  ) {
-    player.currentWeapon = weaponId;
-    player.ammo = player.magazines[weaponId];
-  }
+  player.currentWeapon = weaponId;
+  player.ammo = player.magazines[weaponId];
 }
 
 export function handleReload(id: string) {
@@ -237,11 +321,17 @@ export function handleReload(id: string) {
   }, weapon.reloadTime);
 }
 
-export function handleShoot(id: string, data: any, io: Server) {
+export function handleShoot(id: string, rawData: unknown, io: Server) {
   if (matchData.matchState !== "playing") return;
 
   const shooter = players.get(id);
   if (!shooter || shooter.isDead || shooter.isReloading) return;
+
+  const parsed = shootSchema.safeParse(rawData);
+  if (!parsed.success) return;
+
+  shooter.yaw = parsed.data.yaw;
+  shooter.pitch = parsed.data.pitch;
 
   const weapon = WEAPONS[shooter.currentWeapon];
   const range = weapon.range ?? 100;
@@ -260,7 +350,7 @@ export function handleShoot(id: string, data: any, io: Server) {
     y: shooter.y + PLAYER_CONFIG.EYE_LEVEL_OFFSET,
     z: shooter.z,
   };
-  const direction = { x: data.dirX, y: data.dirY, z: data.dirZ };
+  const direction = directionFromAngles(shooter.yaw, shooter.pitch);
   const ray = new RAPIER.Ray(origin, direction);
 
   const hit = world.castRay(

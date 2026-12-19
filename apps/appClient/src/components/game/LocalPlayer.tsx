@@ -122,6 +122,20 @@ const LocalPlayer = () => {
     };
   }, [channel]);
 
+  const emitPlayerInput = (camera: THREE.Camera) => {
+    if (!channel) return;
+    euler.setFromQuaternion(camera.quaternion);
+    channel.emit("playerInput", {
+      forward: movementState.forward,
+      backward: movementState.backward,
+      left: movementState.left,
+      right: movementState.right,
+      sprint: movementState.sprint,
+      yaw: euler.y,
+      pitch: euler.x,
+    });
+  };
+
   useFrame((state, delta) => {
     if (!localId) return;
 
@@ -141,10 +155,22 @@ const LocalPlayer = () => {
           Math.pow(me.z - camera.position.z, 2),
       );
 
-      // snap the camera if: initializing, dead, OR violently teleported (> 10 units away)
-      if (!initialized.current || me.isDead || dist > 10.0) {
+      // snap the camera if: initializing, dead, OR violently teleported (> 5 units away)
+      if (!initialized.current || me.isDead || dist > 5.0) {
         camera.position.set(me.x, currentEyeLevel, me.z);
         initialized.current = true;
+      } else if (dist > 0.15) {
+        // softly pull camera toward authoritative server position
+        camera.position.x = THREE.MathUtils.lerp(
+          camera.position.x,
+          me.x,
+          0.15,
+        );
+        camera.position.z = THREE.MathUtils.lerp(
+          camera.position.z,
+          me.z,
+          0.15,
+        );
       }
     }
 
@@ -239,11 +265,11 @@ const LocalPlayer = () => {
       // burst override: If we are in the middle of a burst, finish it
       if (burstShotsLeft.current > 0) {
         if (now - lastShotClient.current >= weapon.fireRate) {
-          const dir = new THREE.Vector3();
-          camera.getWorldDirection(dir);
+          euler.setFromQuaternion(camera.quaternion);
 
-          if (channel)
-            channel.emit("shoot", { dirX: dir.x, dirY: dir.y, dirZ: dir.z });
+          if (channel) {
+            channel.emit("shoot", { yaw: euler.y, pitch: euler.x });
+          }
           window.dispatchEvent(new Event("weapon-fired"));
 
           lastShotClient.current = now;
@@ -256,10 +282,9 @@ const LocalPlayer = () => {
         if (now - lastShotClient.current >= weapon.fireRate) {
           if (weapon.mode === "auto" || triggerReady.current) {
             // fire the first shot immediately regardless of weapon mode
-            const dir = new THREE.Vector3();
-            camera.getWorldDirection(dir);
+            euler.setFromQuaternion(camera.quaternion);
 
-            channel.emit("shoot", { dirX: dir.x, dirY: dir.y, dirZ: dir.z });
+            channel.emit("shoot", { yaw: euler.y, pitch: euler.x });
             window.dispatchEvent(new Event("weapon-fired"));
 
             lastShotClient.current = now;
@@ -283,16 +308,7 @@ const LocalPlayer = () => {
     setCrosshairSpread(currentSpread.current);
 
     if (channel && now - lastEmit.current > 50) {
-      // safely extract yaw and pitch without gimbal lock
-      euler.setFromQuaternion(camera.quaternion);
-
-      channel.emit("playerInput", {
-        yaw: euler.y,
-        pitch: euler.x,
-        x: camera.position.x,
-        z: camera.position.z,
-        // no need to emit Y anymore! the server handles it.
-      });
+      emitPlayerInput(camera);
       lastEmit.current = now;
     }
   });
@@ -301,7 +317,30 @@ const LocalPlayer = () => {
     <PointerLockControls
       selector="#play-button"
       onLock={() => setLocked(true)}
-      onUnlock={() => setLocked(false)}
+      onUnlock={() => {
+        setLocked(false);
+        movementState.forward = false;
+        movementState.backward = false;
+        movementState.left = false;
+        movementState.right = false;
+        movementState.sprint = false;
+        movementState.jump = false;
+        combatState.isShooting = false;
+        combatState.isAiming = false;
+        triggerReady.current = true;
+        burstShotsLeft.current = 0;
+        if (channel) {
+          channel.emit("playerInput", {
+            forward: false,
+            backward: false,
+            left: false,
+            right: false,
+            sprint: false,
+            yaw: euler.y,
+            pitch: euler.x,
+          });
+        }
+      }}
     />
   );
 };
