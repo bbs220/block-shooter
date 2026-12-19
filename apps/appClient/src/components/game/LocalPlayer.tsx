@@ -4,6 +4,7 @@ import { useRef, useEffect } from "react";
 import * as THREE from "three";
 import { useGameStore } from "../../stores/useGameStore";
 import {
+  GRAVITY,
   WEAPONS,
   PLAYER_CONFIG,
   PHYSICS_CONFIG,
@@ -14,6 +15,8 @@ import { calculateHeadbobOffset } from "../../utils/headbob";
 import { FOV } from "../../utils/tunablesClient";
 
 const euler = new THREE.Euler(0, 0, 0, "YXZ");
+
+const GROUND_Y = PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS;
 
 // pre-calculate bounds same as server
 const currentMap = MAPS.arena_01;
@@ -35,6 +38,9 @@ const LocalPlayer = () => {
   const currentSpread = useRef(0);
   const lastReportedSpread = useRef(-1);
   const bobTime = useRef(0);
+  const bobOffsetRef = useRef(0);
+  const localY = useRef(GROUND_Y);
+  const localVelY = useRef(0);
 
   const direction = useRef(new THREE.Vector3());
   const frontVector = useRef(new THREE.Vector3());
@@ -55,6 +61,9 @@ const LocalPlayer = () => {
 
       if (key === " ") {
         movementState.jump = true;
+        if (localY.current <= GROUND_Y + 0.08) {
+          localVelY.current = PHYSICS_CONFIG.JUMP_FORCE;
+        }
         if (channel) channel.emit("jump");
       }
 
@@ -147,11 +156,8 @@ const LocalPlayer = () => {
     const camera = state.camera as THREE.PerspectiveCamera;
     const me = useGameStore.getState().players[localId];
 
-    // Read the physics Y from the server and add the eye-level offset (+0.5)
-    // Server center = 1.0 (on ground). Eye level = 1.5.
-    const currentEyeLevel = me
-      ? me.y + PLAYER_CONFIG.EYE_LEVEL_OFFSET
-      : 1.0 + PLAYER_CONFIG.EYE_LEVEL_OFFSET;
+    // clamp delta so tab switches never cause huge vertical teleports
+    const safeDelta = Math.min(delta, 0.05);
 
     if (me) {
       // calculate the 2D distance between your local camera and the server's true position
@@ -159,26 +165,56 @@ const LocalPlayer = () => {
         Math.pow(me.x - camera.position.x, 2) +
           Math.pow(me.z - camera.position.z, 2),
       );
+      const yDrift = Math.abs(me.y - localY.current);
 
       // snap the camera if: initializing, dead, OR violently teleported (> 5 units away)
-      if (!initialized.current || me.isDead || dist > 5.0) {
-        camera.position.set(me.x, currentEyeLevel, me.z);
-        initialized.current = true;
-      } else if (dist > 0.15) {
-        // softly pull camera toward authoritative server position
-        const pullAlpha = 1 - Math.exp(-10 * delta);
-        camera.position.x = THREE.MathUtils.lerp(
-          camera.position.x,
+      if (!initialized.current || me.isDead || dist > 5.0 || yDrift > 3.0) {
+        localY.current = me.y;
+        localVelY.current = 0;
+        camera.position.set(
           me.x,
-          pullAlpha,
-        );
-        camera.position.z = THREE.MathUtils.lerp(
-          camera.position.z,
+          localY.current + PLAYER_CONFIG.EYE_LEVEL_OFFSET,
           me.z,
-          pullAlpha,
         );
+        initialized.current = true;
+      } else {
+        if (dist > 0.15) {
+          // softly pull camera toward authoritative server position
+          const pullAlpha = 1 - Math.exp(-10 * safeDelta);
+          camera.position.x = THREE.MathUtils.lerp(
+            camera.position.x,
+            me.x,
+            pullAlpha,
+          );
+          camera.position.z = THREE.MathUtils.lerp(
+            camera.position.z,
+            me.z,
+            pullAlpha,
+          );
+        }
+
+        // softly reconcile predicted vertical position with server y
+        if (yDrift > 0.25) {
+          localY.current = THREE.MathUtils.lerp(
+            localY.current,
+            me.y,
+            1 - Math.exp(-10 * safeDelta),
+          );
+        }
       }
     }
+
+    // predict vertical jump and gravity smoothly between server snapshots
+    if (!me?.isDead) {
+      localVelY.current += GRAVITY.y * safeDelta;
+      localY.current += localVelY.current * safeDelta;
+      if (localY.current <= GROUND_Y) {
+        localY.current = GROUND_Y;
+        localVelY.current = 0;
+      }
+    }
+
+    const currentEyeLevel = localY.current + PLAYER_CONFIG.EYE_LEVEL_OFFSET;
 
     if (currentSpread.current > 0) {
       currentSpread.current -= delta * 60;
@@ -242,25 +278,28 @@ const LocalPlayer = () => {
 
       currentSpread.current = Math.min(currentSpread.current + delta * 30, 15);
 
-      bobTime.current += delta;
+      bobTime.current += safeDelta;
 
-      const bobOffset = calculateHeadbobOffset(
-        bobTime.current,
-        movementState.sprint,
+      const isGrounded = localY.current <= GROUND_Y + 0.05;
+      const targetBob = isGrounded
+        ? calculateHeadbobOffset(bobTime.current, movementState.sprint)
+        : 0;
+      bobOffsetRef.current = THREE.MathUtils.lerp(
+        bobOffsetRef.current,
+        targetBob,
+        1 - Math.exp(-14 * safeDelta),
       );
-
-      camera.position.y = currentEyeLevel + bobOffset;
     } else {
       // recovery when stopping
       bobTime.current = 0; // reset timer
-
-      // lerp the camera back to resting eye-level so it doesn't snap abruptly
-      camera.position.y = THREE.MathUtils.lerp(
-        camera.position.y,
-        currentEyeLevel,
-        1 - Math.exp(-6 * delta),
+      bobOffsetRef.current = THREE.MathUtils.lerp(
+        bobOffsetRef.current,
+        0,
+        1 - Math.exp(-10 * safeDelta),
       );
     }
+
+    camera.position.y = currentEyeLevel + bobOffsetRef.current;
 
     const now = performance.now();
 

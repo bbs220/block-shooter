@@ -244,7 +244,7 @@ async function startServer() {
 
   const physicsHz = 60;
   const fixedDtMs = 1000 / physicsHz;
-  const broadcastEveryTicks = 3;
+  const broadcastEveryTicks = 2;
   const maxAccumulatorMs = 100;
 
   let lastFrameNs = process.hrtime.bigint();

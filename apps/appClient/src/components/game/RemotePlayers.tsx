@@ -10,7 +10,7 @@ import {
 import RemotePlayersUI from "./ui/RemotePlayersUI";
 import { modelsBank } from "../../utils/assetPaths";
 
-const INTERP_DELAY_MS = 100;
+const INTERP_DELAY_MS = 70;
 
 // plug your dialled-in numbers here
 const REMOTE_WEAPON_TRANSFORMS: Record<
