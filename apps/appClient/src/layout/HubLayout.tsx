@@ -1,22 +1,29 @@
-import type { ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { LogOut, Play, Settings } from "lucide-react";
-import { signOut, useSession } from "../lib/authClient";
+import { Eye, EyeOff, LogIn, LogOut, Settings, X } from "lucide-react";
+import { signIn, signOut, signUp, useSession } from "../lib/authClient";
 
 type HubLayoutProps = {
   children: ReactNode;
 };
 
-const NAV_ITEMS = [
-  { to: "/play", label: "Play", icon: Play },
-  { to: "/settings", label: "Settings", icon: Settings },
-];
+type AuthMode = "signin" | "signup";
 
 const HubLayout = ({ children }: HubLayoutProps) => {
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
 
+  const [authOpen, setAuthOpen] = useState(false);
+  const [mode, setMode] = useState<AuthMode>("signin");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const isHome = location.pathname === "/";
   const user = session?.user;
   const isGuest = Boolean(
     user &&
@@ -26,69 +33,278 @@ const HubLayout = ({ children }: HubLayoutProps) => {
 
   const handleSignOut = async () => {
     await signOut();
-    navigate("/");
+    if (!isHome) navigate("/");
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      if (mode === "signup") {
+        const res = await signUp.email({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+        });
+        if (res.error) {
+          setError(res.error.message || "Sign up failed");
+          return;
+        }
+      } else {
+        const res = await signIn.email({
+          email: email.trim(),
+          password,
+        });
+        if (res.error) {
+          setError(res.error.message || "Sign in failed");
+          return;
+        }
+      }
+      setAuthOpen(false);
+      setPassword("");
+    } catch {
+      setError("Authentication request failed");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <div className="min-h-dvh flex flex-col bg-neutral-900 text-white font-mono">
-      <header className="w-full border-b-4 border-white/15 bg-black/50 backdrop-blur-sm">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <Link
-              to="/"
-              className="text-sm sm:text-base font-black tracking-widest uppercase hover:text-gray-300 transition-colors"
-            >
-              Block Shooter
-            </Link>
+    <div className="min-h-dvh flex flex-col bg-neutral-900 text-white font-mono relative">
+      <header className="relative z-20 w-full border-b-2 border-white/10 bg-black/50 backdrop-blur-sm">
+        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            {!isHome && (
+              <Link
+                to="/"
+                className="text-sm font-black tracking-widest uppercase hover:text-gray-300 transition-colors"
+              >
+                Block Shooter
+              </Link>
+            )}
 
             <nav aria-label="Main" className="flex items-center gap-2">
-              {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
-                const active = location.pathname === to;
-                return (
-                  <Link
-                    key={to}
-                    to={to}
-                    className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
-                      active
-                        ? "border-white text-white bg-white/10"
-                        : "border-transparent text-gray-400 hover:text-white hover:bg-white/5"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    {label}
-                  </Link>
-                );
-              })}
+              <Link
+                to="/settings"
+                className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+                  location.pathname === "/settings"
+                    ? "border-white text-white bg-white/10"
+                    : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                <Settings className="w-3.5 h-3.5" />
+                Settings
+              </Link>
             </nav>
           </div>
 
-          {user && (
-            <div className="flex items-center gap-3">
-              <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-white/5 border border-white/15 text-xs">
-                <span className="font-bold truncate max-w-36">{user.name}</span>
-                <span className="text-[10px] uppercase tracking-widest text-gray-400">
-                  {isGuest ? "Guest" : "Account"}
-                </span>
-              </div>
+          <div className="flex items-center gap-2 min-w-28 justify-end">
+            {isPending ? (
+              <span className="h-7 w-24 bg-white/5 border border-white/10" />
+            ) : user ? (
+              <>
+                <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-white/5 border border-white/15 text-xs">
+                  <span className="font-bold truncate max-w-36">
+                    {user.name}
+                  </span>
+                  <span className="text-[10px] uppercase tracking-widest text-gray-400">
+                    {isGuest ? "Guest" : "Account"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-white/15 text-xs font-black uppercase tracking-widest text-gray-300 hover:text-red-300 hover:border-red-400/60 hover:bg-red-500/10 transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Sign Out</span>
+                </button>
+              </>
+            ) : (
               <button
                 type="button"
-                onClick={handleSignOut}
-                aria-label="Sign out"
-                className="p-2 border border-white/15 text-gray-300 hover:text-red-300 hover:border-red-400/60 hover:bg-red-500/10 transition-colors cursor-pointer"
+                onClick={() => {
+                  setError("");
+                  setAuthOpen(true);
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 border border-white/25 bg-white/5 hover:bg-white hover:text-black text-xs font-black uppercase tracking-widest text-white transition-colors cursor-pointer"
               >
-                <LogOut className="w-4 h-4" />
+                <LogIn className="w-3.5 h-3.5" />
+                Sign In
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </header>
 
       <main
         id="main-content"
-        className="flex-1 w-full max-w-5xl mx-auto px-4 py-8"
+        className={`relative z-10 flex-1 flex flex-col w-full ${
+          isHome ? "" : "max-w-5xl mx-auto px-4 py-8"
+        }`}
       >
         {children}
       </main>
+
+      {authOpen && !user && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          onClick={() => setAuthOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Account sign in"
+            className="w-full max-w-sm h-120 bg-neutral-900 border-4 border-white/20 p-6 shadow-2xl flex flex-col gap-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-black uppercase tracking-widest">
+                {mode === "signup" ? "Create Account" : "Sign In"}
+              </h2>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setAuthOpen(false)}
+                className="p-1 text-gray-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 border-2 border-white/15">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("signin");
+                  setError("");
+                }}
+                className={`py-2 text-xs font-black uppercase tracking-widest cursor-pointer transition-colors ${
+                  mode === "signin"
+                    ? "bg-white text-black"
+                    : "bg-black/40 text-gray-400 hover:text-white"
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("signup");
+                  setError("");
+                }}
+                className={`py-2 text-xs font-black uppercase tracking-widest cursor-pointer transition-colors ${
+                  mode === "signup"
+                    ? "bg-white text-black"
+                    : "bg-black/40 text-gray-400 hover:text-white"
+                }`}
+              >
+                Sign Up
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleSubmit}
+              className="flex flex-col flex-1 gap-3"
+            >
+              {mode === "signup" && (
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor="modal-auth-name"
+                    className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                  >
+                    Callsign
+                  </label>
+                  <input
+                    id="modal-auth-name"
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={24}
+                    autoComplete="username"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full px-3 py-2 bg-black/60 border-2 border-white/20 text-white text-base focus:border-white focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="modal-auth-email"
+                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                >
+                  Email
+                </label>
+                <input
+                  id="modal-auth-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-3 py-2 bg-black/60 border-2 border-white/20 text-white text-base focus:border-white focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="modal-auth-password"
+                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="modal-auth-password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={8}
+                    autoComplete={
+                      mode === "signup" ? "new-password" : "current-password"
+                    }
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full px-3 py-2 pr-10 bg-black/60 border-2 border-white/20 text-white text-base focus:border-white focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    aria-pressed={showPassword}
+                    className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-400 hover:text-white cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <p role="alert" className="min-h-4 text-xs font-bold text-red-400">
+                {error}
+              </p>
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="mt-auto w-full py-3 bg-white text-black hover:bg-gray-200 font-black uppercase tracking-widest text-sm transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {busy
+                  ? "Working..."
+                  : mode === "signup"
+                    ? "Create Account"
+                    : "Sign In"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
