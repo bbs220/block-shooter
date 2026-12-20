@@ -4,7 +4,7 @@ import { fileURLToPath } from "url";
 import compression from "compression";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import { auth } from "./auth/auth.js";
-import { checkDbConnection } from "./db/pool.js";
+import { checkDbConnection, pool } from "./db/pool.js";
 import { envValid } from "./utils/envValid.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -45,7 +45,7 @@ if (envValid.NODE_ENV !== "production") {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Access-Control-Allow-Credentials", "true");
       res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-      res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+      res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
       if (req.method === "OPTIONS") {
         res.status(204).end();
         return;
@@ -80,6 +80,30 @@ expressApp.get("/api/me", async (req: Request, res: Response) => {
     res.status(200).json(session);
   } catch {
     res.status(500).json({ error: "failed to read session" });
+  }
+});
+
+// delete authenticated account and cascade sessions and credentials
+expressApp.delete("/api/account", async (req: Request, res: Response) => {
+  if (!auth || !pool) {
+    res.status(503).json({ error: "auth unavailable" });
+    return;
+  }
+
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+
+    if (!session?.user?.id) {
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
+
+    await pool.query('DELETE FROM "user" WHERE id = $1', [session.user.id]);
+    res.status(200).json({ ok: true });
+  } catch {
+    res.status(500).json({ error: "failed to delete account" });
   }
 });
 

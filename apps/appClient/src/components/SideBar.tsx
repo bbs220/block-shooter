@@ -1,6 +1,7 @@
 import { X, Keyboard, LogOut, Menu } from "lucide-react";
 import { useAppStore } from "../stores/useAppStore";
-import { Link } from "react-router";
+import { signOut, useSession } from "../lib/authClient";
+import { Link, useNavigate } from "react-router";
 import { useEffect } from "react";
 
 const SideBar = () => {
@@ -11,6 +12,14 @@ const SideBar = () => {
     setShowControls,
     appVersion,
   } = useAppStore();
+  const { data: session } = useSession();
+  const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    await signOut();
+    toggleSidebar();
+    navigate("/");
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -128,7 +137,16 @@ const SideBar = () => {
           {`v${appVersion}.alpha`}
         </div>
 
-        <div className="p-4 border-t-4 border-white/10 bg-black/40 flex flex-col gap-4">
+        <div className="p-4 border-t-4 border-white/10 bg-black/40 flex flex-col gap-3">
+          {session?.user && (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="flex items-center gap-4 w-full p-3 border-l-4 transition-all duration-200 uppercase font-black tracking-widest text-xs cursor-pointer border-white/20 hover:border-white bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white"
+            >
+              Sign Out ({session.user.name})
+            </button>
+          )}
           <Link to={"/"} className="w-full">
             <button
               onClick={toggleSidebar}
