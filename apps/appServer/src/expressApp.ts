@@ -2,6 +2,7 @@ import express, { Request, Response, NextFunction } from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 import compression from "compression";
+import { checkDbConnection } from "./db/pool.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,6 +32,22 @@ expressApp.use((req: Request, res: Response, next: NextFunction) => {
     '</llms.txt>; rel="help", </sitemap.xml>; rel="sitemap"',
   );
   next();
+});
+
+// health endpoint verifying live postgres connectivity
+expressApp.get("/api/health", async (_req: Request, res: Response) => {
+  try {
+    const dbConnected = await checkDbConnection();
+    res.status(dbConnected ? 200 : 503).json({
+      ok: dbConnected,
+      db: dbConnected ? "connected" : "unconfigured",
+    });
+  } catch {
+    res.status(503).json({
+      ok: false,
+      db: "error",
+    });
+  }
 });
 
 // only serve the static client files when running in production.

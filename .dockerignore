@@ -10,5 +10,7 @@ packages/*/dist
 
 .git
 .env
+.env.local
+.neon
 .DS_Store
 temp

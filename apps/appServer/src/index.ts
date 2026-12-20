@@ -25,6 +25,7 @@ import {
 } from "./events/playerEvents.js";
 import { getRandomSpawn } from "./utils/helpers.js";
 import { envValid } from "./utils/envValid.js";
+import { checkDbConnection, closeDbPool } from "./db/pool.js";
 import { GRAVITY, MAPS, WEAPONS } from "@block-shooter/shared";
 
 const PORT = Number(envValid.PORT) || 9208;
@@ -41,6 +42,18 @@ const maxBoundX = currentMap.floor.width / 2 - 1.5;
 const maxBoundZ = currentMap.floor.depth / 2 - 1.5;
 
 async function startServer() {
+  // verify neon postgres connectivity on boot
+  try {
+    const dbOk = await checkDbConnection();
+    if (dbOk) {
+      logger.info("database connection verified");
+    } else {
+      logger.warn("database url not configured running without persistence");
+    }
+  } catch (err) {
+    logger.error({ err }, "failed to connect to database on startup");
+  }
+
   // wait for webassembly to compile and load
   await RAPIER.init();
 
@@ -124,6 +137,9 @@ async function startServer() {
 
     // drop all socket connections
     io.close();
+
+    // close database pool cleanly
+    void closeDbPool();
 
     // forcefully severe all lingering http keep-alive connections
     expressServer.closeAllConnections();
