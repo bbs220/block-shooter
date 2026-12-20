@@ -27,6 +27,7 @@ import { getRandomSpawn } from "./utils/helpers.js";
 import { envValid } from "./utils/envValid.js";
 import { checkDbConnection, closeDbPool } from "./db/pool.js";
 import { auth, runAuthMigrations } from "./auth/auth.js";
+import { runSettingsMigrations } from "./db/settings.js";
 import { fromNodeHeaders } from "better-auth/node";
 import { GRAVITY, MAPS, WEAPONS } from "@block-shooter/shared";
 
@@ -51,6 +52,8 @@ async function startServer() {
       logger.info("database connection verified");
       await runAuthMigrations();
       logger.info("auth schema ready");
+      await runSettingsMigrations();
+      logger.info("settings schema ready");
       if (envValid.NODE_ENV === "production" && !envValid.BETTER_AUTH_SECRET) {
         logger.warn("BETTER_AUTH_SECRET is not set in production");
       }

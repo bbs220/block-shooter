@@ -1,4 +1,4 @@
-import { X, Keyboard, LogOut, Menu } from "lucide-react";
+import { X, Keyboard, LogOut, Menu, Settings } from "lucide-react";
 import { useAppStore } from "../stores/useAppStore";
 import { signOut, useSession } from "../lib/authClient";
 import { Link, useNavigate } from "react-router";
@@ -131,6 +131,17 @@ const SideBar = () => {
               />
             </div>
           </button>
+
+          <Link
+            to="/settings"
+            onClick={toggleSidebar}
+            className="flex items-center gap-4 w-full p-4 border-l-4 transition-all duration-200 uppercase font-black tracking-widest text-sm cursor-pointer group border-transparent hover:border-white bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white"
+          >
+            <span className="opacity-70 group-hover:opacity-100 transition-opacity">
+              <Settings size={20} />
+            </span>
+            All Settings
+          </Link>
         </div>
 
         <div className="text-center text-[10px] text-white tracking-[0.2em] mb-2 select-none">

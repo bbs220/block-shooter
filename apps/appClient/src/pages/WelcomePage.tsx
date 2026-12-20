@@ -159,6 +159,14 @@ const WelcomePage = () => {
                     Join Match
                   </Link>
 
+                  <Link
+                    to="/settings"
+                    onClick={() => playClick()}
+                    className="w-full py-2.5 flex items-center justify-center gap-2 border-2 border-white/15 hover:border-white hover:bg-white/10 text-xs font-black uppercase tracking-widest text-gray-300 hover:text-white transition-colors"
+                  >
+                    Settings
+                  </Link>
+
                   <button
                     type="button"
                     disabled={busy}

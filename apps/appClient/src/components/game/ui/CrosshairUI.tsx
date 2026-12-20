@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useGameStore } from "../../../stores/useGameStore";
+import { useAppStore } from "../../../stores/useAppStore";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { RotateCw } from "lucide-react";
@@ -8,6 +9,7 @@ const CrosshairUI = () => {
   const spread = useGameStore((state) => state.crosshairSpread);
   const isLocked = useGameStore((state) => state.isLocked);
   const matchState = useGameStore((state) => state.matchState);
+  const crosshairColor = useAppStore((state) => state.settings.crosshairColor);
 
   const localId = useGameStore((state) => state.localId);
   const players = useGameStore((state) => state.players);
@@ -84,24 +86,31 @@ const CrosshairUI = () => {
       >
         <div
           ref={topRef}
-          className="absolute bg-white/90 w-1 h-3 rounded-sm shadow-[0_0_2px_rgba(0,0,0,0.8)]"
+          className="absolute w-1 h-3 rounded-sm shadow-[0_0_2px_rgba(0,0,0,0.8)]"
+          style={{ backgroundColor: crosshairColor }}
         />
         <div
           ref={bottomRef}
-          className="absolute bg-white/90 w-1 h-3 rounded-sm shadow-[0_0_2px_rgba(0,0,0,0.8)]"
+          className="absolute w-1 h-3 rounded-sm shadow-[0_0_2px_rgba(0,0,0,0.8)]"
+          style={{ backgroundColor: crosshairColor }}
         />
         <div
           ref={leftRef}
-          className="absolute bg-white/90 w-3 h-1 rounded-sm shadow-[0_0_2px_rgba(0,0,0,0.8)]"
+          className="absolute w-3 h-1 rounded-sm shadow-[0_0_2px_rgba(0,0,0,0.8)]"
+          style={{ backgroundColor: crosshairColor }}
         />
         <div
           ref={rightRef}
-          className="absolute bg-white/90 w-3 h-1 rounded-sm shadow-[0_0_2px_rgba(0,0,0,0.8)]"
+          className="absolute w-3 h-1 rounded-sm shadow-[0_0_2px_rgba(0,0,0,0.8)]"
+          style={{ backgroundColor: crosshairColor }}
         />
       </div>
 
       {/* small Center Dot*/}
-      <div className="absolute bg-white/80 w-1 h-1 rounded-full shadow-[0_0_2px_rgba(0,0,0,0.8)]" />
+      <div
+        className="absolute w-1 h-1 rounded-full shadow-[0_0_2px_rgba(0,0,0,0.8)]"
+        style={{ backgroundColor: crosshairColor }}
+      />
 
       {/* reloading Spinner */}
       <div

@@ -1,7 +1,34 @@
+import { useEffect } from "react";
 import { Outlet } from "react-router";
 import { Toaster } from "react-hot-toast";
+import { useSession } from "./lib/authClient";
+import { useAppStore } from "./stores/useAppStore";
+
+const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
 
 function App() {
+  const { data: session } = useSession();
+  const setSettings = useAppStore((state) => state.setSettings);
+
+  // hydrate persisted settings once a user or guest session is active
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    let cancelled = false;
+    fetch(`${apiBase}/api/settings`, { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.settings) {
+          setSettings(data.settings);
+        }
+      })
+      .catch(() => {
+        // keep local settings fallback on network error
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user?.id, setSettings]);
+
   return (
     <>
       <a
