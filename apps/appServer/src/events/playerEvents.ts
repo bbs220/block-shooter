@@ -245,7 +245,11 @@ export function handleConnection(socket: Socket) {
     return;
   }
 
-  const playerName = getRandomName();
+  const authUser = socket.data?.user as
+    | { id: string; name?: string | null }
+    | null
+    | undefined;
+  const playerName = authUser?.name?.trim() || getRandomName();
   let redCount = 0;
   let blueCount = 0;
 

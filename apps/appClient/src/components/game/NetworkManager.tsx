@@ -17,9 +17,10 @@ const NetworkManager = () => {
     // in development it connects to the local server port
     const socketUrl = isProd ? undefined : "http://localhost:9208";
 
-    // initialize websocket only socket connection
+    // initialize websocket only socket connection with auth cookies
     const socket = io(socketUrl, {
       transports: ["websocket"],
+      withCredentials: true,
     });
 
     socket.on("connect_error", (error) => {

@@ -7,6 +7,9 @@ const envSchema = z.object({
     .enum(["development", "production", "test"])
     .default("development"),
   CORS_ORIGIN: z.string().optional(),
+  NEON_DB_KEY: z.string().min(1).optional(),
+  BETTER_AUTH_SECRET: z.string().min(16).optional(),
+  BETTER_AUTH_URL: z.string().url().optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
