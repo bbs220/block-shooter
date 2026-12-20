@@ -2,7 +2,10 @@ import express, { Request, Response, NextFunction } from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 import compression from "compression";
+import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
+import { auth } from "./auth/auth.js";
 import { checkDbConnection } from "./db/pool.js";
+import { envValid } from "./utils/envValid.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -32,6 +35,52 @@ expressApp.use((req: Request, res: Response, next: NextFunction) => {
     '</llms.txt>; rel="help", </sitemap.xml>; rel="sitemap"',
   );
   next();
+});
+
+// allow credentialed auth requests from local vite dev server
+if (envValid.NODE_ENV !== "production") {
+  expressApp.use("/api", (req: Request, res: Response, next: NextFunction) => {
+    const origin = req.headers.origin;
+    if (origin === "http://localhost:5173") {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+      if (req.method === "OPTIONS") {
+        res.status(204).end();
+        return;
+      }
+    }
+    next();
+  });
+}
+
+// mount better auth before json body parsing so raw bodies remain intact
+if (auth) {
+  expressApp.all("/api/auth/{*splat}", toNodeHandler(auth));
+}
+
+// return active authenticated or anonymous session
+expressApp.get("/api/me", async (req: Request, res: Response) => {
+  if (!auth) {
+    res.status(503).json({ error: "auth unavailable" });
+    return;
+  }
+
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+
+    if (!session) {
+      res.status(401).json({ user: null, session: null });
+      return;
+    }
+
+    res.status(200).json(session);
+  } catch {
+    res.status(500).json({ error: "failed to read session" });
+  }
 });
 
 // health endpoint verifying live postgres connectivity

@@ -26,6 +26,8 @@ import {
 import { getRandomSpawn } from "./utils/helpers.js";
 import { envValid } from "./utils/envValid.js";
 import { checkDbConnection, closeDbPool } from "./db/pool.js";
+import { auth, runAuthMigrations } from "./auth/auth.js";
+import { fromNodeHeaders } from "better-auth/node";
 import { GRAVITY, MAPS, WEAPONS } from "@block-shooter/shared";
 
 const PORT = Number(envValid.PORT) || 9208;
@@ -42,11 +44,16 @@ const maxBoundX = currentMap.floor.width / 2 - 1.5;
 const maxBoundZ = currentMap.floor.depth / 2 - 1.5;
 
 async function startServer() {
-  // verify neon postgres connectivity on boot
+  // verify neon postgres connectivity and ensure auth tables exist
   try {
     const dbOk = await checkDbConnection();
     if (dbOk) {
       logger.info("database connection verified");
+      await runAuthMigrations();
+      logger.info("auth schema ready");
+      if (envValid.NODE_ENV === "production" && !envValid.BETTER_AUTH_SECRET) {
+        logger.warn("BETTER_AUTH_SECRET is not set in production");
+      }
     } else {
       logger.warn("database url not configured running without persistence");
     }
@@ -100,8 +107,28 @@ async function startServer() {
     perMessageDeflate: false,
     cors: {
       origin: corsOrigin,
+      credentials: true,
       methods: ["GET", "POST"],
     },
+  });
+
+  // attach verified better auth user onto socket handshake when present
+  io.use(async (socket, next) => {
+    if (!auth) {
+      socket.data.user = null;
+      next();
+      return;
+    }
+
+    try {
+      const session = await auth.api.getSession({
+        headers: fromNodeHeaders(socket.request.headers),
+      });
+      socket.data.user = session?.user ?? null;
+    } catch {
+      socket.data.user = null;
+    }
+    next();
   });
 
   // listen on the http server instead of direct io listen
