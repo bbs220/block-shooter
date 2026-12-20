@@ -196,8 +196,14 @@ const WelcomePage = () => {
               </div>
             </div>
 
-            {!isPending && !user && (
+            {!user && (
               <div className="w-full flex flex-col gap-3 md:border-l-2 md:border-white/10 md:pl-8 min-h-102.5">
+                {isPending ? (
+                  <div className="flex-1 flex items-center justify-center text-xs uppercase tracking-widest text-gray-400">
+                    Checking session...
+                  </div>
+                ) : (
+                  <>
                 <div className="grid grid-cols-2 border-2 border-white/15">
                   <button
                     type="button"
@@ -332,6 +338,8 @@ const WelcomePage = () => {
                         : "Sign In"}
                   </button>
                 </form>
+                  </>
+                )}
               </div>
             )}
           </div>

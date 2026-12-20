@@ -246,10 +246,14 @@ export function handleConnection(socket: Socket) {
   }
 
   const authUser = socket.data?.user as
-    | { id: string; name?: string | null }
+    | { id: string; name?: string | null; isAnonymous?: boolean | null }
     | null
     | undefined;
-  const playerName = authUser?.name?.trim() || getRandomName();
+  const rawName = authUser?.name?.trim();
+  const isGenericAnon =
+    Boolean(authUser?.isAnonymous) && rawName?.toLowerCase() === "anonymous";
+  const playerName =
+    rawName && !isGenericAnon ? rawName : getRandomName();
   let redCount = 0;
   let blueCount = 0;
 

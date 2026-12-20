@@ -5,6 +5,7 @@ import crypto from "crypto";
 import pg from "pg";
 import { pool } from "../db/pool.js";
 import { envValid } from "../utils/envValid.js";
+import { getRandomName } from "../utils/helpers.js";
 
 const isProd = envValid.NODE_ENV === "production";
 
@@ -53,7 +54,11 @@ export const auth = pool
       emailAndPassword: {
         enabled: true,
       },
-      plugins: [anonymous()],
+      plugins: [
+        anonymous({
+          generateName: () => getRandomName(),
+        }),
+      ],
     })
   : null;
 
