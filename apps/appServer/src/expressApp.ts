@@ -3,9 +3,49 @@ import path from "path";
 import { fileURLToPath } from "url";
 import compression from "compression";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
+import { z } from "zod";
+import {
+  CLIENT_ROUTES,
+  SETTINGS_LIMITS,
+} from "@block-shooter/shared";
 import { auth } from "./auth/auth.js";
 import { checkDbConnection, pool } from "./db/pool.js";
+import {
+  getPlayerSettings,
+  updatePlayerCallsign,
+  upsertPlayerSettings,
+} from "./db/settings.js";
 import { envValid } from "./utils/envValid.js";
+
+const updateSettingsSchema = z.object({
+  callsign: z
+    .string()
+    .trim()
+    .min(SETTINGS_LIMITS.CALLSIGN_MIN)
+    .max(SETTINGS_LIMITS.CALLSIGN_MAX)
+    .optional(),
+  settings: z.object({
+    sensitivity: z
+      .number()
+      .finite()
+      .min(SETTINGS_LIMITS.SENSITIVITY_MIN)
+      .max(SETTINGS_LIMITS.SENSITIVITY_MAX),
+    fov: z
+      .number()
+      .int()
+      .min(SETTINGS_LIMITS.FOV_MIN)
+      .max(SETTINGS_LIMITS.FOV_MAX),
+    masterVolume: z
+      .number()
+      .finite()
+      .min(SETTINGS_LIMITS.VOLUME_MIN)
+      .max(SETTINGS_LIMITS.VOLUME_MAX),
+    showControls: z.boolean(),
+    crosshairColor: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/),
+  }),
+});
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,7 +85,7 @@ if (envValid.NODE_ENV !== "production") {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Access-Control-Allow-Credentials", "true");
       res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-      res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
+      res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
       if (req.method === "OPTIONS") {
         res.status(204).end();
         return;
@@ -107,6 +147,89 @@ expressApp.delete("/api/account", async (req: Request, res: Response) => {
   }
 });
 
+// load authenticated player profile and persisted settings
+expressApp.get("/api/settings", async (req: Request, res: Response) => {
+  if (!auth) {
+    res.status(503).json({ error: "auth unavailable" });
+    return;
+  }
+
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+    if (!session?.user?.id) {
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
+
+    const settings = await getPlayerSettings(session.user.id);
+    const isAnonymous = Boolean(
+      "isAnonymous" in session.user &&
+        (session.user as { isAnonymous?: boolean }).isAnonymous,
+    );
+    res.status(200).json({
+      callsign: session.user.name,
+      isAnonymous,
+      settings,
+    });
+  } catch {
+    res.status(500).json({ error: "failed to load settings" });
+  }
+});
+
+// persist validated player settings and optional callsign
+expressApp.put(
+  "/api/settings",
+  express.json(),
+  async (req: Request, res: Response) => {
+    if (!auth) {
+      res.status(503).json({ error: "auth unavailable" });
+      return;
+    }
+
+    try {
+      const session = await auth.api.getSession({
+        headers: fromNodeHeaders(req.headers),
+      });
+      if (!session?.user?.id) {
+        res.status(401).json({ error: "unauthorized" });
+        return;
+      }
+
+      const parsed = updateSettingsSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "invalid settings payload" });
+        return;
+      }
+
+      const saved = await upsertPlayerSettings(
+        session.user.id,
+        parsed.data.settings,
+      );
+
+      let callsign = session.user.name;
+      if (parsed.data.callsign && parsed.data.callsign !== session.user.name) {
+        await updatePlayerCallsign(session.user.id, parsed.data.callsign);
+        callsign = parsed.data.callsign;
+      }
+
+      const isAnonymous = Boolean(
+        "isAnonymous" in session.user &&
+          (session.user as { isAnonymous?: boolean }).isAnonymous,
+      );
+
+      res.status(200).json({
+        callsign,
+        isAnonymous,
+        settings: saved,
+      });
+    } catch {
+      res.status(500).json({ error: "failed to save settings" });
+    }
+  },
+);
+
 // health endpoint verifying live postgres connectivity
 expressApp.get("/api/health", async (_req: Request, res: Response) => {
   try {
@@ -148,7 +271,7 @@ if (process.env.NODE_ENV === "production") {
   );
 
   // Valid client SPA routes that return 200 OK
-  const validClientRoutes = new Set(["/", "/play"]);
+  const validClientRoutes = new Set<string>(CLIENT_ROUTES);
 
   // Catch-all route for SPA routing with correct HTTP status codes to prevent soft 404s
   expressApp.get("/{*splat}", (req: Request, res: Response) => {

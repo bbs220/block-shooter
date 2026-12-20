@@ -1,14 +1,18 @@
 import { useEffect, useRef } from "react";
 import useSound from "use-sound";
 import { useGameStore } from "../../stores/useGameStore";
+import { useAppStore } from "../../stores/useAppStore";
 import { soundBank } from "../../utils/assetPaths";
 
 const SoundManager = () => {
   const channel = useGameStore((state) => state.channel);
   const localId = useGameStore((state) => state.localId);
+  const masterVolume = useAppStore((state) => state.settings.masterVolume);
 
-  const [playHit] = useSound(soundBank.hit, { volume: 0.6 });
-  const [playKill] = useSound(soundBank.kill, { volume: 1.0 });
+  const [playHit] = useSound(soundBank.hit, { volume: masterVolume });
+  const [playKill] = useSound(soundBank.kill, {
+    volume: Math.min(1, masterVolume * 1.25),
+  });
 
   const playRefs = useRef({ hit: playHit, kill: playKill });
 

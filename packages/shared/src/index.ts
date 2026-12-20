@@ -3,3 +3,4 @@ export * from "./weapons.js";
 export * from "./gameTypes.js";
 export * from "./maps.js";
 export * from "./appConstants.js";
+export * from "./playerSettings.js";

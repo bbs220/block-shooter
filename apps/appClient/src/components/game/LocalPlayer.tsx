@@ -3,6 +3,7 @@ import { PointerLockControls } from "@react-three/drei";
 import { useRef, useEffect } from "react";
 import * as THREE from "three";
 import { useGameStore } from "../../stores/useGameStore";
+import { useAppStore } from "../../stores/useAppStore";
 import {
   GRAVITY,
   WEAPONS,
@@ -12,7 +13,6 @@ import {
 } from "@block-shooter/shared";
 import { movementState, combatState } from "../../utils/inputStates";
 import { calculateHeadbobOffset } from "../../utils/headbob";
-import { FOV } from "../../utils/tunablesClient";
 
 const euler = new THREE.Euler(0, 0, 0, "YXZ");
 
@@ -28,6 +28,8 @@ const LocalPlayer = () => {
   const channel = useGameStore((state) => state.channel);
   const setLocked = useGameStore((state) => state.setLocked);
   const setCrosshairSpread = useGameStore((state) => state.setCrosshairSpread);
+  const sensitivity = useAppStore((state) => state.settings.sensitivity);
+  const baseFov = useAppStore((state) => state.settings.fov);
 
   const lastEmit = useRef(0);
   const inputSeq = useRef(0);
@@ -298,7 +300,7 @@ const LocalPlayer = () => {
       if (currentSpread.current < 0) currentSpread.current = 0;
     }
 
-    const targetFov = combatState.isAiming ? FOV / 1.5 : FOV;
+    const targetFov = combatState.isAiming ? baseFov / 1.5 : baseFov;
     camera.fov = THREE.MathUtils.lerp(
       camera.fov,
       targetFov,
@@ -451,6 +453,7 @@ const LocalPlayer = () => {
   return (
     <PointerLockControls
       selector="#play-button"
+      pointerSpeed={sensitivity}
       onLock={() => setLocked(true)}
       onUnlock={() => {
         setLocked(false);

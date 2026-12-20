@@ -1,0 +1,34 @@
+export const CLIENT_ROUTES = ["/", "/play", "/settings"] as const;
+
+export const SETTINGS_LIMITS = {
+  SENSITIVITY_MIN: 0.1,
+  SENSITIVITY_MAX: 3.0,
+  FOV_MIN: 60,
+  FOV_MAX: 110,
+  VOLUME_MIN: 0,
+  VOLUME_MAX: 1,
+  CALLSIGN_MIN: 2,
+  CALLSIGN_MAX: 24,
+} as const;
+
+export type PlayerSettings = {
+  sensitivity: number;
+  fov: number;
+  masterVolume: number;
+  showControls: boolean;
+  crosshairColor: string;
+};
+
+export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
+  sensitivity: 1.0,
+  fov: 75,
+  masterVolume: 0.6,
+  showControls: true,
+  crosshairColor: "#ffffff",
+};
+
+export type PlayerProfileResponse = {
+  callsign: string;
+  isAnonymous: boolean;
+  settings: PlayerSettings;
+};
