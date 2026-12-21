@@ -17,10 +17,14 @@ const NetworkManager = () => {
     // in development it connects to the local server port
     const socketUrl = isProd ? undefined : "http://localhost:9208";
 
+    const params = new URLSearchParams(window.location.search);
+    const room = params.get("room")?.trim().toUpperCase() || "GLOBAL";
+
     // initialize websocket only socket connection with auth cookies
     const socket = io(socketUrl, {
       transports: ["websocket"],
       withCredentials: true,
+      query: { room },
     });
 
     socket.on("connect_error", (error) => {

@@ -118,6 +118,12 @@ const LIVE_FEATURES: FeatureItem[] = [
     icon: Crosshair,
   },
   {
+    title: "Lobbies & Custom Rooms",
+    desc: "Browse public rooms, join with a 6-character code, or host private and public custom lobbies.",
+    status: "LIVE",
+    icon: Globe,
+  },
+  {
     title: "Persistent Settings",
     desc: "Sync your callsign, sensitivity, FOV, volume, and crosshair color across every session.",
     status: "LIVE",
@@ -126,12 +132,6 @@ const LIVE_FEATURES: FeatureItem[] = [
 ];
 
 const ROADMAP_FEATURES: FeatureItem[] = [
-  {
-    title: "Lobbies & Custom Rooms",
-    desc: "Private room codes, public lobbies, spectator slots, and 8-player match selection.",
-    status: "SOON",
-    icon: Globe,
-  },
   {
     title: "New Maps & Game Modes",
     desc: "Multi-lane arenas with shared cover collision plus Capture the Point, FFA, and Gun Game.",

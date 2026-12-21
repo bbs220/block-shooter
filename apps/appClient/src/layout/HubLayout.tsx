@@ -5,6 +5,7 @@ import {
   Crosshair,
   Eye,
   EyeOff,
+  Globe,
   LogIn,
   LogOut,
   Settings,
@@ -108,6 +109,17 @@ const HubLayout = ({ children }: HubLayoutProps) => {
             </Link>
 
             <nav aria-label="Main" className="flex items-center gap-2">
+              <Link
+                to="/lobbies"
+                className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+                  location.pathname === "/lobbies"
+                    ? "border-white text-white bg-white/10"
+                    : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                <Globe className="w-3.5 h-3.5" />
+                Lobbies
+              </Link>
               {user && !isGuest && (
                 <>
                   <Link

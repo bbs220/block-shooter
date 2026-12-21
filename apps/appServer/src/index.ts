@@ -11,6 +11,7 @@ import {
   matchData,
   players,
 } from "./state/gameState.js";
+import { joinRoom, leaveRoom } from "./state/roomManager.js";
 import {
   applyPlayerMovement,
   handleConnection,
@@ -237,6 +238,16 @@ async function startServer() {
   io.on("connection", (socket) => {
     if (!socket.id) return;
 
+    const rawRoom =
+      typeof socket.handshake.query.room === "string"
+        ? socket.handshake.query.room.trim().toUpperCase()
+        : "GLOBAL";
+    const roomCode = joinRoom(rawRoom, socket.id) ? rawRoom : "GLOBAL";
+    if (roomCode === "GLOBAL" && rawRoom !== "GLOBAL") {
+      joinRoom("GLOBAL", socket.id);
+    }
+    void socket.join(roomCode);
+
     const allowInput = createRateLimiter(60, 1000);
     const allowJump = createRateLimiter(10, 1000);
     const allowShoot = createRateLimiter(20, 1000);
@@ -296,6 +307,7 @@ async function startServer() {
     socket.on("disconnect", (reason) => {
       clearInterval(rttInterval);
       activeRttIntervals.delete(rttInterval);
+      leaveRoom(socket.id);
       handleDisconnect(socket.id, reason);
     });
 

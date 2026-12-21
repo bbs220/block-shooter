@@ -38,6 +38,10 @@ function getDirectConnectionString(): string | null {
   try {
     const parsed = new URL(envValid.NEON_DB_KEY);
     parsed.hostname = parsed.hostname.replace("-pooler", "");
+    const sslMode = parsed.searchParams.get("sslmode");
+    if (sslMode === "require" || sslMode === "prefer" || sslMode === "verify-ca") {
+      parsed.searchParams.set("sslmode", "verify-full");
+    }
     return parsed.toString();
   } catch {
     return envValid.NEON_DB_KEY;
@@ -51,6 +55,11 @@ export const auth = pool
       secret: authSecret,
       baseURL,
       trustedOrigins,
+      advanced: {
+        ipAddress: {
+          ipAddressHeaders: ["x-forwarded-for", "cf-connecting-ip"],
+        },
+      },
       emailAndPassword: {
         enabled: true,
       },
