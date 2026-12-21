@@ -5,6 +5,7 @@ import {
   Crosshair,
   Eye,
   EyeOff,
+  Lock,
   LogIn,
   LogOut,
   Settings,
@@ -101,6 +102,9 @@ const HubLayout = ({ children }: HubLayoutProps) => {
               >
                 <Crosshair className="w-3.5 h-3.5" />
                 Range
+                {(!user || isGuest) && (
+                  <Lock className="w-3 h-3 text-gray-500" aria-label="Account required" />
+                )}
               </Link>
               <Link
                 to="/career"
@@ -112,6 +116,9 @@ const HubLayout = ({ children }: HubLayoutProps) => {
               >
                 <BarChart3 className="w-3.5 h-3.5" />
                 Career
+                {(!user || isGuest) && (
+                  <Lock className="w-3 h-3 text-gray-500" aria-label="Account required" />
+                )}
               </Link>
               <Link
                 to="/leaderboards"
@@ -123,6 +130,9 @@ const HubLayout = ({ children }: HubLayoutProps) => {
               >
                 <Trophy className="w-3.5 h-3.5" />
                 Leaderboards
+                {(!user || isGuest) && (
+                  <Lock className="w-3 h-3 text-gray-500" aria-label="Account required" />
+                )}
               </Link>
               <Link
                 to="/settings"

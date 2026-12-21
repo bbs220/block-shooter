@@ -7,6 +7,7 @@ import {
   type CareerResponse,
 } from "@block-shooter/shared";
 import HubLayout from "../layout/HubLayout";
+import AccountGate from "../components/AccountGate";
 import { useSession } from "../lib/authClient";
 
 const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
@@ -30,9 +31,14 @@ const CareerPage = () => {
   const [error, setError] = useState("");
 
   const user = session?.user;
+  const isGuest = Boolean(
+    user &&
+      "isAnonymous" in user &&
+      (user as { isAnonymous?: boolean }).isAnonymous,
+  );
 
   useEffect(() => {
-    if (!user?.id) {
+    if (!user?.id || isGuest) {
       setCareer(null);
       return;
     }
@@ -79,6 +85,7 @@ const CareerPage = () => {
 
   return (
     <HubLayout>
+      <AccountGate feature="Career">
       <div className="flex flex-col gap-6 font-mono">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-widest">
@@ -374,6 +381,7 @@ const CareerPage = () => {
           </>
         )}
       </div>
+      </AccountGate>
     </HubLayout>
   );
 };

@@ -5,6 +5,7 @@ import {
   type LeaderboardResponse,
 } from "@block-shooter/shared";
 import HubLayout from "../layout/HubLayout";
+import AccountGate from "../components/AccountGate";
 import { useSession } from "../lib/authClient";
 
 const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
@@ -15,9 +16,23 @@ const LeaderboardsPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const user = session?.user;
+  const isGuest = Boolean(
+    user &&
+      "isAnonymous" in user &&
+      (user as { isAnonymous?: boolean }).isAnonymous,
+  );
+
   useEffect(() => {
+    if (!user?.id || isGuest) {
+      setLoading(false);
+      return;
+    }
+
     let cancelled = false;
-    fetch(`${apiBase}/api/leaderboards?limit=50`)
+    setLoading(true);
+    setError("");
+    fetch(`${apiBase}/api/leaderboards?limit=50`, { credentials: "include" })
       .then((res) => {
         if (!res.ok) throw new Error("failed");
         return res.json() as Promise<LeaderboardResponse>;
@@ -41,6 +56,7 @@ const LeaderboardsPage = () => {
 
   return (
     <HubLayout>
+      <AccountGate feature="Leaderboards">
       <div className="flex flex-col gap-6 font-mono">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-widest">
@@ -172,6 +188,7 @@ const LeaderboardsPage = () => {
           </section>
         )}
       </div>
+      </AccountGate>
     </HubLayout>
   );
 };

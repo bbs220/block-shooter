@@ -78,7 +78,15 @@ const MUZZLE_FLASH_POS: Record<WeaponId, [number, number, number]> = {
   pistol: [0, 0.15, -0.5],
 };
 
-export default function WeaponViewModel() {
+type WeaponViewModelProps = {
+  weaponIdOverride?: WeaponId;
+  isReloadingOverride?: boolean;
+};
+
+export default function WeaponViewModel({
+  weaponIdOverride,
+  isReloadingOverride,
+}: WeaponViewModelProps = {}) {
   // reference to the main group holding the weapon
   const groupRef = useRef<Group>(null);
   // reference to the cloned scene
@@ -89,8 +97,9 @@ export default function WeaponViewModel() {
   const players = useGameStore((state) => state.players);
   const me = localId ? players[localId] : null;
   // determine current weapon and reload status
-  const currentWeapon = (me?.currentWeapon as WeaponId) || "assaultRifle";
-  const isReloading = me?.isReloading || false;
+  const currentWeapon =
+    weaponIdOverride || (me?.currentWeapon as WeaponId) || "assaultRifle";
+  const isReloading = isReloadingOverride ?? (me?.isReloading || false);
 
   // load the specific weapon model
   const { scene } = useGLTF(

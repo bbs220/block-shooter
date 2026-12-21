@@ -5,23 +5,39 @@ import * as THREE from "three";
 import useSound from "use-sound";
 import {
   GRAVITY,
-  MAPS,
   PHYSICS_CONFIG,
   PLAYER_CONFIG,
   WEAPONS,
   type WeaponId,
 } from "@block-shooter/shared";
+import { RotateCw } from "lucide-react";
 import ArenaGeometry from "../components/game/ArenaGeometry";
 import SkyBox from "../components/game/SkyBox";
+import WeaponViewModel from "../components/game/WeaponViewModel";
+import AccountGate from "../components/AccountGate";
 import { CanvasErrorBoundary } from "../components/game/CanvasErrorBoundary";
+import { useSession } from "../lib/authClient";
 import { useAppStore } from "../stores/useAppStore";
-import { soundBank } from "../utils/assetPaths";
+import { iconBank, soundBank } from "../utils/assetPaths";
+import { combatState } from "../utils/inputStates";
 
 const GROUND_Y = PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS;
 const EYE_Y = PLAYER_CONFIG.EYE_LEVEL_OFFSET;
 const SPAWN_Z = 28;
-const MAX_BOUND_X = MAPS.arena_01.floor.width / 2 - 1.5;
-const MAX_BOUND_Z = MAPS.arena_01.floor.depth / 2 - 1.5;
+const BAY_HALF_WIDTH = 6;
+const BAY_RAIL_Z = SPAWN_Z - 1.6;
+
+const LOADOUT: { id: WeaponId; keybind: string }[] = [
+  { id: "assaultRifle", keybind: "1" },
+  { id: "pistol", keybind: "2" },
+  { id: "burstRifle", keybind: "3" },
+];
+
+const getWeaponIcon = (weaponKey: WeaponId) => {
+  if (weaponKey === "burstRifle") return iconBank.burstRifle;
+  if (weaponKey === "pistol") return iconBank.pistol;
+  return iconBank.assaultRifle;
+};
 
 type RangeTargetDef = {
   id: string;
@@ -61,8 +77,6 @@ type RangeSceneProps = {
   resetCounter: number;
   onHit: () => void;
   onKill: () => void;
-  onShoot: (weaponId: WeaponId) => void;
-  onReload: (weaponId: WeaponId) => void;
 };
 
 const RangeScene = ({
@@ -73,16 +87,12 @@ const RangeScene = ({
   resetCounter,
   onHit,
   onKill,
-  onShoot,
-  onReload,
 }: RangeSceneProps) => {
   const { camera } = useThree();
   const sensitivity = useAppStore((s) => s.settings.sensitivity);
   const baseFov = useAppStore((s) => s.settings.fov);
 
   const keysRef = useRef({
-    forward: false,
-    backward: false,
     left: false,
     right: false,
     sprint: false,
@@ -96,6 +106,7 @@ const RangeScene = ({
   const posYRef = useRef(GROUND_Y);
   const initializedRef = useRef(false);
   const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const weaponMountRef = useRef<THREE.Group>(null);
   const statsRef = useRef(stats);
   statsRef.current = stats;
 
@@ -104,9 +115,6 @@ const RangeScene = ({
   const targetRespawnRef = useRef<Record<string, number>>({});
   const targetPhaseRef = useRef(0);
   const raycasterRef = useRef(new THREE.Raycaster());
-  const frontVecRef = useRef(new THREE.Vector3());
-  const sideVecRef = useRef(new THREE.Vector3());
-  const moveDirRef = useRef(new THREE.Vector3());
   const shootDirRef = useRef(new THREE.Vector3());
 
   useEffect(() => {
@@ -129,7 +137,6 @@ const RangeScene = ({
       if (statsRef.current.isReloading) return;
       const weapon = WEAPONS[weaponId];
       if (statsRef.current.ammo >= weapon.magSize) return;
-      onReload(weaponId);
       setStats((prev) => ({ ...prev, isReloading: true }));
       if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
       reloadTimerRef.current = setTimeout(() => {
@@ -145,8 +152,6 @@ const RangeScene = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (!isLocked || e.repeat) return;
       const k = e.key.toLowerCase();
-      if (k === "w") keysRef.current.forward = true;
-      if (k === "s") keysRef.current.backward = true;
       if (k === "a") keysRef.current.left = true;
       if (k === "d") keysRef.current.right = true;
       if (k === "shift") keysRef.current.sprint = true;
@@ -173,8 +178,6 @@ const RangeScene = ({
 
     const onKeyUp = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
-      if (k === "w") keysRef.current.forward = false;
-      if (k === "s") keysRef.current.backward = false;
       if (k === "a") keysRef.current.left = false;
       if (k === "d") keysRef.current.right = false;
       if (k === "shift") keysRef.current.sprint = false;
@@ -183,7 +186,10 @@ const RangeScene = ({
     const onMouseDown = (e: MouseEvent) => {
       if (!isLocked) return;
       if (e.button === 0) shootingRef.current = true;
-      if (e.button === 2) aimingRef.current = true;
+      if (e.button === 2) {
+        aimingRef.current = true;
+        combatState.isAiming = true;
+      }
     };
 
     const onMouseUp = (e: MouseEvent) => {
@@ -191,7 +197,10 @@ const RangeScene = ({
         shootingRef.current = false;
         triggerReadyRef.current = true;
       }
-      if (e.button === 2) aimingRef.current = false;
+      if (e.button === 2) {
+        aimingRef.current = false;
+        combatState.isAiming = false;
+      }
     };
 
     const onContext = (e: MouseEvent) => e.preventDefault();
@@ -208,14 +217,15 @@ const RangeScene = ({
       window.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("mouseup", onMouseUp);
       window.removeEventListener("contextmenu", onContext);
+      combatState.isAiming = false;
       if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
     };
-  }, [isLocked, onReload, setStats]);
+  }, [isLocked, setStats]);
 
   const fireShot = () => {
     const s = statsRef.current;
     const weapon = WEAPONS[s.weaponId];
-    onShoot(s.weaponId);
+    window.dispatchEvent(new CustomEvent("weapon-fired"));
 
     camera.getWorldDirection(shootDirRef.current);
     raycasterRef.current.set(camera.position, shootDirRef.current);
@@ -258,7 +268,6 @@ const RangeScene = ({
     }));
 
     if (nextAmmo === 0 && !s.isReloading) {
-      onReload(s.weaponId);
       setStats((prev) => ({ ...prev, isReloading: true }));
       if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
       reloadTimerRef.current = setTimeout(() => {
@@ -282,37 +291,21 @@ const RangeScene = ({
     cam.fov = THREE.MathUtils.lerp(cam.fov, targetFov, 1 - Math.exp(-10 * dt));
     cam.updateProjectionMatrix();
 
-    // movement
-    const fwd =
-      (keysRef.current.forward ? 1 : 0) - (keysRef.current.backward ? 1 : 0);
-    const left =
-      (keysRef.current.left ? 1 : 0) - (keysRef.current.right ? 1 : 0);
-    if (fwd !== 0 || left !== 0) {
+    // restrict movement to horizontal strafe inside the firing bay
+    const strafe =
+      (keysRef.current.right ? 1 : 0) - (keysRef.current.left ? 1 : 0);
+    if (strafe !== 0) {
       const speed =
         (keysRef.current.sprint
           ? PHYSICS_CONFIG.SPRINT_SPEED
           : PHYSICS_CONFIG.WALK_SPEED) * dt;
-      cam.getWorldDirection(frontVecRef.current);
-      frontVecRef.current.y = 0;
-      frontVecRef.current.normalize();
-      sideVecRef.current.crossVectors(cam.up, frontVecRef.current).normalize();
-      moveDirRef.current
-        .set(0, 0, 0)
-        .addScaledVector(frontVecRef.current, fwd)
-        .addScaledVector(sideVecRef.current, left)
-        .normalize()
-        .multiplyScalar(speed);
       cam.position.x = THREE.MathUtils.clamp(
-        cam.position.x + moveDirRef.current.x,
-        -MAX_BOUND_X,
-        MAX_BOUND_X,
-      );
-      cam.position.z = THREE.MathUtils.clamp(
-        cam.position.z + moveDirRef.current.z,
-        -MAX_BOUND_Z,
-        MAX_BOUND_Z,
+        cam.position.x + strafe * speed,
+        -BAY_HALF_WIDTH,
+        BAY_HALF_WIDTH,
       );
     }
+    cam.position.z = SPAWN_Z;
 
     // vertical physics
     velYRef.current += GRAVITY.y * dt;
@@ -322,6 +315,12 @@ const RangeScene = ({
       velYRef.current = 0;
     }
     cam.position.y = posYRef.current + EYE_Y;
+
+    // keep weapon viewmodel locked to camera
+    if (weaponMountRef.current) {
+      weaponMountRef.current.position.copy(cam.position);
+      weaponMountRef.current.quaternion.copy(cam.quaternion);
+    }
 
     // animate and respawn targets
     targetPhaseRef.current += dt;
@@ -374,6 +373,19 @@ const RangeScene = ({
       <ambientLight intensity={0.6} />
       <directionalLight position={[10, 20, 10]} intensity={1.2} />
 
+      {/* firing bay counter rail */}
+      <mesh position={[0, 0.55, BAY_RAIL_Z]} castShadow receiveShadow>
+        <boxGeometry args={[BAY_HALF_WIDTH * 2 + 2, 1.1, 0.6]} />
+        <meshStandardMaterial color="#262626" />
+      </mesh>
+
+      <group ref={weaponMountRef}>
+        <WeaponViewModel
+          weaponIdOverride={stats.weaponId}
+          isReloadingOverride={stats.isReloading}
+        />
+      </group>
+
       {TARGET_DEFS.map((t) => (
         <mesh
           key={t.id}
@@ -396,14 +408,13 @@ const RangeScene = ({
         onUnlock={() => {
           setLocked(false);
           keysRef.current = {
-            forward: false,
-            backward: false,
             left: false,
             right: false,
             sprint: false,
           };
           shootingRef.current = false;
           aimingRef.current = false;
+          combatState.isAiming = false;
           burstLeftRef.current = 0;
         }}
       />
@@ -412,6 +423,13 @@ const RangeScene = ({
 };
 
 const RangePage = () => {
+  const { data: session } = useSession();
+  const user = session?.user;
+  const isGuest = Boolean(
+    user &&
+      "isAnonymous" in user &&
+      (user as { isAnonymous?: boolean }).isAnonymous,
+  );
   const masterVolume = useAppStore((s) => s.settings.masterVolume);
   const crosshairColor = useAppStore((s) => s.settings.crosshairColor);
   const [isLocked, setLocked] = useState(false);
@@ -430,24 +448,6 @@ const RangePage = () => {
   const [playKill] = useSound(soundBank.kill, {
     volume: Math.min(1, masterVolume * 1.25),
   });
-  const [playArFire] = useSound(soundBank.assaultRifleFire, { volume: masterVolume });
-  const [playPistolFire] = useSound(soundBank.pistolFire, { volume: masterVolume });
-  const [playBurstFire] = useSound(soundBank.burstRifleFire, { volume: masterVolume });
-  const [playArReload] = useSound(soundBank.assaultRifleReload, { volume: masterVolume });
-  const [playPistolReload] = useSound(soundBank.pistolReload, { volume: masterVolume });
-  const [playBurstReload] = useSound(soundBank.burstRifleReload, { volume: masterVolume });
-
-  const handleShoot = (weaponId: WeaponId) => {
-    if (weaponId === "pistol") playPistolFire();
-    else if (weaponId === "burstRifle") playBurstFire();
-    else playArFire();
-  };
-
-  const handleReload = (weaponId: WeaponId) => {
-    if (weaponId === "pistol") playPistolReload();
-    else if (weaponId === "burstRifle") playBurstReload();
-    else playArReload();
-  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -470,7 +470,18 @@ const RangePage = () => {
 
   const acc =
     stats.shots > 0 ? `${Math.round((stats.hits / stats.shots) * 100)}%` : "0%";
-  const weapon = WEAPONS[stats.weaponId];
+  const sortedLoadout = [
+    LOADOUT.find((w) => w.id === stats.weaponId) || LOADOUT[0],
+    ...LOADOUT.filter((w) => w.id !== stats.weaponId),
+  ];
+
+  if (!user || isGuest) {
+    return (
+      <AccountGate feature="Firing Range" withLayout>
+        <div />
+      </AccountGate>
+    );
+  }
 
   return (
     <main id="main-content" className="relative w-full h-dvh overflow-hidden bg-black font-mono text-white">
@@ -487,24 +498,102 @@ const RangePage = () => {
         <div className="text-[10px] text-gray-500 pt-1">Press X to reset</div>
       </div>
 
-      <div className="absolute bottom-4 right-4 z-30 bg-black/60 border-r-4 border-white px-4 py-3 text-right pointer-events-none tabular-nums">
-        <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-          [1/2/3] {weapon.name}
-        </div>
-        <div className="text-2xl font-black">
-          {stats.isReloading ? "RELOADING" : `${String(stats.ammo).padStart(2, "0")} / ${String(weapon.magSize).padStart(2, "0")}`}
+      {/* match style weapon loadout hud */}
+      <div className="absolute bottom-4 right-4 z-30 flex flex-col items-end gap-1 pointer-events-none">
+        {sortedLoadout.map((wpn, index) => {
+          const isActive = index === 0;
+          const isReloadingActive = isActive && stats.isReloading;
+          const wInfo = WEAPONS[wpn.id];
+
+          return (
+            <div
+              key={wpn.id}
+              className={`flex items-center justify-between px-4 bg-black/40 border-r-4 transition-all duration-300 ease-out w-64 backdrop-blur-sm ${
+                isActive
+                  ? "h-20 border-white opacity-100"
+                  : "h-12 border-transparent opacity-60"
+              }`}
+            >
+              <div className="flex items-center justify-between w-full h-full">
+                <div className="flex flex-col items-start justify-center h-full">
+                  <span
+                    className={`font-mono uppercase font-black tracking-wider ${
+                      isActive
+                        ? "text-sm text-gray-300"
+                        : "text-xs text-gray-400"
+                    }`}
+                  >
+                    <span className="text-gray-500 mr-2">[{wpn.keybind}]</span>
+                    {wInfo.name}
+                  </span>
+
+                  {isActive && (
+                    <div
+                      className={`flex items-baseline gap-1 text-white transition-opacity duration-200 ${
+                        isReloadingActive
+                          ? "opacity-30 animate-pulse"
+                          : "opacity-100"
+                      }`}
+                    >
+                      <span className="text-3xl font-black tabular-nums tracking-tighter leading-none mt-1">
+                        {String(stats.ammo).padStart(2, "0")}
+                      </span>
+                      <span className="text-sm font-bold text-gray-400 tabular-nums">
+                        / {String(wInfo.magSize).padStart(2, "0")}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <img
+                  src={getWeaponIcon(wpn.id)}
+                  alt={wInfo.name}
+                  className={`object-contain transition-all duration-300 ${
+                    isActive ? "h-10" : "h-6 opacity-80"
+                  }`}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* range controls bar */}
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 font-mono text-[10px] sm:text-xs pointer-events-none bg-black/40 px-6 py-2 backdrop-blur-md border-2 border-white/10 whitespace-nowrap uppercase tracking-widest z-10">
+        <div className="flex gap-3 items-center text-gray-400 font-black">
+          <span><span className="text-white">A / D</span> Strafe Bay</span>
+          <span className="w-1 h-1 bg-white/20" />
+          <span><span className="text-white">L-Click</span> Fire</span>
+          <span className="w-1 h-1 bg-white/20" />
+          <span><span className="text-white">R-Click</span> Aim</span>
+          <span className="w-1 h-1 bg-white/20" />
+          <span><span className="text-white">R</span> Reload</span>
+          <span className="w-1 h-1 bg-white/20" />
+          <span><span className="text-white">1-3</span> Weapons</span>
         </div>
       </div>
 
       {isLocked && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-40">
-          <div className="relative flex items-center justify-center">
+          <div
+            className={`relative flex items-center justify-center transition-opacity duration-200 ${
+              stats.isReloading ? "opacity-0" : "opacity-100"
+            }`}
+          >
             <span className="absolute w-3 h-0.5 -translate-x-2.5" style={{ backgroundColor: crosshairColor }} />
             <span className="absolute w-3 h-0.5 translate-x-2.5" style={{ backgroundColor: crosshairColor }} />
             <span className="absolute h-3 w-0.5 -translate-y-2.5" style={{ backgroundColor: crosshairColor }} />
             <span className="absolute h-3 w-0.5 translate-y-2.5" style={{ backgroundColor: crosshairColor }} />
             <span className="absolute w-1 h-1" style={{ backgroundColor: crosshairColor }} />
           </div>
+          {stats.isReloading && (
+            <RotateCw
+              size={24}
+              strokeWidth={2.5}
+              className="text-white animate-spin"
+              style={{ animationDuration: "1s" }}
+            />
+          )}
         </div>
       )}
 
@@ -532,8 +621,6 @@ const RangePage = () => {
               resetCounter={resetCounter}
               onHit={() => playHit()}
               onKill={() => playKill()}
-              onShoot={handleShoot}
-              onReload={handleReload}
             />
           </Suspense>
         </Canvas>
