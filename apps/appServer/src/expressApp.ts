@@ -15,6 +15,7 @@ import {
   updatePlayerCallsign,
   upsertPlayerSettings,
 } from "./db/settings.js";
+import { getPlayerCareer } from "./db/career.js";
 import { envValid } from "./utils/envValid.js";
 
 const updateSettingsSchema = z.object({
@@ -229,6 +230,29 @@ expressApp.put(
     }
   },
 );
+
+// load authenticated player career stats weapon breakdown and match history
+expressApp.get("/api/career", async (req: Request, res: Response) => {
+  if (!auth) {
+    res.status(503).json({ error: "auth unavailable" });
+    return;
+  }
+
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+    if (!session?.user?.id) {
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
+
+    const career = await getPlayerCareer(session.user.id);
+    res.status(200).json(career);
+  } catch {
+    res.status(500).json({ error: "failed to load career stats" });
+  }
+});
 
 // health endpoint verifying live postgres connectivity
 expressApp.get("/api/health", async (_req: Request, res: Response) => {

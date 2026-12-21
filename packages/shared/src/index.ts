@@ -4,3 +4,4 @@ export * from "./gameTypes.js";
 export * from "./maps.js";
 export * from "./appConstants.js";
 export * from "./playerSettings.js";
+export * from "./careerTypes.js";

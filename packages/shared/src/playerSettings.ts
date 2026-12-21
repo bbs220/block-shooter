@@ -1,4 +1,4 @@
-export const CLIENT_ROUTES = ["/", "/play", "/settings"] as const;
+export const CLIENT_ROUTES = ["/", "/play", "/settings", "/career"] as const;
 
 export const SETTINGS_LIMITS = {
   SENSITIVITY_MIN: 0.1,

@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { Eye, EyeOff, LogIn, LogOut, Settings, X } from "lucide-react";
+import { BarChart3, Eye, EyeOff, LogIn, LogOut, Settings, X } from "lucide-react";
 import { signIn, signOut, signUp, useSession } from "../lib/authClient";
 
 type HubLayoutProps = {
@@ -85,6 +85,17 @@ const HubLayout = ({ children }: HubLayoutProps) => {
             )}
 
             <nav aria-label="Main" className="flex items-center gap-2">
+              <Link
+                to="/career"
+                className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+                  location.pathname === "/career"
+                    ? "border-white text-white bg-white/10"
+                    : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+                Career
+              </Link>
               <Link
                 to="/settings"
                 className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${

@@ -32,6 +32,7 @@ import {
   runAuthMigrations,
 } from "./auth/auth.js";
 import { runSettingsMigrations } from "./db/settings.js";
+import { recordMatchResults, runCareerMigrations } from "./db/career.js";
 import { fromNodeHeaders } from "better-auth/node";
 import { GRAVITY, MAPS, WEAPONS } from "@block-shooter/shared";
 
@@ -58,6 +59,8 @@ async function startServer() {
       logger.info("auth schema ready");
       await runSettingsMigrations();
       logger.info("settings schema ready");
+      await runCareerMigrations();
+      logger.info("career schema ready");
       const purged = await cleanupInactiveAnonymousUsers(7);
       if (purged > 0) {
         logger.info(`purged ${purged} inactive anonymous users`);
@@ -469,6 +472,49 @@ async function startServer() {
         matchData.matchState = "ended";
         logger.info("match has ended!");
 
+        // flush completed match stats atomically for authenticated players
+        const nowMs = Date.now();
+        const winnerTeam =
+          matchData.teamScores.red > matchData.teamScores.blue
+            ? "red"
+            : matchData.teamScores.blue > matchData.teamScores.red
+              ? "blue"
+              : "none";
+        const participants = Array.from(players.values())
+          .filter((p) => Boolean(p.userId))
+          .map((p) => ({
+            userId: p.userId as string,
+            team: p.team,
+            kills: p.kills,
+            deaths: p.deaths,
+            shotsFired: p.matchShotsFired,
+            shotsHit: p.matchShotsHit,
+            damageDealt: p.matchDamageDealt,
+            playtimeSeconds: Math.max(
+              0,
+              Math.round((nowMs - p.matchJoinedAt) / 1000),
+            ),
+            weaponDeltas: {
+              assaultRifle: { ...p.matchWeaponStats.assaultRifle },
+              pistol: { ...p.matchWeaponStats.pistol },
+              burstRifle: { ...p.matchWeaponStats.burstRifle },
+            },
+          }));
+        const durationSeconds = 240;
+
+        if (participants.length > 0) {
+          recordMatchResults({
+            mode: matchData.mode,
+            redScore: matchData.teamScores.red,
+            blueScore: matchData.teamScores.blue,
+            winnerTeam,
+            durationSeconds,
+            participants,
+          }).catch((err) => {
+            logger.error({ err }, "failed to persist match career stats");
+          });
+        }
+
         // simple mvp reset: wait 5 seconds, then restart the match
         if (matchResetTimer) {
           clearTimeout(matchResetTimer);
@@ -501,6 +547,25 @@ async function startServer() {
             p.health = 100;
             p.isDead = false;
             p.isReloading = false;
+            p.matchJoinedAt = Date.now();
+            p.matchShotsFired = 0;
+            p.matchShotsHit = 0;
+            p.matchDamageDealt = 0;
+            p.matchWeaponStats = {
+              assaultRifle: {
+                kills: 0,
+                shotsFired: 0,
+                shotsHit: 0,
+                damageDealt: 0,
+              },
+              pistol: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
+              burstRifle: {
+                kills: 0,
+                shotsFired: 0,
+                shotsHit: 0,
+                damageDealt: 0,
+              },
+            };
             p.input = {
               forward: false,
               backward: false,

@@ -19,6 +19,7 @@ export const getFullState = () => {
   players.forEach((player, id) => {
     // omit private fields timers body and internal networking buffers
     const {
+      userId,
       reloadTimer,
       respawnTimer,
       body,
@@ -30,6 +31,11 @@ export const getFullState = () => {
       lastProcessedSeq,
       rttMs,
       positionHistory,
+      matchJoinedAt,
+      matchShotsFired,
+      matchShotsHit,
+      matchDamageDealt,
+      matchWeaponStats,
       ...publicPlayerData
     } = player;
     safePlayers[id] = publicPlayerData;

@@ -1,4 +1,5 @@
 import RAPIER from "@dimforge/rapier3d-compat";
+import type { WeaponId } from "@block-shooter/shared";
 
 export type PositionSample = {
   t: number;
@@ -7,7 +8,15 @@ export type PositionSample = {
   z: number;
 };
 
+export type WeaponMatchStats = {
+  kills: number;
+  shotsFired: number;
+  shotsHit: number;
+  damageDealt: number;
+};
+
 export type ServerPlayerState = {
+  userId: string | null;
   name: string;
   color: string;
   team: "red" | "blue";
@@ -27,7 +36,7 @@ export type ServerPlayerState = {
   body: RAPIER.RigidBody;
 
   // combat & weapons
-  currentWeapon: "assaultRifle" | "pistol" | "burstRifle";
+  currentWeapon: WeaponId;
   ammo: number;
   magazines: {
     assaultRifle: number;
@@ -38,6 +47,13 @@ export type ServerPlayerState = {
   lastShotTime: number;
   reloadTimer: NodeJS.Timeout | null;
   respawnTimer: NodeJS.Timeout | null;
+
+  // match career stat counters
+  matchJoinedAt: number;
+  matchShotsFired: number;
+  matchShotsHit: number;
+  matchDamageDealt: number;
+  matchWeaponStats: Record<WeaponId, WeaponMatchStats>;
 
   // authoritative movement intent
   input: {

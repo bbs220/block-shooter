@@ -4,6 +4,7 @@ import LayoutState from "./layout/LayoutState";
 import GamePage from "./pages/GamePage";
 import WelcomePage from "./pages/WelcomePage";
 import SettingsPage from "./pages/SettingsPage";
+import CareerPage from "./pages/CareerPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export const primaryRouter = createBrowserRouter([
@@ -26,6 +27,10 @@ export const primaryRouter = createBrowserRouter([
       {
         path: "/settings",
         element: <SettingsPage />,
+      },
+      {
+        path: "/career",
+        element: <CareerPage />,
       },
       {
         path: "*",

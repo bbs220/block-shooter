@@ -280,6 +280,7 @@ export function handleConnection(socket: Socket) {
   world.createCollider(colliderDesc, body);
 
   players.set(socket.id, {
+    userId: authUser?.id ?? null,
     name: playerName,
     color: teamColor,
     team: assignedTeam,
@@ -303,6 +304,15 @@ export function handleConnection(socket: Socket) {
     lastShotTime: 0,
     reloadTimer: null,
     respawnTimer: null,
+    matchJoinedAt: Date.now(),
+    matchShotsFired: 0,
+    matchShotsHit: 0,
+    matchDamageDealt: 0,
+    matchWeaponStats: {
+      assaultRifle: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
+      pistol: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
+      burstRifle: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
+    },
     input: {
       forward: false,
       backward: false,
@@ -421,6 +431,8 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
   shooter.magazines[shooter.currentWeapon] -= 1;
   shooter.ammo = shooter.magazines[shooter.currentWeapon];
   shooter.lastShotTime = now;
+  shooter.matchShotsFired += 1;
+  shooter.matchWeaponStats[shooter.currentWeapon].shotsFired += 1;
 
   // origin: exactly at the shooter's camera level
   const origin = {
@@ -490,6 +502,11 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
         if (shooter.team === hitPlayer.team) return;
 
         hitPlayer.health -= weapon.damage;
+        shooter.matchShotsHit += 1;
+        shooter.matchDamageDealt += weapon.damage;
+        shooter.matchWeaponStats[shooter.currentWeapon].shotsHit += 1;
+        shooter.matchWeaponStats[shooter.currentWeapon].damageDealt +=
+          weapon.damage;
 
         logger.info(
           `${shooter.name} hit ${hitPlayer.name} with ${weapon.name}! hp: ${hitPlayer.health}`,
@@ -500,6 +517,7 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
         if (hitPlayer.health <= 0) {
           hitPlayer.isDead = true;
           shooter.kills += 1;
+          shooter.matchWeaponStats[shooter.currentWeapon].kills += 1;
           hitPlayer.deaths += 1;
 
           if (matchData.mode === "tdm") {
