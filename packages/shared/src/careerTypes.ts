@@ -43,3 +43,24 @@ export type CareerResponse = {
   weapons: WeaponCareerStat[];
   recentMatches: MatchHistoryItem[];
 };
+
+export type LeaderboardEntry = {
+  rank: number;
+  userId: string;
+  callsign: string;
+  isAnonymous: boolean;
+  kills: number;
+  deaths: number;
+  wins: number;
+  losses: number;
+  matchesPlayed: number;
+  shotsFired: number;
+  shotsHit: number;
+  damageDealt: number;
+  playtimeSeconds: number;
+};
+
+export type LeaderboardResponse = {
+  entries: LeaderboardEntry[];
+  updatedAt: string;
+};

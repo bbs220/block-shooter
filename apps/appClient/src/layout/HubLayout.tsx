@@ -1,6 +1,15 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { BarChart3, Eye, EyeOff, LogIn, LogOut, Settings, X } from "lucide-react";
+import {
+  BarChart3,
+  Eye,
+  EyeOff,
+  LogIn,
+  LogOut,
+  Settings,
+  Trophy,
+  X,
+} from "lucide-react";
 import { signIn, signOut, signUp, useSession } from "../lib/authClient";
 
 type HubLayoutProps = {
@@ -95,6 +104,17 @@ const HubLayout = ({ children }: HubLayoutProps) => {
               >
                 <BarChart3 className="w-3.5 h-3.5" />
                 Career
+              </Link>
+              <Link
+                to="/leaderboards"
+                className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+                  location.pathname === "/leaderboards"
+                    ? "border-white text-white bg-white/10"
+                    : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                <Trophy className="w-3.5 h-3.5" />
+                Leaderboards
               </Link>
               <Link
                 to="/settings"

@@ -15,7 +15,7 @@ import {
   updatePlayerCallsign,
   upsertPlayerSettings,
 } from "./db/settings.js";
-import { getPlayerCareer } from "./db/career.js";
+import { getLeaderboard, getPlayerCareer } from "./db/career.js";
 import { envValid } from "./utils/envValid.js";
 
 const updateSettingsSchema = z.object({
@@ -251,6 +251,18 @@ expressApp.get("/api/career", async (req: Request, res: Response) => {
     res.status(200).json(career);
   } catch {
     res.status(500).json({ error: "failed to load career stats" });
+  }
+});
+
+// public global leaderboard ordered by kills and wins
+expressApp.get("/api/leaderboards", async (req: Request, res: Response) => {
+  try {
+    const rawLimit = Number(req.query.limit);
+    const limit = Number.isFinite(rawLimit) ? rawLimit : 50;
+    const data = await getLeaderboard(limit);
+    res.status(200).json(data);
+  } catch {
+    res.status(500).json({ error: "failed to load leaderboards" });
   }
 });
 

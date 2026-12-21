@@ -4,10 +4,13 @@ import { desc, eq, sql } from "drizzle-orm";
 import type {
   CareerResponse,
   GameMode,
+  LeaderboardEntry,
+  LeaderboardResponse,
   TeamType,
   WeaponId,
 } from "@block-shooter/shared";
 import { db } from "./drizzle.js";
+import { pool } from "./pool.js";
 import { matches, matchParticipants, playerStats, weaponStats } from "./schema.js";
 import { envValid } from "../utils/envValid.js";
 
@@ -310,4 +313,92 @@ export async function getPlayerCareer(userId: string): Promise<CareerResponse> {
       endedAt: row.endedAt.toISOString(),
     })),
   };
+}
+
+let leaderboardCache: {
+  expiresAt: number;
+  data: LeaderboardResponse;
+} | null = null;
+
+// load top players ordered by kills with thirty second in memory cache
+export async function getLeaderboard(
+  limit: number = 50,
+): Promise<LeaderboardResponse> {
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
+  const now = Date.now();
+
+  if (
+    leaderboardCache &&
+    leaderboardCache.expiresAt > now &&
+    leaderboardCache.data.entries.length <= safeLimit
+  ) {
+    return leaderboardCache.data;
+  }
+
+  if (!pool) {
+    return { entries: [], updatedAt: new Date().toISOString() };
+  }
+
+  const result = await pool.query<{
+    user_id: string;
+    name: string;
+    is_anonymous: boolean;
+    kills: number;
+    deaths: number;
+    wins: number;
+    losses: number;
+    matches_played: number;
+    shots_fired: number;
+    shots_hit: number;
+    damage_dealt: number;
+    playtime_seconds: number;
+  }>(
+    `SELECT
+       ps.user_id,
+       u.name,
+       COALESCE(u."isAnonymous", FALSE) AS is_anonymous,
+       ps.kills,
+       ps.deaths,
+       ps.wins,
+       ps.losses,
+       ps.matches_played,
+       ps.shots_fired,
+       ps.shots_hit,
+       ps.damage_dealt,
+       ps.playtime_seconds
+     FROM player_stats ps
+     INNER JOIN "user" u ON u.id = ps.user_id
+     WHERE ps.matches_played > 0
+     ORDER BY ps.kills DESC, ps.wins DESC, ps.deaths ASC
+     LIMIT $1`,
+    [safeLimit],
+  );
+
+  const entries: LeaderboardEntry[] = result.rows.map((row, idx) => ({
+    rank: idx + 1,
+    userId: row.user_id,
+    callsign: row.name,
+    isAnonymous: Boolean(row.is_anonymous),
+    kills: Number(row.kills),
+    deaths: Number(row.deaths),
+    wins: Number(row.wins),
+    losses: Number(row.losses),
+    matchesPlayed: Number(row.matches_played),
+    shotsFired: Number(row.shots_fired),
+    shotsHit: Number(row.shots_hit),
+    damageDealt: Number(row.damage_dealt),
+    playtimeSeconds: Number(row.playtime_seconds),
+  }));
+
+  const data: LeaderboardResponse = {
+    entries,
+    updatedAt: new Date().toISOString(),
+  };
+
+  leaderboardCache = {
+    expiresAt: now + 30_000,
+    data,
+  };
+
+  return data;
 }
