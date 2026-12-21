@@ -26,7 +26,11 @@ import {
 import { getRandomSpawn } from "./utils/helpers.js";
 import { envValid } from "./utils/envValid.js";
 import { checkDbConnection, closeDbPool } from "./db/pool.js";
-import { auth, runAuthMigrations } from "./auth/auth.js";
+import {
+  auth,
+  cleanupInactiveAnonymousUsers,
+  runAuthMigrations,
+} from "./auth/auth.js";
 import { runSettingsMigrations } from "./db/settings.js";
 import { fromNodeHeaders } from "better-auth/node";
 import { GRAVITY, MAPS, WEAPONS } from "@block-shooter/shared";
@@ -54,6 +58,10 @@ async function startServer() {
       logger.info("auth schema ready");
       await runSettingsMigrations();
       logger.info("settings schema ready");
+      const purged = await cleanupInactiveAnonymousUsers(7);
+      if (purged > 0) {
+        logger.info(`purged ${purged} inactive anonymous users`);
+      }
       if (envValid.NODE_ENV === "production" && !envValid.BETTER_AUTH_SECRET) {
         logger.warn("BETTER_AUTH_SECRET is not set in production");
       }
@@ -143,6 +151,7 @@ async function startServer() {
   let fixedLoopTimer: NodeJS.Timeout | null = null;
   let matchLoopInterval: NodeJS.Timeout | null = null;
   let matchResetTimer: NodeJS.Timeout | null = null;
+  let cleanupInterval: NodeJS.Timeout | null = null;
   const activeRttIntervals = new Set<NodeJS.Timeout>();
 
   // unified teardown sequence
@@ -161,6 +170,10 @@ async function startServer() {
     if (matchResetTimer) {
       clearTimeout(matchResetTimer);
       matchResetTimer = null;
+    }
+    if (cleanupInterval) {
+      clearInterval(cleanupInterval);
+      cleanupInterval = null;
     }
     activeRttIntervals.forEach((interval) => clearInterval(interval));
     activeRttIntervals.clear();
@@ -403,6 +416,23 @@ async function startServer() {
 
   fixedLoopTimer = setTimeout(runFixedLoop, fixedDtMs);
   fixedLoopTimer.unref();
+
+  // daily cleanup for inactive anonymous guest accounts
+  cleanupInterval = setInterval(
+    () => {
+      cleanupInactiveAnonymousUsers(7)
+        .then((purged) => {
+          if (purged > 0) {
+            logger.info(`purged ${purged} inactive anonymous users`);
+          }
+        })
+        .catch((err) => {
+          logger.error({ err }, "failed to cleanup inactive anonymous users");
+        });
+    },
+    24 * 60 * 60 * 1000,
+  );
+  cleanupInterval.unref();
 
   // the 1hz slow loop for the match timer
   matchLoopInterval = setInterval(() => {
