@@ -192,21 +192,19 @@ const RangeScene = ({
 
     const onWheel = (e: WheelEvent) => {
       if (!isLocked || e.deltaY === 0) return;
+      const next: WeaponId = e.deltaY < 0 ? "assaultRifle" : "pistol";
+      if (statsRef.current.weaponId === next) return;
       if (reloadTimerRef.current) {
         clearTimeout(reloadTimerRef.current);
         reloadTimerRef.current = null;
       }
       burstLeftRef.current = 0;
-      setStats((prev) => {
-        const next: WeaponId =
-          prev.weaponId === "assaultRifle" ? "pistol" : "assaultRifle";
-        return {
-          ...prev,
-          weaponId: next,
-          ammo: WEAPONS[next].magSize,
-          isReloading: false,
-        };
-      });
+      setStats((prev) => ({
+        ...prev,
+        weaponId: next,
+        ammo: WEAPONS[next].magSize,
+        isReloading: false,
+      }));
     };
 
     window.addEventListener("keydown", onKeyDown);

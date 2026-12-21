@@ -149,10 +149,10 @@ const LocalPlayer = () => {
       if (!channel || !useGameStore.getState().isLocked || e.deltaY === 0) {
         return;
       }
+      const next = e.deltaY < 0 ? "assaultRifle" : "pistol";
       const state = useGameStore.getState();
       const me = state.localId ? state.players[state.localId] : null;
-      const next =
-        me?.currentWeapon === "assaultRifle" ? "pistol" : "assaultRifle";
+      if (me?.currentWeapon === next) return;
       burstShotsLeft.current = 0;
       channel.emit("switchWeapon", next);
     };

@@ -98,13 +98,6 @@ const HubLayout = ({ children }: HubLayoutProps) => {
               {user && !isGuest && (
                 <>
                   <Link
-                    to="/range"
-                    className="flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 border-transparent text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
-                  >
-                    <Crosshair className="w-3.5 h-3.5" />
-                    Range
-                  </Link>
-                  <Link
                     to="/career"
                     className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
                       location.pathname === "/career"
@@ -125,6 +118,13 @@ const HubLayout = ({ children }: HubLayoutProps) => {
                   >
                     <Trophy className="w-3.5 h-3.5" />
                     Leaderboards
+                  </Link>
+                  <Link
+                    to="/range"
+                    className="flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 border-transparent text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
+                  >
+                    <Crosshair className="w-3.5 h-3.5" />
+                    Range
                   </Link>
                 </>
               )}
