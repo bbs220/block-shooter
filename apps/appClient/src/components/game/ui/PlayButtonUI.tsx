@@ -49,7 +49,10 @@ const PlayButtonUI = () => {
       }`}
     >
       <button
-        onClick={() => playClick()}
+        onClick={(e) => {
+          if (e.detail > 0) playClick();
+          e.currentTarget.blur();
+        }}
         disabled={isCooldown}
         id="play-button"
         className={`flex items-center justify-center gap-4 px-16 py-6 bg-black/20 border-4 border-white/20 font-mono font-black text-2xl tracking-[0.2em] uppercase backdrop-blur-sm transition-all duration-300 shadow-2xl group ${
