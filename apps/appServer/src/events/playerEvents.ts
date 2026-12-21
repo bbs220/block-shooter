@@ -84,16 +84,13 @@ export function applyPlayerMovement() {
     const moveZ = -cosYaw * forwardInput + sinYaw * leftInput;
     const len = Math.hypot(moveX, moveZ);
 
-    let aimPenalty = 1.0;
-    if (player.input.aiming) {
-      if (player.currentWeapon === "assaultRifle") aimPenalty = 0.85;
-      if (player.currentWeapon === "burstRifle") aimPenalty = 0.6;
-    }
+    const weapon = WEAPONS[player.currentWeapon] || WEAPONS.assaultRifle;
+    const aimPenalty = player.input.aiming ? weapon.aimPenalty : 1.0;
 
     const baseSpeed = player.input.sprint
       ? PHYSICS_CONFIG.SPRINT_SPEED
       : PHYSICS_CONFIG.WALK_SPEED;
-    const speed = baseSpeed * aimPenalty;
+    const speed = baseSpeed * weapon.moveSpeedMultiplier * aimPenalty;
 
     const vx = len > 0 ? (moveX / len) * speed : 0;
     const vz = len > 0 ? (moveZ / len) * speed : 0;
