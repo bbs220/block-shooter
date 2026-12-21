@@ -5,3 +5,4 @@ export * from "./maps.js";
 export * from "./appConstants.js";
 export * from "./playerSettings.js";
 export * from "./careerTypes.js";
+export * from "./progression.js";

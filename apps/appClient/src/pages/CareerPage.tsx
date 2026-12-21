@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { WEAPONS, type CareerResponse } from "@block-shooter/shared";
+import {
+  WEAPONS,
+  calculateLevelProgress,
+  calculateTotalXp,
+  evaluateMilestones,
+  type CareerResponse,
+} from "@block-shooter/shared";
 import HubLayout from "../layout/HubLayout";
 import { useSession } from "../lib/authClient";
 
@@ -65,6 +71,11 @@ const CareerPage = () => {
   const accuracy = summary
     ? formatPct(summary.shotsHit, summary.shotsFired)
     : "0%";
+  const totalXp = summary ? calculateTotalXp(summary) : 0;
+  const levelInfo = calculateLevelProgress(totalXp);
+  const milestones = summary
+    ? evaluateMilestones(summary, career?.weapons ?? [])
+    : [];
 
   return (
     <HubLayout>
@@ -102,6 +113,41 @@ const CareerPage = () => {
           </div>
         ) : (
           <>
+            <section
+              aria-label="Level progression"
+              className="bg-black/40 border-4 border-white/15 p-5 flex flex-col gap-3"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="flex items-baseline gap-3">
+                  <span className="text-xs font-black uppercase tracking-widest text-gray-400">
+                    Level
+                  </span>
+                  <span className="text-3xl font-black tabular-nums text-white">
+                    {levelInfo.level}
+                  </span>
+                </div>
+                <span className="text-xs font-bold tabular-nums text-gray-300">
+                  {levelInfo.currentLevelXp} / {levelInfo.nextLevelXp} XP
+                  <span className="text-gray-500 ml-2">
+                    ({levelInfo.totalXp} total)
+                  </span>
+                </span>
+              </div>
+              <div
+                role="progressbar"
+                aria-valuenow={levelInfo.progressPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Level progress"
+                className="w-full h-3 bg-white/10 overflow-hidden"
+              >
+                <div
+                  className="h-full bg-white transition-all duration-300"
+                  style={{ width: `${levelInfo.progressPct}%` }}
+                />
+              </div>
+            </section>
+
             <section
               aria-label="Lifetime stats"
               className="grid grid-cols-2 sm:grid-cols-4 gap-4"
@@ -194,6 +240,46 @@ const CareerPage = () => {
                   )}
                 </tbody>
               </table>
+            </section>
+
+            <section className="bg-black/40 border-4 border-white/15 p-4 flex flex-col gap-3">
+              <h2 className="text-xs font-black uppercase tracking-widest text-gray-300">
+                Milestones
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {milestones.map((m) => {
+                  const pct = Math.round((m.current / m.target) * 100);
+                  return (
+                    <div
+                      key={m.id}
+                      className={`p-3 border-2 flex flex-col gap-2 ${
+                        m.unlocked
+                          ? "border-white/40 bg-white/10"
+                          : "border-white/10 bg-black/40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-bold text-white">{m.label}</span>
+                        <span
+                          className={`text-[10px] font-black uppercase tracking-widest tabular-nums ${
+                            m.unlocked ? "text-green-400" : "text-gray-400"
+                          }`}
+                        >
+                          {m.unlocked ? "Unlocked" : `${m.current}/${m.target}`}
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 bg-white/10">
+                        <div
+                          className={`h-full ${
+                            m.unlocked ? "bg-green-400" : "bg-white/70"
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </section>
 
             <section className="bg-black/40 border-4 border-white/15 overflow-x-auto">
