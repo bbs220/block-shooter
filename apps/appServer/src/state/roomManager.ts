@@ -98,3 +98,25 @@ export function createRoom(input: {
   rooms.set(code, room);
   return toSummary(room);
 }
+
+// add a socket to a room if it exists and has capacity
+export function joinRoom(code: string, socketId: string): boolean {
+  const normalized = code.trim().toUpperCase();
+  const room = rooms.get(normalized);
+  if (!room) return false;
+  if (room.members.size >= ROOM_LIMITS.MAX_PLAYERS && !room.members.has(socketId)) {
+    return false;
+  }
+  room.members.add(socketId);
+  return true;
+}
+
+// remove a socket from its room and delete empty custom rooms
+export function leaveRoom(socketId: string): void {
+  for (const [code, room] of rooms.entries()) {
+    if (!room.members.delete(socketId)) continue;
+    if (code !== DEFAULT_ROOM_CODE && room.members.size === 0) {
+      rooms.delete(code);
+    }
+  }
+}
