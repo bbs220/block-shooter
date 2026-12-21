@@ -8,11 +8,7 @@ const getWeaponIcon = (weaponKey: string) => {
   return iconBank.assaultRifle;
 };
 
-const LOADOUT = [
-  { id: "assaultRifle", keybind: "1" },
-  { id: "pistol", keybind: "2" },
-  { id: "burstRifle", keybind: "3" },
-];
+const LOADOUT = [{ id: "assaultRifle" }, { id: "pistol" }];
 
 const LocalPlayerUI = () => {
   const players = useGameStore((state) => state.players);
@@ -90,9 +86,6 @@ const LocalPlayerUI = () => {
                           : "text-xs text-gray-400"
                       }`}
                     >
-                      <span className="text-gray-500 mr-2">
-                        [{wpn.keybind}]
-                      </span>
                       {WEAPONS[wpn.id as keyof typeof WEAPONS].name}
                     </span>
 

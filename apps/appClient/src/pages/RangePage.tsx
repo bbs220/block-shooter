@@ -14,7 +14,6 @@ import { RotateCw } from "lucide-react";
 import ArenaGeometry from "../components/game/ArenaGeometry";
 import SkyBox from "../components/game/SkyBox";
 import WeaponViewModel from "../components/game/WeaponViewModel";
-import ConnectionStateUI from "../components/game/ui/ConnectionStateUI";
 import AccountGate from "../components/AccountGate";
 import { CanvasErrorBoundary } from "../components/game/CanvasErrorBoundary";
 import { useSession } from "../lib/authClient";
@@ -29,10 +28,9 @@ const SPAWN_Z = 28;
 const BAY_HALF_WIDTH = 6;
 const BAY_RAIL_Z = SPAWN_Z - 1.6;
 
-const LOADOUT: { id: WeaponId; keybind: string }[] = [
-  { id: "assaultRifle", keybind: "1" },
-  { id: "pistol", keybind: "2" },
-  { id: "burstRifle", keybind: "3" },
+const LOADOUT: { id: WeaponId }[] = [
+  { id: "assaultRifle" },
+  { id: "pistol" },
 ];
 
 const getWeaponIcon = (weaponKey: WeaponId) => {
@@ -161,21 +159,6 @@ const RangeScene = ({
         velYRef.current = PHYSICS_CONFIG.JUMP_FORCE;
       }
       if (k === "r") startReload(statsRef.current.weaponId);
-      if (k === "1" || k === "2" || k === "3") {
-        const next: WeaponId =
-          k === "1" ? "assaultRifle" : k === "2" ? "pistol" : "burstRifle";
-        if (reloadTimerRef.current) {
-          clearTimeout(reloadTimerRef.current);
-          reloadTimerRef.current = null;
-        }
-        burstLeftRef.current = 0;
-        setStats((prev) => ({
-          ...prev,
-          weaponId: next,
-          ammo: WEAPONS[next].magSize,
-          isReloading: false,
-        }));
-      }
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
@@ -207,11 +190,31 @@ const RangeScene = ({
 
     const onContext = (e: MouseEvent) => e.preventDefault();
 
+    const onWheel = (e: WheelEvent) => {
+      if (!isLocked || e.deltaY === 0) return;
+      if (reloadTimerRef.current) {
+        clearTimeout(reloadTimerRef.current);
+        reloadTimerRef.current = null;
+      }
+      burstLeftRef.current = 0;
+      setStats((prev) => {
+        const next: WeaponId =
+          prev.weaponId === "assaultRifle" ? "pistol" : "assaultRifle";
+        return {
+          ...prev,
+          weaponId: next,
+          ammo: WEAPONS[next].magSize,
+          isReloading: false,
+        };
+      });
+    };
+
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("mousedown", onMouseDown);
     window.addEventListener("mouseup", onMouseUp);
     window.addEventListener("contextmenu", onContext);
+    window.addEventListener("wheel", onWheel, { passive: true });
 
     return () => {
       window.removeEventListener("keydown", onKeyDown);
@@ -219,6 +222,7 @@ const RangeScene = ({
       window.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("mouseup", onMouseUp);
       window.removeEventListener("contextmenu", onContext);
+      window.removeEventListener("wheel", onWheel);
       combatState.isAiming = false;
       if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
     };
@@ -527,8 +531,6 @@ const RangePage = () => {
     <main id="main-content" className="relative w-full h-dvh overflow-hidden bg-black font-mono text-white">
       <h1 className="sr-only">Block Shooter Firing Range</h1>
 
-      <ConnectionStateUI />
-
       <div className="absolute top-4 right-4 z-30 bg-black/60 border-2 border-white/20 p-3 text-xs flex flex-col gap-1 min-w-44 pointer-events-none tabular-nums">
         <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 border-b border-white/10 pb-1 mb-1">
           Firing Range
@@ -565,7 +567,6 @@ const RangePage = () => {
                         : "text-xs text-gray-400"
                     }`}
                   >
-                    <span className="text-gray-500 mr-2">[{wpn.keybind}]</span>
                     {wInfo.name}
                   </span>
 
@@ -611,7 +612,7 @@ const RangePage = () => {
           <span className="w-1 h-1 bg-white/20" />
           <span><span className="text-white">R</span> Reload</span>
           <span className="w-1 h-1 bg-white/20" />
-          <span><span className="text-white">1-3</span> Weapons</span>
+          <span><span className="text-white">Scroll</span> Weapons</span>
         </div>
       </div>
 

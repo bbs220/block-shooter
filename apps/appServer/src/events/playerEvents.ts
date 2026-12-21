@@ -43,7 +43,7 @@ const shootSchema = z.object({
     .max(Math.PI / 2),
 });
 
-const weaponIdSchema = z.enum(["assaultRifle", "pistol", "burstRifle"]);
+const weaponIdSchema = z.enum(["assaultRifle", "pistol"]);
 
 // compute unit forward vector matching threejs yxz euler order
 function directionFromAngles(yaw: number, pitch: number) {

@@ -90,20 +90,6 @@ const LocalPlayer = () => {
         if (channel) channel.emit("jump");
       }
 
-      // Weapon switching
-      if (key === "1" && channel) {
-        burstShotsLeft.current = 0;
-        channel.emit("switchWeapon", "assaultRifle");
-      }
-      if (key === "2" && channel) {
-        burstShotsLeft.current = 0;
-        channel.emit("switchWeapon", "pistol");
-      }
-      if (key === "3" && channel) {
-        burstShotsLeft.current = 0;
-        channel.emit("switchWeapon", "burstRifle");
-      }
-
       // Reloading
       if (key === "r" && channel) channel.emit("reload");
     };
@@ -159,11 +145,24 @@ const LocalPlayer = () => {
       e.preventDefault();
     };
 
+    const handleWheel = (e: WheelEvent) => {
+      if (!channel || !useGameStore.getState().isLocked || e.deltaY === 0) {
+        return;
+      }
+      const state = useGameStore.getState();
+      const me = state.localId ? state.players[state.localId] : null;
+      const next =
+        me?.currentWeapon === "assaultRifle" ? "pistol" : "assaultRifle";
+      burstShotsLeft.current = 0;
+      channel.emit("switchWeapon", next);
+    };
+
     window.addEventListener("contextmenu", handleContextMenu);
     window.addEventListener("mousedown", handleMouseDown);
     window.addEventListener("mouseup", handleMouseUp);
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("wheel", handleWheel, { passive: true });
 
     return () => {
       window.removeEventListener("contextmenu", handleContextMenu);
@@ -171,6 +170,7 @@ const LocalPlayer = () => {
       window.removeEventListener("mouseup", handleMouseUp);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("wheel", handleWheel);
     };
   }, [channel]);
 
