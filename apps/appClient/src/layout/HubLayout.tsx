@@ -5,7 +5,6 @@ import {
   Crosshair,
   Eye,
   EyeOff,
-  Lock,
   LogIn,
   LogOut,
   Settings,
@@ -96,44 +95,39 @@ const HubLayout = ({ children }: HubLayoutProps) => {
             )}
 
             <nav aria-label="Main" className="flex items-center gap-2">
-              <Link
-                to="/range"
-                className="flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 border-transparent text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
-              >
-                <Crosshair className="w-3.5 h-3.5" />
-                Range
-                {(!user || isGuest) && (
-                  <Lock className="w-3 h-3 text-gray-500" aria-label="Account required" />
-                )}
-              </Link>
-              <Link
-                to="/career"
-                className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
-                  location.pathname === "/career"
-                    ? "border-white text-white bg-white/10"
-                    : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                <BarChart3 className="w-3.5 h-3.5" />
-                Career
-                {(!user || isGuest) && (
-                  <Lock className="w-3 h-3 text-gray-500" aria-label="Account required" />
-                )}
-              </Link>
-              <Link
-                to="/leaderboards"
-                className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
-                  location.pathname === "/leaderboards"
-                    ? "border-white text-white bg-white/10"
-                    : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                <Trophy className="w-3.5 h-3.5" />
-                Leaderboards
-                {(!user || isGuest) && (
-                  <Lock className="w-3 h-3 text-gray-500" aria-label="Account required" />
-                )}
-              </Link>
+              {user && !isGuest && (
+                <>
+                  <Link
+                    to="/range"
+                    className="flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 border-transparent text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
+                  >
+                    <Crosshair className="w-3.5 h-3.5" />
+                    Range
+                  </Link>
+                  <Link
+                    to="/career"
+                    className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+                      location.pathname === "/career"
+                        ? "border-white text-white bg-white/10"
+                        : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    <BarChart3 className="w-3.5 h-3.5" />
+                    Career
+                  </Link>
+                  <Link
+                    to="/leaderboards"
+                    className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+                      location.pathname === "/leaderboards"
+                        ? "border-white text-white bg-white/10"
+                        : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    <Trophy className="w-3.5 h-3.5" />
+                    Leaderboards
+                  </Link>
+                </>
+              )}
               <Link
                 to="/settings"
                 className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
