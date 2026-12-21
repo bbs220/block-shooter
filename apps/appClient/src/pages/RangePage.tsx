@@ -14,10 +14,12 @@ import { RotateCw } from "lucide-react";
 import ArenaGeometry from "../components/game/ArenaGeometry";
 import SkyBox from "../components/game/SkyBox";
 import WeaponViewModel from "../components/game/WeaponViewModel";
+import ConnectionStateUI from "../components/game/ui/ConnectionStateUI";
 import AccountGate from "../components/AccountGate";
 import { CanvasErrorBoundary } from "../components/game/CanvasErrorBoundary";
 import { useSession } from "../lib/authClient";
 import { useAppStore } from "../stores/useAppStore";
+import { useGameStore } from "../stores/useGameStore";
 import { iconBank, soundBank } from "../utils/assetPaths";
 import { combatState } from "../utils/inputStates";
 
@@ -432,7 +434,19 @@ const RangePage = () => {
   );
   const masterVolume = useAppStore((s) => s.settings.masterVolume);
   const crosshairColor = useAppStore((s) => s.settings.crosshairColor);
-  const [isLocked, setLocked] = useState(false);
+  const [isLocked, setLockedState] = useState(false);
+  const setStoreLocked = useGameStore((s) => s.setLocked);
+  const setLocked = (locked: boolean) => {
+    setLockedState(locked);
+    setStoreLocked(locked);
+  };
+  useEffect(() => {
+    return () => {
+      setStoreLocked(false);
+    };
+  }, [setStoreLocked]);
+  const [isCooldown, setIsCooldown] = useState(false);
+  const cooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [resetCounter, setResetCounter] = useState(0);
   const [stats, setStats] = useState<RangeStats>({
     shots: 0,
@@ -444,10 +458,36 @@ const RangePage = () => {
     isReloading: false,
   });
 
+  const [playClick] = useSound(soundBank.click, { volume: 0.5 });
   const [playHit] = useSound(soundBank.hit, { volume: masterVolume });
   const [playKill] = useSound(soundBank.kill, {
     volume: Math.min(1, masterVolume * 1.25),
   });
+
+  // apply chromium timeout restriction when pointer unlocks
+  useEffect(() => {
+    const handleLockChange = () => {
+      if (!document.pointerLockElement) {
+        setIsCooldown(true);
+        if (cooldownTimerRef.current) {
+          clearTimeout(cooldownTimerRef.current);
+        }
+        cooldownTimerRef.current = setTimeout(() => {
+          setIsCooldown(false);
+          cooldownTimerRef.current = null;
+        }, 1200);
+      }
+    };
+
+    document.addEventListener("pointerlockchange", handleLockChange);
+    return () => {
+      document.removeEventListener("pointerlockchange", handleLockChange);
+      if (cooldownTimerRef.current) {
+        clearTimeout(cooldownTimerRef.current);
+        cooldownTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -486,6 +526,8 @@ const RangePage = () => {
   return (
     <main id="main-content" className="relative w-full h-dvh overflow-hidden bg-black font-mono text-white">
       <h1 className="sr-only">Block Shooter Firing Range</h1>
+
+      <ConnectionStateUI />
 
       <div className="absolute top-4 right-4 z-30 bg-black/60 border-2 border-white/20 p-3 text-xs flex flex-col gap-1 min-w-44 pointer-events-none tabular-nums">
         <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 border-b border-white/10 pb-1 mb-1">
@@ -597,17 +639,34 @@ const RangePage = () => {
         </div>
       )}
 
-      {!isLocked && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center pointer-events-none">
-          <button
-            id="range-play-button"
-            type="button"
-            className="pointer-events-auto px-12 py-5 bg-white text-black hover:bg-gray-200 font-black text-xl uppercase tracking-widest cursor-pointer transition-colors"
+      <div
+        className={`absolute inset-0 flex items-center justify-center z-40 pointer-events-none transition-opacity duration-300 ${
+          isLocked ? "opacity-0" : "opacity-100"
+        }`}
+      >
+        <button
+          id="range-play-button"
+          type="button"
+          onClick={() => playClick()}
+          disabled={isCooldown}
+          className={`flex items-center justify-center gap-4 px-16 py-6 bg-black/20 border-4 border-white/20 font-mono font-black text-2xl tracking-[0.2em] uppercase backdrop-blur-sm transition-all duration-300 shadow-2xl group ${
+            isLocked
+              ? "pointer-events-none"
+              : isCooldown
+                ? "pointer-events-auto cursor-not-allowed opacity-50 text-gray-500"
+                : "pointer-events-auto cursor-pointer text-gray-300 hover:bg-white hover:text-black hover:border-white"
+          }`}
+        >
+          <span>{isCooldown ? "Cooldown" : "Enter Range"}</span>
+          <span
+            className={`text-3xl transition-transform duration-300 ${
+              isCooldown ? "" : "group-hover:scale-125"
+            }`}
           >
-            Enter Range
-          </button>
-        </div>
-      )}
+            🎯
+          </span>
+        </button>
+      </div>
 
       <CanvasErrorBoundary>
         <Canvas shadows="variance" style={{ backgroundColor: "black" }}>
