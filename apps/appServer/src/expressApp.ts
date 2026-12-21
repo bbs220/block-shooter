@@ -6,6 +6,8 @@ import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import { z } from "zod";
 import {
   CLIENT_ROUTES,
+  ROOM_LIMITS,
+  ROOM_REGIONS,
   SETTINGS_LIMITS,
 } from "@block-shooter/shared";
 import { auth } from "./auth/auth.js";
@@ -16,6 +18,11 @@ import {
   upsertPlayerSettings,
 } from "./db/settings.js";
 import { getLeaderboard, getPlayerCareer } from "./db/career.js";
+import {
+  createRoom,
+  getRoomSummary,
+  listPublicRooms,
+} from "./state/roomManager.js";
 import { envValid } from "./utils/envValid.js";
 
 const updateSettingsSchema = z.object({
@@ -295,6 +302,65 @@ expressApp.get("/api/leaderboards", async (req: Request, res: Response) => {
     res.status(500).json({ error: "failed to load leaderboards" });
   }
 });
+
+// public lobby room list
+expressApp.get("/api/rooms", (_req: Request, res: Response) => {
+  res.status(200).json({ rooms: listPublicRooms() });
+});
+
+// look up a room by code
+expressApp.get("/api/rooms/:code", (req: Request, res: Response) => {
+  const room = getRoomSummary(String(req.params.code || ""));
+  if (!room) {
+    res.status(404).json({ error: "room not found" });
+    return;
+  }
+  res.status(200).json({ room });
+});
+
+const createRoomSchema = z.object({
+  name: z.string().trim().min(ROOM_LIMITS.NAME_MIN).max(ROOM_LIMITS.NAME_MAX),
+  isPrivate: z.boolean(),
+  region: z.enum(ROOM_REGIONS),
+});
+
+// create a custom public or private room
+expressApp.post(
+  "/api/rooms",
+  express.json(),
+  async (req: Request, res: Response) => {
+    const parsed = createRoomSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "invalid room payload" });
+      return;
+    }
+
+    let hostName = "Host";
+    if (auth) {
+      try {
+        const session = await auth.api.getSession({
+          headers: fromNodeHeaders(req.headers),
+        });
+        if (session?.user?.name) hostName = session.user.name;
+      } catch {
+        hostName = "Host";
+      }
+    }
+
+    const room = createRoom({
+      name: parsed.data.name,
+      isPrivate: parsed.data.isPrivate,
+      region: parsed.data.region,
+      hostName,
+    });
+    if (!room) {
+      res.status(429).json({ error: "room limit reached" });
+      return;
+    }
+
+    res.status(201).json({ room });
+  },
+);
 
 // health endpoint verifying live postgres connectivity
 expressApp.get("/api/health", async (_req: Request, res: Response) => {
