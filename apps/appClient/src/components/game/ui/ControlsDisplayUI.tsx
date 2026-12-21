@@ -37,7 +37,7 @@ const ControlsDisplayUI = () => {
         </span>
         <span className="w-1 h-1 bg-white/20"></span>
         <span>
-          <span className="text-white">1-3</span> Weapons
+          <span className="text-white">Scroll</span> Weapons
         </span>
       </div>
     </div>

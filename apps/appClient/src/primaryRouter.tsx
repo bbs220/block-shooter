@@ -2,8 +2,11 @@ import { createBrowserRouter } from "react-router";
 import App from "./App";
 import LayoutState from "./layout/LayoutState";
 import GamePage from "./pages/GamePage";
+import RangePage from "./pages/RangePage";
 import WelcomePage from "./pages/WelcomePage";
 import SettingsPage from "./pages/SettingsPage";
+import CareerPage from "./pages/CareerPage";
+import LeaderboardsPage from "./pages/LeaderboardsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export const primaryRouter = createBrowserRouter([
@@ -24,8 +27,24 @@ export const primaryRouter = createBrowserRouter([
         ),
       },
       {
+        path: "/range",
+        element: (
+          <LayoutState>
+            <RangePage />
+          </LayoutState>
+        ),
+      },
+      {
         path: "/settings",
         element: <SettingsPage />,
+      },
+      {
+        path: "/career",
+        element: <CareerPage />,
+      },
+      {
+        path: "/leaderboards",
+        element: <LeaderboardsPage />,
       },
       {
         path: "*",

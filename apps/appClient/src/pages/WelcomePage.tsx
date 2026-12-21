@@ -1,6 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Monitor, Play } from "lucide-react";
+import {
+  BarChart3,
+  Crosshair,
+  Globe,
+  Map,
+  Monitor,
+  Palette,
+  Play,
+  Settings,
+  ShieldCheck,
+  Trophy,
+  UserCheck,
+  Users,
+} from "lucide-react";
 import useSound from "use-sound";
 import { soundBank } from "../utils/assetPaths";
 import { useAppStore } from "../stores/useAppStore";
@@ -66,6 +79,79 @@ const HeroBackground = () => (
   </svg>
 );
 
+type FeatureItem = {
+  title: string;
+  desc: string;
+  status: "LIVE" | "SOON";
+  icon: typeof Play;
+};
+
+const LIVE_FEATURES: FeatureItem[] = [
+  {
+    title: "Accounts & Guest Play",
+    desc: "Jump in immediately as a guest or create a free account to unlock Career, Leaderboards, and Range.",
+    status: "LIVE",
+    icon: UserCheck,
+  },
+  {
+    title: "Server-Authoritative Combat",
+    desc: "WebSocket arena multiplayer with client prediction, lag compensation, and anti-cheat validation.",
+    status: "LIVE",
+    icon: ShieldCheck,
+  },
+  {
+    title: "Career & XP Progression",
+    desc: "Track lifetime kills, K/D, weapon accuracy, match history, XP levels, and combat milestones.",
+    status: "LIVE",
+    icon: BarChart3,
+  },
+  {
+    title: "Global Leaderboards",
+    desc: "Climb the live rankings ordered by lifetime eliminations, wins, and accuracy.",
+    status: "LIVE",
+    icon: Trophy,
+  },
+  {
+    title: "Firing Range",
+    desc: "Test weapons in a horizontal shooting bay against static and moving targets with live hit stats.",
+    status: "LIVE",
+    icon: Crosshair,
+  },
+  {
+    title: "Persistent Settings",
+    desc: "Sync your callsign, sensitivity, FOV, volume, and crosshair color across every session.",
+    status: "LIVE",
+    icon: Settings,
+  },
+];
+
+const ROADMAP_FEATURES: FeatureItem[] = [
+  {
+    title: "Lobbies & Custom Rooms",
+    desc: "Private room codes, public lobbies, spectator slots, and 8-player match selection.",
+    status: "SOON",
+    icon: Globe,
+  },
+  {
+    title: "New Maps & Game Modes",
+    desc: "Multi-lane arenas with shared cover collision plus Capture the Point, FFA, and Gun Game.",
+    status: "SOON",
+    icon: Map,
+  },
+  {
+    title: "Weapon Unlocks & Cosmetics",
+    desc: "Unlock the Burst Rifle, weapon skins, visor colorways, and calling cards through XP.",
+    status: "SOON",
+    icon: Palette,
+  },
+  {
+    title: "Social & Presence",
+    desc: "Friends list, online status, block/mute controls, report flow, and filtered match chat.",
+    status: "SOON",
+    icon: Users,
+  },
+];
+
 const WelcomePage = () => {
   const [playClick] = useSound(soundBank.click, { volume: 0.5 });
   const { appVersion, setActivePage } = useAppStore();
@@ -103,7 +189,7 @@ const WelcomePage = () => {
     <HubLayout>
       <HeroBackground />
 
-      <section className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-12 text-center">
+      <section className="relative z-10 min-h-[calc(100dvh-3.5rem)] flex flex-col items-center justify-center px-4 py-12 text-center">
         <p className="text-xs sm:text-sm font-black uppercase tracking-[0.35em] text-gray-300 mb-4">
           8-Player Arena FPS
         </p>
@@ -152,19 +238,91 @@ const WelcomePage = () => {
           <span className="text-gray-500">|</span>
           <span className="text-gray-400">v{appVersion}.alpha</span>
         </div>
-
-        <footer className="mt-4 text-white/80 text-[10px] font-black tracking-[0.2em] whitespace-nowrap">
-          Made by{" "}
-          <a
-            href="https://github.com/bbs220/block-shooter"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition-colors duration-200 underline underline-offset-4 decoration-white/25 hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            bbs220
-          </a>
-        </footer>
       </section>
+
+      <section className="relative z-10 max-w-6xl mx-auto w-full px-4 py-16 border-t-2 border-white/10">
+        <div className="mb-8">
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-gray-400">
+            Active Build
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-widest text-white mt-1">
+            Game Features
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {LIVE_FEATURES.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="bg-black/50 border-2 border-white/15 p-5 flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between">
+                  <Icon className="w-5 h-5 text-white" />
+                  <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-widest bg-white text-black">
+                    {item.status}
+                  </span>
+                </div>
+                <h3 className="text-sm font-black uppercase tracking-widest text-white">
+                  {item.title}
+                </h3>
+                <p className="text-xs text-gray-400 leading-relaxed">
+                  {item.desc}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="relative z-10 max-w-6xl mx-auto w-full px-4 py-16 border-t-2 border-white/10">
+        <div className="mb-8">
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-gray-400">
+            Upcoming Phases
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-widest text-white mt-1">
+            On The Roadmap
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {ROADMAP_FEATURES.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="bg-black/40 border-2 border-white/10 p-5 flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between">
+                  <Icon className="w-5 h-5 text-gray-400" />
+                  <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-widest border border-white/25 text-gray-300">
+                    {item.status}
+                  </span>
+                </div>
+                <h3 className="text-sm font-black uppercase tracking-widest text-gray-200">
+                  {item.title}
+                </h3>
+                <p className="text-xs text-gray-500 leading-relaxed">
+                  {item.desc}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <footer className="relative z-10 border-t-2 border-white/10 py-6 text-center text-white/80 text-[10px] font-black tracking-[0.2em] whitespace-nowrap">
+        Made by{" "}
+        <a
+          href="https://github.com/bbs220/block-shooter"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="transition-colors duration-200 underline underline-offset-4 decoration-white/25 hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          bbs220
+        </a>
+      </footer>
     </HubLayout>
   );
 };

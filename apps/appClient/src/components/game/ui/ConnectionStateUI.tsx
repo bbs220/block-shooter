@@ -32,8 +32,8 @@ const ConnectionStateUI = () => {
   const ui = getStatusUI();
 
   return (
-    // container fixed to the top right of the viewport
-    <div className="absolute top-4 left-22 z-40 flex flex-col items-end gap-2 pointer-events-none">
+    // container fixed to the top left of the viewport
+    <div className="absolute top-4 left-4 z-40 flex flex-col items-start gap-2 pointer-events-none">
       <div
         className={`flex items-center gap-2 px-3 py-1 font-black uppercase tracking-wider text-xs shadow-md backdrop-blur-sm border-t-2 ${ui.color}`}
       >

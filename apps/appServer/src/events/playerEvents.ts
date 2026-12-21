@@ -43,7 +43,7 @@ const shootSchema = z.object({
     .max(Math.PI / 2),
 });
 
-const weaponIdSchema = z.enum(["assaultRifle", "pistol", "burstRifle"]);
+const weaponIdSchema = z.enum(["assaultRifle", "pistol"]);
 
 // compute unit forward vector matching threejs yxz euler order
 function directionFromAngles(yaw: number, pitch: number) {
@@ -84,16 +84,13 @@ export function applyPlayerMovement() {
     const moveZ = -cosYaw * forwardInput + sinYaw * leftInput;
     const len = Math.hypot(moveX, moveZ);
 
-    let aimPenalty = 1.0;
-    if (player.input.aiming) {
-      if (player.currentWeapon === "assaultRifle") aimPenalty = 0.85;
-      if (player.currentWeapon === "burstRifle") aimPenalty = 0.6;
-    }
+    const weapon = WEAPONS[player.currentWeapon] || WEAPONS.assaultRifle;
+    const aimPenalty = player.input.aiming ? weapon.aimPenalty : 1.0;
 
     const baseSpeed = player.input.sprint
       ? PHYSICS_CONFIG.SPRINT_SPEED
       : PHYSICS_CONFIG.WALK_SPEED;
-    const speed = baseSpeed * aimPenalty;
+    const speed = baseSpeed * weapon.moveSpeedMultiplier * aimPenalty;
 
     const vx = len > 0 ? (moveX / len) * speed : 0;
     const vz = len > 0 ? (moveZ / len) * speed : 0;
@@ -280,6 +277,7 @@ export function handleConnection(socket: Socket) {
   world.createCollider(colliderDesc, body);
 
   players.set(socket.id, {
+    userId: authUser?.id ?? null,
     name: playerName,
     color: teamColor,
     team: assignedTeam,
@@ -303,6 +301,15 @@ export function handleConnection(socket: Socket) {
     lastShotTime: 0,
     reloadTimer: null,
     respawnTimer: null,
+    matchJoinedAt: Date.now(),
+    matchShotsFired: 0,
+    matchShotsHit: 0,
+    matchDamageDealt: 0,
+    matchWeaponStats: {
+      assaultRifle: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
+      pistol: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
+      burstRifle: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
+    },
     input: {
       forward: false,
       backward: false,
@@ -421,6 +428,8 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
   shooter.magazines[shooter.currentWeapon] -= 1;
   shooter.ammo = shooter.magazines[shooter.currentWeapon];
   shooter.lastShotTime = now;
+  shooter.matchShotsFired += 1;
+  shooter.matchWeaponStats[shooter.currentWeapon].shotsFired += 1;
 
   // origin: exactly at the shooter's camera level
   const origin = {
@@ -490,6 +499,11 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
         if (shooter.team === hitPlayer.team) return;
 
         hitPlayer.health -= weapon.damage;
+        shooter.matchShotsHit += 1;
+        shooter.matchDamageDealt += weapon.damage;
+        shooter.matchWeaponStats[shooter.currentWeapon].shotsHit += 1;
+        shooter.matchWeaponStats[shooter.currentWeapon].damageDealt +=
+          weapon.damage;
 
         logger.info(
           `${shooter.name} hit ${hitPlayer.name} with ${weapon.name}! hp: ${hitPlayer.health}`,
@@ -500,6 +514,7 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
         if (hitPlayer.health <= 0) {
           hitPlayer.isDead = true;
           shooter.kills += 1;
+          shooter.matchWeaponStats[shooter.currentWeapon].kills += 1;
           hitPlayer.deaths += 1;
 
           if (matchData.mode === "tdm") {

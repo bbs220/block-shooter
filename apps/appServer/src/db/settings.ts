@@ -1,9 +1,12 @@
 import pg from "pg";
+import { eq } from "drizzle-orm";
 import {
   DEFAULT_PLAYER_SETTINGS,
   type PlayerSettings,
 } from "@block-shooter/shared";
 import { pool } from "./pool.js";
+import { db } from "./drizzle.js";
+import { playerSettings } from "./schema.js";
 import { envValid } from "../utils/envValid.js";
 
 // derive direct unpooled neon url for schema migrations
@@ -48,37 +51,26 @@ export async function runSettingsMigrations(): Promise<void> {
   }
 }
 
-type PlayerSettingsRow = {
-  sensitivity: number;
-  fov: number;
-  master_volume: number;
-  show_controls: boolean;
-  crosshair_color: string;
-};
-
 // load persisted settings for a user or return defaults
 export async function getPlayerSettings(
   userId: string,
 ): Promise<PlayerSettings> {
-  if (!pool) return { ...DEFAULT_PLAYER_SETTINGS };
+  if (!db) return { ...DEFAULT_PLAYER_SETTINGS };
 
-  const result = await pool.query<PlayerSettingsRow>(
-    `SELECT sensitivity, fov, master_volume, show_controls, crosshair_color
-     FROM player_settings
-     WHERE user_id = $1`,
-    [userId],
-  );
+  const [row] = await db
+    .select({
+      sensitivity: playerSettings.sensitivity,
+      fov: playerSettings.fov,
+      masterVolume: playerSettings.masterVolume,
+      showControls: playerSettings.showControls,
+      crosshairColor: playerSettings.crosshairColor,
+    })
+    .from(playerSettings)
+    .where(eq(playerSettings.userId, userId))
+    .limit(1);
 
-  const row = result.rows[0];
   if (!row) return { ...DEFAULT_PLAYER_SETTINGS };
-
-  return {
-    sensitivity: Number(row.sensitivity),
-    fov: Number(row.fov),
-    masterVolume: Number(row.master_volume),
-    showControls: Boolean(row.show_controls),
-    crosshairColor: row.crosshair_color,
-  };
+  return row;
 }
 
 // upsert validated settings for a user
@@ -86,29 +78,30 @@ export async function upsertPlayerSettings(
   userId: string,
   settings: PlayerSettings,
 ): Promise<PlayerSettings> {
-  if (!pool) return settings;
+  if (!db) return settings;
 
-  await pool.query(
-    `INSERT INTO player_settings (
-       user_id, sensitivity, fov, master_volume, show_controls, crosshair_color, updated_at
-     )
-     VALUES ($1, $2, $3, $4, $5, $6, NOW())
-     ON CONFLICT (user_id) DO UPDATE SET
-       sensitivity = EXCLUDED.sensitivity,
-       fov = EXCLUDED.fov,
-       master_volume = EXCLUDED.master_volume,
-       show_controls = EXCLUDED.show_controls,
-       crosshair_color = EXCLUDED.crosshair_color,
-       updated_at = NOW()`,
-    [
+  await db
+    .insert(playerSettings)
+    .values({
       userId,
-      settings.sensitivity,
-      settings.fov,
-      settings.masterVolume,
-      settings.showControls,
-      settings.crosshairColor,
-    ],
-  );
+      sensitivity: settings.sensitivity,
+      fov: settings.fov,
+      masterVolume: settings.masterVolume,
+      showControls: settings.showControls,
+      crosshairColor: settings.crosshairColor,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: playerSettings.userId,
+      set: {
+        sensitivity: settings.sensitivity,
+        fov: settings.fov,
+        masterVolume: settings.masterVolume,
+        showControls: settings.showControls,
+        crosshairColor: settings.crosshairColor,
+        updatedAt: new Date(),
+      },
+    });
 
   return settings;
 }

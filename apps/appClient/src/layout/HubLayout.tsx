@@ -1,6 +1,16 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { Eye, EyeOff, LogIn, LogOut, Settings, X } from "lucide-react";
+import {
+  BarChart3,
+  Crosshair,
+  Eye,
+  EyeOff,
+  LogIn,
+  LogOut,
+  Settings,
+  Trophy,
+  X,
+} from "lucide-react";
 import { signIn, signOut, signUp, useSession } from "../lib/authClient";
 
 type HubLayoutProps = {
@@ -75,16 +85,62 @@ const HubLayout = ({ children }: HubLayoutProps) => {
       <header className="relative z-20 w-full border-b-2 border-white/10 bg-black/50 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            {!isHome && (
-              <Link
-                to="/"
-                className="text-sm font-black tracking-widest uppercase hover:text-gray-300 transition-colors"
+            <Link
+              to="/"
+              aria-label="Block Shooter Home"
+              className="flex items-center justify-center w-8 h-8 shrink-0 text-white hover:text-gray-300 transition-colors"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                className="w-6 h-6"
               >
-                Block Shooter
-              </Link>
-            )}
+                <rect x="4" y="4" width="16" height="16" />
+                <line x1="12" y1="0" x2="12" y2="7" />
+                <line x1="12" y1="17" x2="12" y2="24" />
+                <line x1="0" y1="12" x2="7" y2="12" />
+                <line x1="17" y1="12" x2="24" y2="12" />
+                <rect x="10.5" y="10.5" width="3" height="3" fill="currentColor" stroke="none" />
+              </svg>
+            </Link>
 
             <nav aria-label="Main" className="flex items-center gap-2">
+              {user && !isGuest && (
+                <>
+                  <Link
+                    to="/career"
+                    className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+                      location.pathname === "/career"
+                        ? "border-white text-white bg-white/10"
+                        : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    <BarChart3 className="w-3.5 h-3.5" />
+                    Career
+                  </Link>
+                  <Link
+                    to="/leaderboards"
+                    className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+                      location.pathname === "/leaderboards"
+                        ? "border-white text-white bg-white/10"
+                        : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    <Trophy className="w-3.5 h-3.5" />
+                    Leaderboards
+                  </Link>
+                  <Link
+                    to="/range"
+                    className="flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 border-transparent text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
+                  >
+                    <Crosshair className="w-3.5 h-3.5" />
+                    Range
+                  </Link>
+                </>
+              )}
               <Link
                 to="/settings"
                 className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${

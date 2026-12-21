@@ -86,3 +86,22 @@ export async function runAuthMigrations(): Promise<void> {
     await migrationPool.end();
   }
 }
+
+// delete anonymous guest users inactive for the specified number of days
+export async function cleanupInactiveAnonymousUsers(
+  inactiveDays: number = 7,
+): Promise<number> {
+  if (!pool) return 0;
+
+  const result = await pool.query(
+    `DELETE FROM "user" u
+     WHERE u."isAnonymous" = TRUE
+       AND COALESCE(
+         (SELECT MAX(s."updatedAt") FROM "session" s WHERE s."userId" = u.id),
+         u."updatedAt"
+       ) < NOW() - ($1::int * INTERVAL '1 day')`,
+    [inactiveDays],
+  );
+
+  return result.rowCount ?? 0;
+}

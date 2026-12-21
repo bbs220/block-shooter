@@ -15,6 +15,7 @@ import {
   updatePlayerCallsign,
   upsertPlayerSettings,
 } from "./db/settings.js";
+import { getLeaderboard, getPlayerCareer } from "./db/career.js";
 import { envValid } from "./utils/envValid.js";
 
 const updateSettingsSchema = z.object({
@@ -229,6 +230,71 @@ expressApp.put(
     }
   },
 );
+
+// check whether a better auth user is an anonymous guest
+const isAnonymousUser = (user: unknown): boolean =>
+  Boolean(
+    user &&
+      typeof user === "object" &&
+      "isAnonymous" in user &&
+      (user as { isAnonymous?: boolean }).isAnonymous,
+  );
+
+// load authenticated player career stats weapon breakdown and match history
+expressApp.get("/api/career", async (req: Request, res: Response) => {
+  if (!auth) {
+    res.status(503).json({ error: "auth unavailable" });
+    return;
+  }
+
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+    if (!session?.user?.id) {
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
+    if (isAnonymousUser(session.user)) {
+      res.status(403).json({ error: "account required" });
+      return;
+    }
+
+    const career = await getPlayerCareer(session.user.id);
+    res.status(200).json(career);
+  } catch {
+    res.status(500).json({ error: "failed to load career stats" });
+  }
+});
+
+// global leaderboard ordered by kills and wins restricted to real accounts
+expressApp.get("/api/leaderboards", async (req: Request, res: Response) => {
+  if (!auth) {
+    res.status(503).json({ error: "auth unavailable" });
+    return;
+  }
+
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+    if (!session?.user?.id) {
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
+    if (isAnonymousUser(session.user)) {
+      res.status(403).json({ error: "account required" });
+      return;
+    }
+
+    const rawLimit = Number(req.query.limit);
+    const limit = Number.isFinite(rawLimit) ? rawLimit : 50;
+    const data = await getLeaderboard(limit);
+    res.status(200).json(data);
+  } catch {
+    res.status(500).json({ error: "failed to load leaderboards" });
+  }
+});
 
 // health endpoint verifying live postgres connectivity
 expressApp.get("/api/health", async (_req: Request, res: Response) => {
