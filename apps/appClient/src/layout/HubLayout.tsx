@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import {
   BarChart3,
+  Crosshair,
   Eye,
   EyeOff,
   LogIn,
@@ -94,6 +95,13 @@ const HubLayout = ({ children }: HubLayoutProps) => {
             )}
 
             <nav aria-label="Main" className="flex items-center gap-2">
+              <Link
+                to="/range"
+                className="flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 border-transparent text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
+              >
+                <Crosshair className="w-3.5 h-3.5" />
+                Range
+              </Link>
               <Link
                 to="/career"
                 className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${

@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router";
 import App from "./App";
 import LayoutState from "./layout/LayoutState";
 import GamePage from "./pages/GamePage";
+import RangePage from "./pages/RangePage";
 import WelcomePage from "./pages/WelcomePage";
 import SettingsPage from "./pages/SettingsPage";
 import CareerPage from "./pages/CareerPage";
@@ -22,6 +23,14 @@ export const primaryRouter = createBrowserRouter([
           <LayoutState>
             {/* this page mounts the 3d canvas and network manager */}
             <GamePage />
+          </LayoutState>
+        ),
+      },
+      {
+        path: "/range",
+        element: (
+          <LayoutState>
+            <RangePage />
           </LayoutState>
         ),
       },
