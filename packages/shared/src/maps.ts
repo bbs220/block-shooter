@@ -84,7 +84,103 @@ export function createBoxArena(
   };
 }
 
+export const PROD_MAP_IDS = [
+  "courtyard",
+  "crossfire",
+  "stacks",
+  "monolith",
+] as const;
+
+export type ProdMapId = (typeof PROD_MAP_IDS)[number];
+
 export const MAPS: Record<string, MapData> = {
-  // generates a 100x100 map with 10m high walls instantly
-  arena_01: createBoxArena("The Grid", 100, 100, 1, 10, 1),
+  // dev only test bucket arena
+  arena_01: createBoxArena("Test Map", 100, 100, 1, 10, 1),
+
+  // classic symmetrical three lane arena with split central monolith
+  courtyard: (() => {
+    const base = createBoxArena("Sunbreak", 56, 40, 1, 10, 1);
+    const cover: MapWall[] = [
+      // split center monolith blocks spawn to spawn sightlines
+      { name: "mid_north", x: 0, y: 1.8, z: -6, width: 6, height: 3.6, depth: 2 },
+      { name: "mid_south", x: 0, y: 1.8, z: 6, width: 6, height: 3.6, depth: 2 },
+      // low waist high cover between monolith halves
+      { name: "mid_low_w", x: -7, y: 0.65, z: 0, width: 2, height: 1.3, depth: 4 },
+      { name: "mid_low_e", x: 7, y: 0.65, z: 0, width: 2, height: 1.3, depth: 4 },
+      // lane dividers with wide cut through arches
+      { name: "lane_nw", x: -14, y: 2, z: -10, width: 10, height: 4, depth: 2 },
+      { name: "lane_ne", x: 14, y: 2, z: -10, width: 10, height: 4, depth: 2 },
+      { name: "lane_sw", x: -14, y: 2, z: 10, width: 10, height: 4, depth: 2 },
+      { name: "lane_se", x: 14, y: 2, z: 10, width: 10, height: 4, depth: 2 },
+      // spawn shields to prevent direct spawn trapping
+      { name: "spawn_w", x: -20, y: 1.5, z: 0, width: 2, height: 3, depth: 8 },
+      { name: "spawn_e", x: 20, y: 1.5, z: 0, width: 2, height: 3, depth: 8 },
+    ];
+    return { ...base, walls: [...base.walls, ...cover] };
+  })(),
+
+  // diamond loop arena with hollow central square
+  crossfire: (() => {
+    const base = createBoxArena("Switchyard", 48, 48, 1, 10, 1);
+    const cover: MapWall[] = [
+      // hollow central square corners leaving four wide doorways
+      { name: "core_nw", x: -6, y: 2, z: -6, width: 4, height: 4, depth: 4 },
+      { name: "core_ne", x: 6, y: 2, z: -6, width: 4, height: 4, depth: 4 },
+      { name: "core_sw", x: -6, y: 2, z: 6, width: 4, height: 4, depth: 4 },
+      { name: "core_se", x: 6, y: 2, z: 6, width: 4, height: 4, depth: 4 },
+      // outer loop diagonal cover blocks
+      { name: "outer_n", x: 0, y: 1.4, z: -15, width: 8, height: 2.8, depth: 2 },
+      { name: "outer_s", x: 0, y: 1.4, z: 15, width: 8, height: 2.8, depth: 2 },
+      { name: "outer_w", x: -15, y: 1.4, z: 0, width: 2, height: 2.8, depth: 8 },
+      { name: "outer_e", x: 15, y: 1.4, z: 0, width: 2, height: 2.8, depth: 8 },
+      // corner flank pillars
+      { name: "corner_nw", x: -16, y: 1.8, z: -16, width: 3, height: 3.6, depth: 3 },
+      { name: "corner_ne", x: 16, y: 1.8, z: -16, width: 3, height: 3.6, depth: 3 },
+      { name: "corner_sw", x: -16, y: 1.8, z: 16, width: 3, height: 3.6, depth: 3 },
+      { name: "corner_se", x: 16, y: 1.8, z: 16, width: 3, height: 3.6, depth: 3 },
+    ];
+    return { ...base, walls: [...base.walls, ...cover] };
+  })(),
+
+  // tight close quarters staggered container grid
+  stacks: (() => {
+    const base = createBoxArena("Depot", 42, 36, 1, 10, 1);
+    const cover: MapWall[] = [
+      { name: "stack_1", x: -12, y: 1.6, z: -9, width: 6, height: 3.2, depth: 2.6 },
+      { name: "stack_2", x: 0, y: 1.6, z: -11, width: 6, height: 3.2, depth: 2.6 },
+      { name: "stack_3", x: 12, y: 1.6, z: -9, width: 6, height: 3.2, depth: 2.6 },
+      { name: "stack_4", x: -7, y: 1.6, z: -1, width: 2.6, height: 3.2, depth: 6 },
+      { name: "stack_5", x: 7, y: 1.6, z: 1, width: 2.6, height: 3.2, depth: 6 },
+      { name: "stack_6", x: -12, y: 1.6, z: 9, width: 6, height: 3.2, depth: 2.6 },
+      { name: "stack_7", x: 0, y: 1.6, z: 11, width: 6, height: 3.2, depth: 2.6 },
+      { name: "stack_8", x: 12, y: 1.6, z: 9, width: 6, height: 3.2, depth: 2.6 },
+      // low central crate for quick vaulting and peeks
+      { name: "center_crate", x: 0, y: 0.65, z: 0, width: 3, height: 1.3, depth: 3 },
+    ];
+    return { ...base, walls: [...base.walls, ...cover] };
+  })(),
+
+  // symmetrical arena with raised central platform and stepped access
+  monolith: (() => {
+    const base = createBoxArena("Citadel", 54, 42, 1, 10, 1);
+    const cover: MapWall[] = [
+      // raised central platform
+      { name: "plat_core", x: 0, y: 0.9, z: 0, width: 12, height: 1.8, depth: 10 },
+      // west steps up to platform
+      { name: "step_w1", x: -7.5, y: 0.3, z: 0, width: 3, height: 0.6, depth: 4 },
+      { name: "step_w2", x: -6.5, y: 0.6, z: 0, width: 1.5, height: 1.2, depth: 4 },
+      // east steps up to platform
+      { name: "step_e1", x: 7.5, y: 0.3, z: 0, width: 3, height: 0.6, depth: 4 },
+      { name: "step_e2", x: 6.5, y: 0.6, z: 0, width: 1.5, height: 1.2, depth: 4 },
+      // wide spaced waist high cover on platform
+      { name: "plat_cover_n", x: 0, y: 2.35, z: -4.2, width: 4, height: 1.1, depth: 0.8 },
+      { name: "plat_cover_s", x: 0, y: 2.35, z: 4.2, width: 4, height: 1.1, depth: 0.8 },
+      // flank lane cover
+      { name: "flank_nw", x: -16, y: 1.6, z: -11, width: 6, height: 3.2, depth: 2 },
+      { name: "flank_ne", x: 16, y: 1.6, z: -11, width: 6, height: 3.2, depth: 2 },
+      { name: "flank_sw", x: -16, y: 1.6, z: 11, width: 6, height: 3.2, depth: 2 },
+      { name: "flank_se", x: 16, y: 1.6, z: 11, width: 6, height: 3.2, depth: 2 },
+    ];
+    return { ...base, walls: [...base.walls, ...cover] };
+  })(),
 };

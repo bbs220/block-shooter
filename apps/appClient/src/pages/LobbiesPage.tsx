@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Globe, Lock, Plus, RefreshCw } from "lucide-react";
 import {
+  MAPS,
+  PROD_MAP_IDS,
   ROOM_LIMITS,
   ROOM_REGIONS,
   type RoomRegion,
@@ -10,6 +12,9 @@ import {
 import HubLayout from "../layout/HubLayout";
 
 const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
+const availableMapIds: string[] = import.meta.env.PROD
+  ? [...PROD_MAP_IDS]
+  : ["arena_01", ...PROD_MAP_IDS];
 
 const LobbiesPage = () => {
   const navigate = useNavigate();
@@ -19,6 +24,7 @@ const LobbiesPage = () => {
 
   const [joinCode, setJoinCode] = useState("");
   const [roomName, setRoomName] = useState("");
+  const [mapId, setMapId] = useState<string>(availableMapIds[0]);
   const [region, setRegion] = useState<RoomRegion>("global");
   const [isPrivate, setIsPrivate] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -73,6 +79,7 @@ const LobbiesPage = () => {
           name: roomName.trim(),
           isPrivate,
           region,
+          mapId,
         }),
       });
       if (!res.ok) {
@@ -175,7 +182,28 @@ const LobbiesPage = () => {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="lobby-map"
+                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                >
+                  Map
+                </label>
+                <select
+                  id="lobby-map"
+                  value={mapId}
+                  onChange={(e) => setMapId(e.target.value)}
+                  className="w-full px-3 py-2 bg-black/60 border-2 border-white/20 text-white text-xs uppercase tracking-widest focus:border-white focus:outline-none"
+                >
+                  {availableMapIds.map((id) => (
+                    <option key={id} value={id}>
+                      {MAPS[id]?.name || id}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="lobby-region"
@@ -236,6 +264,7 @@ const LobbiesPage = () => {
               <tr>
                 <th scope="col" className="px-4 py-3">Code</th>
                 <th scope="col" className="px-4 py-3">Room</th>
+                <th scope="col" className="px-4 py-3">Map</th>
                 <th scope="col" className="px-4 py-3">Region</th>
                 <th scope="col" className="px-4 py-3">Mode</th>
                 <th scope="col" className="px-4 py-3 text-right">Players</th>
@@ -245,13 +274,13 @@ const LobbiesPage = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
+                  <td colSpan={7} className="px-4 py-8 text-center text-gray-500">
                     Loading lobbies...
                   </td>
                 </tr>
               ) : rooms.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
+                  <td colSpan={7} className="px-4 py-8 text-center text-gray-500">
                     No public lobbies open.
                   </td>
                 </tr>
@@ -265,6 +294,9 @@ const LobbiesPage = () => {
                       {room.code}
                     </td>
                     <td className="px-4 py-3 text-gray-200">{room.name}</td>
+                    <td className="px-4 py-3 text-gray-300">
+                      {MAPS[room.mapId]?.name || room.mapId}
+                    </td>
                     <td className="px-4 py-3 uppercase text-gray-400">
                       {room.region}
                     </td>

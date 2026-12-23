@@ -14,7 +14,7 @@ export type RoomSummary = {
   name: string;
   isPrivate: boolean;
   mode: "tdm";
-  mapId: "arena_01";
+  mapId: string;
   region: RoomRegion;
   playerCount: number;
   maxPlayers: number;
@@ -26,4 +26,5 @@ export type CreateRoomRequest = {
   name: string;
   isPrivate: boolean;
   region: RoomRegion;
+  mapId: string;
 };

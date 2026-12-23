@@ -5,12 +5,15 @@ import {
   type RoomSummary,
 } from "@block-shooter/shared";
 
+const isProd = process.env.NODE_ENV === "production";
+const DEFAULT_MAP_ID = isProd ? "courtyard" : "arena_01";
+
 type RoomRecord = {
   code: string;
   name: string;
   isPrivate: boolean;
   mode: "tdm";
-  mapId: "arena_01";
+  mapId: string;
   region: RoomRegion;
   hostName: string;
   createdAt: number;
@@ -28,7 +31,7 @@ rooms.set(DEFAULT_ROOM_CODE, {
   name: "Quick Play",
   isPrivate: false,
   mode: "tdm",
-  mapId: "arena_01",
+  mapId: DEFAULT_MAP_ID,
   region: "global",
   hostName: "System",
   createdAt: Date.now(),
@@ -78,6 +81,7 @@ export function createRoom(input: {
   name: string;
   isPrivate: boolean;
   region: RoomRegion;
+  mapId: string;
   hostName: string;
 }): RoomSummary | null {
   if (rooms.size >= ROOM_LIMITS.MAX_ROOMS) {
@@ -89,7 +93,7 @@ export function createRoom(input: {
     name: input.name,
     isPrivate: input.isPrivate,
     mode: "tdm",
-    mapId: "arena_01",
+    mapId: input.mapId,
     region: input.region,
     hostName: input.hostName,
     createdAt: Date.now(),
