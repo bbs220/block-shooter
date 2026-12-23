@@ -7,9 +7,16 @@ export const players = new Map<string, ServerPlayerState>();
 // global match state matching your client interface
 export const matchData = {
   mode: "tdm",
+  mapId: "courtyard",
   matchState: "waiting", // for mvp waiting then playing
   timeRemaining: 240,
   teamScores: { red: 0, blue: 0 },
+  mapVote: {
+    active: false,
+    options: ["courtyard", "crossfire"] as [string, string],
+    counts: {} as Record<string, number>,
+    timeRemaining: 0,
+  },
 };
 
 // helper to serialize public state without private combat fields

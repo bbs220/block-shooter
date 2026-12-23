@@ -5,8 +5,7 @@ import {
   type RoomSummary,
 } from "@block-shooter/shared";
 
-const isProd = process.env.NODE_ENV === "production";
-const DEFAULT_MAP_ID = isProd ? "courtyard" : "arena_01";
+const DEFAULT_MAP_ID = "courtyard";
 
 type RoomRecord = {
   code: string;

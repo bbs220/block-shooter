@@ -43,7 +43,7 @@ const PORT = Number(envValid.PORT) || 9208;
 export let world: RAPIER.World;
 
 const deathZoneY = -50.0;
-const currentMap = MAPS["arena_01"];
+const currentMap = MAPS["courtyard"];
 
 // calculate the maximum safe x and z bounds outside the loop to save cpu.
 // subtract 1.5 meters from the edge to account for the wall thickness + player radius.
@@ -235,6 +235,19 @@ async function startServer() {
     };
   };
 
+  const mapVotes = new Map<string, string>();
+
+  const recomputeMapVoteCounts = () => {
+    const counts: Record<string, number> = {};
+    for (const option of matchData.mapVote.options) {
+      counts[option] = 0;
+    }
+    for (const voted of mapVotes.values()) {
+      if (voted in counts) counts[voted] += 1;
+    }
+    matchData.mapVote.counts = counts;
+  };
+
   io.on("connection", (socket) => {
     if (!socket.id) return;
 
@@ -280,6 +293,14 @@ async function startServer() {
     socket.on("reload", () => {
       if (!allowReload()) return;
       handleReload(socket.id);
+    });
+
+    socket.on("voteMap", (mapId: unknown) => {
+      if (typeof mapId !== "string") return;
+      if (!matchData.mapVote.active) return;
+      if (!matchData.mapVote.options.includes(mapId)) return;
+      mapVotes.set(socket.id, mapId);
+      recomputeMapVoteCounts();
     });
 
     socket.on("ping", (callback?: () => void) => {

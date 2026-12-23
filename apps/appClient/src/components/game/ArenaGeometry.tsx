@@ -4,19 +4,21 @@ import { useMemo } from "react";
 import { gridTextures } from "../../utils/assetPaths";
 import { MAPS } from "@block-shooter/shared";
 
-const DEFAULT_MAP_ID = import.meta.env.PROD ? "courtyard" : "arena_01";
+const DEFAULT_MAP_ID = "courtyard";
 
 type ArenaGeometryProps = {
   mapId?: string;
 };
 
-const ArenaGeometry = ({ mapId = DEFAULT_MAP_ID }: ArenaGeometryProps = {}) => {
+const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
   const [greenTexture, darkTexture] = useLoader(TextureLoader, [
     gridTextures.green2,
     gridTextures.dark2,
   ]);
 
-  const currentMap = MAPS[mapId] || MAPS[DEFAULT_MAP_ID];
+  const queryMapId = new URLSearchParams(window.location.search).get("map");
+  const resolvedMapId = mapId || (queryMapId && MAPS[queryMapId] ? queryMapId : DEFAULT_MAP_ID);
+  const currentMap = MAPS[resolvedMapId] || MAPS[DEFAULT_MAP_ID];
 
   // helper function to easily clone, wrap, and scale textures
   const setupTexture = (tex: Texture, repeatX: number, repeatY: number) => {

@@ -334,7 +334,7 @@ const createRoomSchema = z.object({
     .refine((id) => allowedMapIds.includes(id), {
       message: "invalid map id",
     })
-    .default(envValid.NODE_ENV === "production" ? "courtyard" : "arena_01"),
+    .default("courtyard"),
 });
 
 // create a custom public or private room
