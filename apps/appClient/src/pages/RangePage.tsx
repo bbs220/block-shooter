@@ -373,7 +373,7 @@ const RangeScene = ({
     <>
       <PerspectiveCamera makeDefault fov={baseFov} />
       <SkyBox />
-      <ArenaGeometry />
+      <ArenaGeometry mapId="arena_01" />
       <ambientLight intensity={0.6} />
       <directionalLight position={[10, 20, 10]} intensity={1.2} />
 

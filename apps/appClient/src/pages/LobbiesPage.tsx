@@ -28,6 +28,9 @@ const LobbiesPage = () => {
   const [region, setRegion] = useState<RoomRegion>("global");
   const [isPrivate, setIsPrivate] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [devMapId, setDevMapId] = useState<string>("courtyard");
+  const [devMode, setDevMode] = useState<string>("tdm");
+  const [devRegion, setDevRegion] = useState<RoomRegion>("global");
 
   const loadRooms = useCallback(async () => {
     setLoading(true);
@@ -121,6 +124,88 @@ const LobbiesPage = () => {
         <p role="alert" className="min-h-4 text-xs font-bold text-red-400">
           {error}
         </p>
+
+        {!import.meta.env.PROD && (
+          <section className="bg-black/60 border-4 border-yellow-500/40 p-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-black uppercase tracking-widest text-yellow-400">
+                Dev Quick Launch (Hidden in Prod)
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="dev-map"
+                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                >
+                  Map
+                </label>
+                <select
+                  id="dev-map"
+                  value={devMapId}
+                  onChange={(e) => setDevMapId(e.target.value)}
+                  className="w-full px-3 py-2 bg-black/60 border-2 border-white/20 text-white text-xs uppercase tracking-widest focus:border-white focus:outline-none"
+                >
+                  {availableMapIds.map((id) => (
+                    <option key={id} value={id}>
+                      {MAPS[id]?.name || id}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="dev-mode"
+                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                >
+                  Mode
+                </label>
+                <select
+                  id="dev-mode"
+                  value={devMode}
+                  onChange={(e) => setDevMode(e.target.value)}
+                  className="w-full px-3 py-2 bg-black/60 border-2 border-white/20 text-white text-xs uppercase tracking-widest focus:border-white focus:outline-none"
+                >
+                  <option value="tdm">TDM</option>
+                  <option value="ffa">FFA</option>
+                  <option value="ctp">Capture Point</option>
+                  <option value="gun_game">Gun Game</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="dev-region"
+                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                >
+                  Region
+                </label>
+                <select
+                  id="dev-region"
+                  value={devRegion}
+                  onChange={(e) => setDevRegion(e.target.value as RoomRegion)}
+                  className="w-full px-3 py-2 bg-black/60 border-2 border-white/20 text-white text-xs uppercase tracking-widest focus:border-white focus:outline-none"
+                >
+                  {ROOM_REGIONS.map((r) => (
+                    <option key={r} value={r}>
+                      {r.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/play?map=${encodeURIComponent(devMapId)}&mode=${encodeURIComponent(devMode)}&region=${encodeURIComponent(devRegion)}`,
+                  )
+                }
+                className="w-full py-2 bg-yellow-400 text-black hover:bg-yellow-300 text-xs font-black uppercase tracking-widest transition-colors cursor-pointer"
+              >
+                Launch
+              </button>
+            </div>
+          </section>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <form
