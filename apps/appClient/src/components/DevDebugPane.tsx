@@ -107,7 +107,23 @@ const DevDebugPane = () => {
       });
     });
 
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+      if (e.key.toLowerCase() === "h") {
+        pane.hidden = !pane.hidden;
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+
     return () => {
+      window.removeEventListener("keydown", onKeyDown);
       launchFolder.dispose();
       matchFolder.dispose();
     };
