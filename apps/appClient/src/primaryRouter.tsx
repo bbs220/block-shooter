@@ -8,6 +8,7 @@ import SettingsPage from "./pages/SettingsPage";
 import LobbiesPage from "./pages/LobbiesPage";
 import LoadoutPage from "./pages/LoadoutPage";
 import ShopPage from "./pages/ShopPage";
+import SocialPage from "./pages/SocialPage";
 import CareerPage from "./pages/CareerPage";
 import LeaderboardsPage from "./pages/LeaderboardsPage";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -48,6 +49,10 @@ export const primaryRouter = createBrowserRouter([
       {
         path: "/shop",
         element: <ShopPage />,
+      },
+      {
+        path: "/social",
+        element: <SocialPage />,
       },
       {
         path: "/settings",

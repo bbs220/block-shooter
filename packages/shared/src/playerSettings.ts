@@ -4,6 +4,7 @@ export const CLIENT_ROUTES = [
   "/lobbies",
   "/loadout",
   "/shop",
+  "/social",
   "/range",
   "/settings",
   "/career",

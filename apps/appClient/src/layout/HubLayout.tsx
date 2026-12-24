@@ -12,6 +12,7 @@ import {
   Settings,
   ShoppingBag,
   Trophy,
+  Users,
   X,
 } from "lucide-react";
 import { signIn, signOut, signUp, useSession } from "../lib/authClient";
@@ -174,6 +175,17 @@ const HubLayout = ({ children }: HubLayoutProps) => {
                   >
                     <ShoppingBag className="w-3.5 h-3.5" />
                     Shop
+                  </Link>
+                  <Link
+                    to="/social"
+                    className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+                      location.pathname === "/social"
+                        ? "border-white text-white bg-white/10"
+                        : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    Social
                   </Link>
                 </>
               )}
