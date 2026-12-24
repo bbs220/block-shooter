@@ -2,7 +2,42 @@ import type { WeaponId } from "./weapons.js";
 
 export type TeamType = "red" | "blue" | "none";
 export type MatchState = "waiting" | "playing" | "ended";
-export type GameMode = "tdm";
+export const GAME_MODE_IDS = ["tdm", "ffa", "ctp", "gun_game"] as const;
+export type GameMode = (typeof GAME_MODE_IDS)[number];
+
+export type GameModeMeta = {
+  id: GameMode;
+  name: string;
+  scoreLimit: number;
+  teamBased: boolean;
+};
+
+export const GAME_MODES: Record<GameMode, GameModeMeta> = {
+  tdm: {
+    id: "tdm",
+    name: "Team Deathmatch",
+    scoreLimit: 30,
+    teamBased: true,
+  },
+  ffa: {
+    id: "ffa",
+    name: "Free-For-All",
+    scoreLimit: 20,
+    teamBased: false,
+  },
+  ctp: {
+    id: "ctp",
+    name: "Capture the Point",
+    scoreLimit: 100,
+    teamBased: true,
+  },
+  gun_game: {
+    id: "gun_game",
+    name: "Gun Game",
+    scoreLimit: 10,
+    teamBased: false,
+  },
+};
 
 export type PlayerState = {
   // identity
