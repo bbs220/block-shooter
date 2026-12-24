@@ -2,7 +2,6 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import {
   BarChart3,
-  Crosshair,
   Eye,
   EyeOff,
   Globe,
@@ -11,7 +10,6 @@ import {
   Package,
   Settings,
   ShoppingBag,
-  Trophy,
   Users,
   X,
 } from "lucide-react";
@@ -111,7 +109,7 @@ const HubLayout = ({ children }: HubLayoutProps) => {
               </svg>
             </Link>
 
-            <nav aria-label="Main" className="flex items-center gap-2">
+            <nav aria-label="Main" className="flex items-center gap-1">
               <Link
                 to="/lobbies"
                 className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
@@ -126,35 +124,6 @@ const HubLayout = ({ children }: HubLayoutProps) => {
               {user && !isGuest && (
                 <>
                   <Link
-                    to="/career"
-                    className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
-                      location.pathname === "/career"
-                        ? "border-white text-white bg-white/10"
-                        : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
-                    }`}
-                  >
-                    <BarChart3 className="w-3.5 h-3.5" />
-                    Career
-                  </Link>
-                  <Link
-                    to="/leaderboards"
-                    className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
-                      location.pathname === "/leaderboards"
-                        ? "border-white text-white bg-white/10"
-                        : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
-                    }`}
-                  >
-                    <Trophy className="w-3.5 h-3.5" />
-                    Leaderboards
-                  </Link>
-                  <Link
-                    to="/range"
-                    className="flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 border-transparent text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
-                  >
-                    <Crosshair className="w-3.5 h-3.5" />
-                    Range
-                  </Link>
-                  <Link
                     to="/loadout"
                     className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
                       location.pathname === "/loadout"
@@ -164,6 +133,18 @@ const HubLayout = ({ children }: HubLayoutProps) => {
                   >
                     <Package className="w-3.5 h-3.5" />
                     Loadout
+                  </Link>
+                  <Link
+                    to="/career"
+                    className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+                      location.pathname === "/career" ||
+                      location.pathname === "/leaderboards"
+                        ? "border-white text-white bg-white/10"
+                        : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    <BarChart3 className="w-3.5 h-3.5" />
+                    Career
                   </Link>
                   <Link
                     to="/shop"
@@ -176,39 +157,43 @@ const HubLayout = ({ children }: HubLayoutProps) => {
                     <ShoppingBag className="w-3.5 h-3.5" />
                     Shop
                   </Link>
-                  <Link
-                    to="/social"
-                    className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
-                      location.pathname === "/social"
-                        ? "border-white text-white bg-white/10"
-                        : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
-                    }`}
-                  >
-                    <Users className="w-3.5 h-3.5" />
-                    Social
-                  </Link>
                 </>
               )}
-              <Link
-                to="/settings"
-                className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
-                  location.pathname === "/settings"
-                    ? "border-white text-white bg-white/10"
-                    : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                <Settings className="w-3.5 h-3.5" />
-                Settings
-              </Link>
             </nav>
           </div>
 
           <div className="flex items-center gap-2 min-w-28 justify-end">
+            {user && !isGuest && (
+              <Link
+                to="/social"
+                aria-label="Social"
+                title="Social"
+                className={`w-9 h-9 flex items-center justify-center border transition-colors ${
+                  location.pathname === "/social"
+                    ? "border-white text-white bg-white/10"
+                    : "border-white/15 text-gray-300 hover:text-white hover:bg-white/5"
+                }`}
+              >
+                <Users className="w-4 h-4" />
+              </Link>
+            )}
+            <Link
+              to="/settings"
+              aria-label="Settings"
+              title="Settings"
+              className={`w-9 h-9 flex items-center justify-center border transition-colors ${
+                location.pathname === "/settings"
+                  ? "border-white text-white bg-white/10"
+                  : "border-white/15 text-gray-300 hover:text-white hover:bg-white/5"
+              }`}
+            >
+              <Settings className="w-4 h-4" />
+            </Link>
             {isPending ? (
-              <span className="h-7 w-24 bg-white/5 border border-white/10" />
+              <span className="h-9 w-24 bg-white/5 border border-white/10" />
             ) : user ? (
               <>
-                <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-white/5 border border-white/15 text-xs">
+                <div className="hidden sm:flex items-center gap-2 h-9 px-3 bg-white/5 border border-white/15 text-xs">
                   <span className="font-bold truncate max-w-36">
                     {user.name}
                   </span>
@@ -219,7 +204,7 @@ const HubLayout = ({ children }: HubLayoutProps) => {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="flex items-center gap-1.5 px-3 py-1.5 border border-white/15 text-xs font-black uppercase tracking-widest text-gray-300 hover:text-red-300 hover:border-red-400/60 hover:bg-red-500/10 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 h-9 px-3 border border-white/15 text-xs font-black uppercase tracking-widest text-gray-300 hover:text-red-300 hover:border-red-400/60 hover:bg-red-500/10 transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Sign Out</span>
@@ -232,7 +217,7 @@ const HubLayout = ({ children }: HubLayoutProps) => {
                   setError("");
                   setAuthOpen(true);
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 border border-white/25 bg-white/5 hover:bg-white hover:text-black text-xs font-black uppercase tracking-widest text-white transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 h-9 px-3 border border-white/25 bg-white/5 hover:bg-white hover:text-black text-xs font-black uppercase tracking-widest text-white transition-colors cursor-pointer"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 Sign In
