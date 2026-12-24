@@ -2,6 +2,12 @@
 
 @theme {
   --font-inter: "Inter", sans-serif;
+  --color-marathon-bg: #0b0b0d;
+  --color-marathon-surface: #141418;
+  --color-marathon-accent: #d4ff00;
+  --color-marathon-accent-hover: #b8e000;
+  --color-marathon-ink: #f4f4f5;
+  --color-marathon-muted: #71717a;
 }
 
 html {

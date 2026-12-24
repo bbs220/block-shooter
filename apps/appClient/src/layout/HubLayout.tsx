@@ -83,8 +83,8 @@ const HubLayout = ({ children }: HubLayoutProps) => {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col bg-neutral-900 text-white font-mono relative">
-      <header className="relative z-20 w-full border-b-2 border-white/10 bg-black/50 backdrop-blur-sm">
+    <div className="min-h-dvh flex flex-col bg-marathon-bg text-white font-mono relative">
+      <header className="relative z-20 w-full border-b-2 border-white/10 bg-marathon-surface/90 backdrop-blur-sm">
         <div className="w-full px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <Link
@@ -114,7 +114,7 @@ const HubLayout = ({ children }: HubLayoutProps) => {
                 to="/lobbies"
                 className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
                   location.pathname === "/lobbies"
-                    ? "border-white text-white bg-white/10"
+                    ? "border-marathon-accent text-marathon-accent bg-marathon-accent/10"
                     : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
                 }`}
               >
@@ -127,7 +127,7 @@ const HubLayout = ({ children }: HubLayoutProps) => {
                     to="/loadout"
                     className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
                       location.pathname === "/loadout"
-                        ? "border-white text-white bg-white/10"
+                        ? "border-marathon-accent text-marathon-accent bg-marathon-accent/10"
                         : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
                     }`}
                   >
@@ -139,7 +139,7 @@ const HubLayout = ({ children }: HubLayoutProps) => {
                     className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
                       location.pathname === "/career" ||
                       location.pathname === "/leaderboards"
-                        ? "border-white text-white bg-white/10"
+                        ? "border-marathon-accent text-marathon-accent bg-marathon-accent/10"
                         : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
                     }`}
                   >
@@ -150,7 +150,7 @@ const HubLayout = ({ children }: HubLayoutProps) => {
                     to="/shop"
                     className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
                       location.pathname === "/shop"
-                        ? "border-white text-white bg-white/10"
+                        ? "border-marathon-accent text-marathon-accent bg-marathon-accent/10"
                         : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
                     }`}
                   >

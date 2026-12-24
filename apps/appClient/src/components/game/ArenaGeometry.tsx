@@ -80,6 +80,11 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
 
       {currentMap.walls.map((wall) => {
         const isNorthSouth = wall.name === "north" || wall.name === "south";
+        const isPerimeter =
+          wall.name === "north" ||
+          wall.name === "south" ||
+          wall.name === "east" ||
+          wall.name === "west";
         return (
           <mesh
             key={wall.name}
@@ -88,7 +93,11 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
             castShadow
           >
             <boxGeometry args={[wall.width, wall.height, wall.depth]} />
-            <meshStandardMaterial map={isNorthSouth ? nsWallMap : ewWallMap} />
+            {isPerimeter ? (
+              <meshStandardMaterial map={isNorthSouth ? nsWallMap : ewWallMap} />
+            ) : (
+              <meshStandardMaterial color="#2a2a2e" roughness={0.85} metalness={0.1} />
+            )}
           </mesh>
         );
       })}

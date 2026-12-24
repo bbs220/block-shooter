@@ -189,7 +189,7 @@ const WelcomePage = () => {
       <HeroBackground />
 
       <section className="relative z-10 min-h-[calc(100dvh-3.5rem)] flex flex-col items-center justify-center px-4 py-12 text-center">
-        <p className="text-xs sm:text-sm font-black uppercase tracking-[0.35em] text-gray-300 mb-4">
+        <p className="text-xs sm:text-sm font-black uppercase tracking-[0.35em] text-marathon-accent mb-4">
           8-Player Arena FPS
         </p>
 
@@ -208,7 +208,7 @@ const WelcomePage = () => {
                 to="/play"
                 viewTransition
                 onClick={() => playClick()}
-                className="inline-flex items-center justify-center gap-3 px-10 py-4 bg-white text-black hover:bg-gray-200 text-lg font-black tracking-widest uppercase transition-colors shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900"
+                className="inline-flex items-center justify-center gap-3 px-10 py-4 bg-marathon-accent text-black hover:bg-marathon-accent-hover text-lg font-black tracking-widest uppercase transition-colors shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marathon-accent focus-visible:ring-offset-2 focus-visible:ring-offset-marathon-bg"
               >
                 <Play className="w-5 h-5 fill-current" />
                 Join Match
@@ -232,7 +232,7 @@ const WelcomePage = () => {
               type="button"
               disabled={busy}
               onClick={handleGuestPlay}
-              className="inline-flex items-center justify-center gap-3 px-10 py-4 bg-white text-black hover:bg-gray-200 text-lg font-black tracking-widest uppercase transition-colors shadow-2xl cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-3 px-10 py-4 bg-marathon-accent text-black hover:bg-marathon-accent-hover text-lg font-black tracking-widest uppercase transition-colors shadow-2xl cursor-pointer disabled:opacity-50"
             >
               <Play className="w-5 h-5 fill-current" />
               {busy ? "Starting..." : "Play as Guest"}
@@ -274,7 +274,7 @@ const WelcomePage = () => {
               >
                 <div className="flex items-center justify-between">
                   <Icon className="w-5 h-5 text-white" />
-                  <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-widest bg-white text-black">
+                  <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-widest bg-marathon-accent text-black">
                     {item.status}
                   </span>
                 </div>

@@ -38,6 +38,8 @@ const LocalPlayer = () => {
 
   const lastEmit = useRef(0);
   const inputSeq = useRef(0);
+  const slideTimer = useRef(0);
+  const slideCooldown = useRef(0);
   const lastReconciledSeq = useRef(0);
   const predictedHistory = useRef<
     { seq: number; x: number; y: number; z: number }[]
@@ -97,6 +99,16 @@ const LocalPlayer = () => {
 
       // Reloading
       if (key === "r" && channel) channel.emit("reload");
+
+      // Slide or dash burst on c or control
+      if (
+        (key === "c" || key === "control") &&
+        slideCooldown.current <= 0 &&
+        useGameStore.getState().isLocked
+      ) {
+        slideTimer.current = 0.25;
+        slideCooldown.current = 1.0;
+      }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
@@ -298,7 +310,11 @@ const LocalPlayer = () => {
       }
     }
 
-    const currentEyeLevel = localY.current + PLAYER_CONFIG.EYE_LEVEL_OFFSET;
+    if (slideTimer.current > 0) slideTimer.current -= delta;
+    if (slideCooldown.current > 0) slideCooldown.current -= delta;
+    const isSliding = slideTimer.current > 0;
+    const currentEyeLevel =
+      localY.current + PLAYER_CONFIG.EYE_LEVEL_OFFSET - (isSliding ? 0.25 : 0);
 
     if (currentSpread.current > 0) {
       currentSpread.current -= delta * 60;
@@ -331,7 +347,8 @@ const LocalPlayer = () => {
       const baseSpeed = movementState.sprint
         ? PHYSICS_CONFIG.SPRINT_SPEED
         : PHYSICS_CONFIG.WALK_SPEED;
-      const speed = baseSpeed * aimPenalty * delta;
+      const slideBoost = isSliding ? 1.75 : 1.0;
+      const speed = baseSpeed * aimPenalty * slideBoost * delta;
 
       camera.getWorldDirection(frontVector.current);
       frontVector.current.y = 0;
