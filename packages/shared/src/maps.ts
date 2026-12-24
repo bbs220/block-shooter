@@ -103,6 +103,57 @@ export function pickVoteMaps(isProd: boolean): [string, string] {
   return [first, second];
 }
 
+// push player circle out of any overlapping map wall box in xz
+export function resolveHorizontalWallCollisions(
+  x: number,
+  z: number,
+  radius: number,
+  walls: MapWall[],
+  playerBottomY: number,
+  playerTopY: number,
+): { x: number; z: number } {
+  let outX = x;
+  let outZ = z;
+
+  for (const wall of walls) {
+    const wallBottomY = wall.y - wall.height / 2;
+    const wallTopY = wall.y + wall.height / 2;
+    if (playerTopY <= wallBottomY || playerBottomY >= wallTopY) continue;
+
+    const minX = wall.x - wall.width / 2;
+    const maxX = wall.x + wall.width / 2;
+    const minZ = wall.z - wall.depth / 2;
+    const maxZ = wall.z + wall.depth / 2;
+
+    const closestX = Math.max(minX, Math.min(outX, maxX));
+    const closestZ = Math.max(minZ, Math.min(outZ, maxZ));
+    const dx = outX - closestX;
+    const dz = outZ - closestZ;
+    const distSq = dx * dx + dz * dz;
+
+    if (distSq >= radius * radius) continue;
+
+    if (distSq > 0.000001) {
+      const dist = Math.sqrt(distSq);
+      const overlap = radius - dist;
+      outX += (dx / dist) * overlap;
+      outZ += (dz / dist) * overlap;
+    } else {
+      const pushLeft = outX - minX;
+      const pushRight = maxX - outX;
+      const pushBack = outZ - minZ;
+      const pushFront = maxZ - outZ;
+      const minPush = Math.min(pushLeft, pushRight, pushBack, pushFront);
+      if (minPush === pushLeft) outX = minX - radius;
+      else if (minPush === pushRight) outX = maxX + radius;
+      else if (minPush === pushBack) outZ = minZ - radius;
+      else outZ = maxZ + radius;
+    }
+  }
+
+  return { x: outX, z: outZ };
+}
+
 export const MAPS: Record<string, MapData> = {
   // dev only test bucket arena
   arena_01: createBoxArena("Test Map", 100, 100, 1, 10, 1),

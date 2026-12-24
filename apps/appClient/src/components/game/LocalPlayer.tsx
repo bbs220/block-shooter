@@ -10,6 +10,7 @@ import {
   PLAYER_CONFIG,
   PHYSICS_CONFIG,
   MAPS,
+  resolveHorizontalWallCollisions,
 } from "@block-shooter/shared";
 import { movementState, combatState } from "../../utils/inputStates";
 import { calculateHeadbobOffset } from "../../utils/headbob";
@@ -19,7 +20,11 @@ const euler = new THREE.Euler(0, 0, 0, "YXZ");
 const GROUND_Y = PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS;
 
 // pre-calculate bounds same as server
-const currentMap = MAPS.arena_01;
+const queryMapId =
+  typeof window !== "undefined"
+    ? new URLSearchParams(window.location.search).get("map")
+    : null;
+const currentMap = (queryMapId && MAPS[queryMapId]) || MAPS.courtyard;
 const maxBoundX = currentMap.floor.width / 2 - 1.5;
 const maxBoundZ = currentMap.floor.depth / 2 - 1.5;
 
@@ -350,6 +355,17 @@ const LocalPlayer = () => {
       // force the camera to stop exactly at the wall's inner edge
       nextX = THREE.MathUtils.clamp(nextX, -maxBoundX, maxBoundX);
       nextZ = THREE.MathUtils.clamp(nextZ, -maxBoundZ, maxBoundZ);
+
+      const resolved = resolveHorizontalWallCollisions(
+        nextX,
+        nextZ,
+        PLAYER_CONFIG.RADIUS,
+        currentMap.walls,
+        localY.current - GROUND_Y,
+        localY.current + PLAYER_CONFIG.EYE_LEVEL_OFFSET,
+      );
+      nextX = THREE.MathUtils.clamp(resolved.x, -maxBoundX, maxBoundX);
+      nextZ = THREE.MathUtils.clamp(resolved.z, -maxBoundZ, maxBoundZ);
 
       // apply the clamped position
       camera.position.x = nextX;
