@@ -24,6 +24,7 @@ import LocalPlayerUI from "./ui/LocalPlayerUI";
 import MatchTimerUI from "./ui/MatchTimerUI";
 import CapturePointsUI from "./ui/CapturePointsUI";
 import MapVoteUI from "./ui/MapVoteUI";
+import ChatUI from "./ui/ChatUI";
 import PlayButtonUI from "./ui/PlayButtonUI";
 import ScoreboardUI from "./ui/ScoreboardUI";
 import WeaponViewmodel from "./WeaponViewModel";
@@ -119,6 +120,8 @@ const PrimaryCanvas = () => {
       <ScoreboardUI />
       {/* tiny kill feed of the match in a corner */}
       <KillFeedUI />
+      {/* match chat box with local mute toggle */}
+      <ChatUI />
       {/* stuff like health and ammo */}
       <LocalPlayerUI />
       {/* network manager runs silently outside the canvas */}

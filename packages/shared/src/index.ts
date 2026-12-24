@@ -8,3 +8,4 @@ export * from "./careerTypes.js";
 export * from "./progression.js";
 export * from "./roomTypes.js";
 export * from "./cosmetics.js";
+export * from "./social.js";

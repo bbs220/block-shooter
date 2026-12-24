@@ -40,6 +40,7 @@ import {
   GRAVITY,
   MAPS,
   WEAPONS,
+  filterChatMessage,
   pickVoteMaps,
 } from "@block-shooter/shared";
 
@@ -283,6 +284,8 @@ async function startServer() {
     const allowSwitch = createRateLimiter(10, 1000);
     const allowReload = createRateLimiter(5, 1000);
     const allowPing = createRateLimiter(5, 1000);
+    const allowChat = createRateLimiter(3, 5000);
+    const allowReport = createRateLimiter(2, 60000);
 
     handleConnection(socket);
 
@@ -317,6 +320,33 @@ async function startServer() {
       if (!matchData.mapVote.options.includes(mapId)) return;
       mapVotes.set(socket.id, mapId);
       recomputeMapVoteCounts();
+    });
+
+    socket.on("chat_message", (rawText: unknown) => {
+      if (!allowChat() || typeof rawText !== "string") return;
+      const text = filterChatMessage(rawText);
+      if (!text) return;
+      const sender = players.get(socket.id);
+      io.to(roomCode).emit("chat_message", {
+        id: crypto.randomUUID(),
+        senderId: socket.id,
+        senderName: sender?.name || "Player",
+        text,
+        timestamp: Date.now(),
+      });
+    });
+
+    socket.on("report_player", (payload: unknown) => {
+      if (!allowReport() || !payload || typeof payload !== "object") return;
+      const { targetName, reason } = payload as {
+        targetName?: unknown;
+        reason?: unknown;
+      };
+      if (typeof targetName !== "string" || typeof reason !== "string") return;
+      logger.warn(
+        { reporter: socket.id, targetName, reason },
+        "player report submitted",
+      );
     });
 
     socket.on("ping", (callback?: () => void) => {
