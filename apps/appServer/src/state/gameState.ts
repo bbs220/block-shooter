@@ -1,5 +1,5 @@
 import { ServerPlayerState } from "../types/typesSource.js";
-import type { PlayerState } from "@block-shooter/shared";
+import { DEFAULT_CAPTURE_POINTS, type PlayerState } from "@block-shooter/shared";
 
 // central authoritative state
 export const players = new Map<string, ServerPlayerState>();
@@ -11,6 +11,7 @@ export const matchData = {
   matchState: "waiting", // for mvp waiting then playing
   timeRemaining: 240,
   teamScores: { red: 0, blue: 0 },
+  capturePoints: DEFAULT_CAPTURE_POINTS.map((p) => ({ ...p })),
   mapVote: {
     active: false,
     options: ["courtyard", "crossfire"] as [string, string],

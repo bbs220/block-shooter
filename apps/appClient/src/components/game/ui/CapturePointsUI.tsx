@@ -5,9 +5,11 @@ type CapturePointsUIProps = {
   points?: CapturePointState[];
 };
 
-const CapturePointsUI = ({ points = DEFAULT_CAPTURE_POINTS }: CapturePointsUIProps) => {
+const CapturePointsUI = ({ points }: CapturePointsUIProps = {}) => {
   const mode = useGameStore((state) => state.mode);
   const matchState = useGameStore((state) => state.matchState);
+  const livePoints = useGameStore((state) => state.capturePoints);
+  const activePoints = points ?? livePoints ?? DEFAULT_CAPTURE_POINTS;
 
   if (mode !== "ctp" || matchState === "waiting") return null;
 
@@ -17,7 +19,7 @@ const CapturePointsUI = ({ points = DEFAULT_CAPTURE_POINTS }: CapturePointsUIPro
       aria-label="Capture points"
       className="fixed top-24 left-1/2 -translate-x-1/2 z-10 flex items-center gap-3 pointer-events-none font-mono"
     >
-      {points.map((pt) => {
+      {activePoints.map((pt) => {
         const bgClass =
           pt.owner === "red"
             ? "bg-red-600/70 border-red-400"

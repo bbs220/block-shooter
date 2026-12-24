@@ -517,6 +517,43 @@ async function startServer() {
       // clamp
       if (matchData.timeRemaining < 0) matchData.timeRemaining = 0;
 
+      // update capture point ownership and award team points in ctp mode
+      if (matchData.mode === "ctp") {
+        for (const pt of matchData.capturePoints) {
+          let redCount = 0;
+          let blueCount = 0;
+          players.forEach((p) => {
+            if (p.isDead) return;
+            const dist = Math.hypot(p.x - pt.x, p.z - pt.z);
+            if (dist > pt.radius) return;
+            if (p.team === "red") redCount += 1;
+            else if (p.team === "blue") blueCount += 1;
+          });
+
+          if (redCount > blueCount) {
+            if (pt.owner === "red") {
+              pt.progress = Math.min(100, pt.progress + 20);
+            } else {
+              pt.progress = Math.max(0, pt.progress - 25);
+              if (pt.progress === 0) pt.owner = "red";
+            }
+          } else if (blueCount > redCount) {
+            if (pt.owner === "blue") {
+              pt.progress = Math.min(100, pt.progress + 20);
+            } else {
+              pt.progress = Math.max(0, pt.progress - 25);
+              if (pt.progress === 0) pt.owner = "blue";
+            }
+          }
+
+          if (pt.progress >= 100 && pt.owner === "red") {
+            matchData.teamScores.red += 1;
+          } else if (pt.progress >= 100 && pt.owner === "blue") {
+            matchData.teamScores.blue += 1;
+          }
+        }
+      }
+
       if (matchData.timeRemaining <= 0) {
         matchData.matchState = "ended";
         logger.info("match has ended!");
