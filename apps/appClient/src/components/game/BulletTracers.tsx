@@ -121,8 +121,14 @@ const BulletTracers = () => {
         group.remove(child);
       }
 
+      const liveMuzzle = { x: 0, y: 0, z: 0 };
+      const hasLiveMuzzle = combatState.getMuzzleWorldPos?.(liveMuzzle) ?? false;
+
       for (let i = 0; i < active.length; i++) {
         const tracer = active[i];
+        if (hasLiveMuzzle) {
+          tracer.start.set(liveMuzzle.x, liveMuzzle.y, liveMuzzle.z);
+        }
         const opacity = Math.max(0, tracer.life / tracer.maxLife);
         let line = group.children[i] as THREE.Line | undefined;
         if (!line) {
