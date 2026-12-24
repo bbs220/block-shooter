@@ -1,13 +1,46 @@
 import {
   boolean,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   real,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
-import { DEFAULT_PLAYER_SETTINGS } from "@block-shooter/shared";
+import {
+  DEFAULT_LOADOUT,
+  DEFAULT_PLAYER_SETTINGS,
+} from "@block-shooter/shared";
+
+// persistent player loadout and equipped cosmetics
+export const playerLoadouts = pgTable("player_loadouts", {
+  userId: text("user_id").primaryKey(),
+  primaryWeapon: text("primary_weapon")
+    .notNull()
+    .default(DEFAULT_LOADOUT.primary),
+  secondaryWeapon: text("secondary_weapon")
+    .notNull()
+    .default(DEFAULT_LOADOUT.secondary),
+  weaponSkin: text("weapon_skin").notNull().default(DEFAULT_LOADOUT.weaponSkin),
+  visor: text("visor").notNull().default(DEFAULT_LOADOUT.visor),
+  callingCard: text("calling_card")
+    .notNull()
+    .default(DEFAULT_LOADOUT.callingCard),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+// persistent player friends and blocked lists
+export const playerSocial = pgTable("player_social", {
+  userId: text("user_id").primaryKey(),
+  friends: jsonb("friends").$type<string[]>().notNull().default([]),
+  blocked: jsonb("blocked").$type<string[]>().notNull().default([]),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
 
 // player settings table referencing better auth user id
 export const playerSettings = pgTable("player_settings", {

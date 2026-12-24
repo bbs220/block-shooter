@@ -1,39 +1,36 @@
-# 🔫 Block Shooter MVP
+# 🔫 Block Shooter
 [![deploy pipeline](https://github.com/bbs220/project_block_shooter/actions/workflows/deploy.yaml/badge.svg)](https://github.com/bbs220/project_block_shooter/actions/workflows/deploy.yaml)
 ## Play it [here](https://project-block-shooter.onrender.com/)!
 
 A low-poly, 8-player multiplayer arena FPS built with React Three Fiber and a server-authoritative Node.js backend.
 
-## 🚀 Project Status
-- **MVP Phase**: Core networking, client-side prediction, and hitscan combat mechanics are fully implemented.
-- **Architecture**: Authoritative server using **socket.io** (TCP) to prevent cheating and ensure smooth, low-latency hit registration.
-
 ## 📦 Monorepo Architecture & Structure
 
-This project is organized as an **npm workspaces** monorepo, keeping the client, server, and shared libraries unified under a single repository:
+This project is organized as an **npm workspaces** monorepo:
 
 ```text
 project_block_shooter/
 ├── apps/
 │   ├── appClient/          # React 19 + R3F 3D frontend client (Vite)
-│   └── appServer/          # Node.js + Express + Headless Rapier game server
+│   └── appServer/          # Node.js + Express 5 + Socket.IO + Rapier server
 ├── packages/
 │   └── shared/             # @block-shooter/shared (Single Source of Truth)
 ├── .github/workflows/      # Automated CI/CD Docker build & deploy pipeline
 └── Dockerfile              # Production container build
 ```
 
-### 🔗 Symbolic Links & Workspace Linking
-- **Automatic Symlinks**: Through npm workspaces, `@block-shooter/shared` is symlinked directly into `node_modules/@block-shooter/shared`.
-- **Zero-Build Hot Reloading**: Changes made to shared constants, weapon balances, or map geometry immediately reflect in both client (via Vite HMR) and server (via tsx/nodemon) without publishing packages or running rebuild steps.
-
 ## ⚖️ Shared Package: Single Source of Truth
 
-The `@block-shooter/shared` package serves as the immutable single source of truth across both client and server, preventing state desynchronization:
+The `@block-shooter/shared` package keeps client and server aligned:
 
-- **Weapon Balancing (`weapons.ts`)**: Defines stats for all weapons (`assaultRifle`, `pistol`, `burstRifle`) including damage, fire rates, magazine capacities, reload times, ranges, and firing modes (`auto`, `semi`, `burst`). Both client HUD/prediction and server hit verification consume the exact same records.
-- **Physics & Gameplay Constants (`appConstants.ts`)**: Shared values for heavy gravity vector, player capsule radius and height, camera eye-level offset, walk/sprint velocities, jump force, and team deathmatch score limits.
-- **Map & Arena Geometry (`maps.ts`)**: Procedural arena generator (`createBoxArena`) producing mathematical boundary and floor dimensions shared between the server's Rapier physics colliders and client Three.js render meshes.
+- **Weapons (`weapons.ts`)**: Shared stats (`damage`, `fireRate`, `magSize`, `reloadTime`, `range`, `mode`, `moveSpeedMultiplier`, `recoil`, `aimPenalty`), categories (`WEAPON_CATEGORIES`), and slots (`primary` / `secondary`).
+  - Active loadout: `KILN-4` (`assaultRifle`, primary) and `SLAB-9` (`pistol`, secondary) with directional scroll-only switching (scroll up = primary, scroll down = secondary).
+  - Unlockable (planned): `PULSE-3` (`burstRifle`).
+- **Physics & Gameplay Constants (`appConstants.ts`)**: Gravity, player capsule dimensions, eye offset, walk/sprint speeds, jump force, and TDM score limits.
+- **Map Geometry (`maps.ts`)**: Shared arena dimensions consumed by both server Rapier colliders and client Three.js meshes.
+- **Rooms (`roomTypes.ts`)**: Shared room codes, region list, limits (`MAX_PLAYERS = 8`, `MAX_ROOMS = 32`), and summary types.
+- **Progression & Career (`careerTypes.ts`, `progression.ts`)**: Shared XP rules, level curve, combat milestones, and leaderboard types.
+- **Settings & Routes (`playerSettings.ts`)**: Shared `CLIENT_ROUTES`, `PlayerSettings`, and validation limits.
 
 ## 🛠️ Technical Stack
 
@@ -41,51 +38,52 @@ The `@block-shooter/shared` package serves as the immutable single source of tru
 | Tool | Description |
 | :--- | :--- |
 | **Framework** | React 19, React Router v7 |
-| **3D Engine** | React Three Fiber (R3F), @react-three/drei, @react-three/rapier |
-| **Typography** | @fontsource/inter (Self-hosted WOFF2 fonts) |
+| **3D Engine** | React Three Fiber (R3F), `@react-three/drei`, Three.js |
+| **Typography** | `@fontsource/inter` (self-hosted WOFF2) |
 | **State** | Zustand |
-| **Styling** | Tailwind CSS v4 |
-| **Utilities** | Lucide-React, Tweakpane, use-sound |
+| **Styling** | Tailwind CSS v4 (brutalist dark monospace UI) |
+| **Utilities** | `lucide-react`, `use-sound`, `gsap` |
 
 ### Server
 | Tool | Description |
 | :--- | :--- |
-| **Networking** | Socket.io (TCP) |
-| **Physics** | @dimforge/rapier3d-compat (Headless WASM engine) |
-| **Framework** | Express 5 (HTTP compression, strict CSP, static serving & WebSockets) |
+| **Networking** | Socket.IO (WebSocket-only transport) |
+| **Physics** | `@dimforge/rapier3d-compat` (headless WASM engine) |
+| **Database & ORM** | Neon Postgres (`pg`), Drizzle ORM |
+| **Auth** | Better Auth (email/password + anonymous guest play, proxy IP rate limiting) |
+| **Framework** | Express 5 (compression, CSP, static SPA serving, REST API) |
 | **Logging** | Pino, Pino-Pretty |
-| **Runtime** | Node.js with TypeScript (tsx / tsup) |
+| **Runtime** | Node.js 24 with TypeScript (`tsx` / `tsup`) |
 
-### Monorepo & DevOps
-| Tool | Description |
+## ✨ Features & Routes
+
+- `/` — Hero landing page, `Play as Guest` CTA, live features, and roadmap.
+- `/play` — 8-player server-authoritative TDM match with client prediction, lag compensation, 30Hz snapshots, directional scroll weapon switching, and minimal `PauseMenu`.
+- `/lobbies` — Public lobby directory, 6-character room codes, and custom public/private room creation (auto-deletes empty custom rooms on disconnect).
+- `/settings` — Persistent callsign, sensitivity, FOV, volume, controls HUD toggle, crosshair color, and account deletion.
+- `/career` *(account required)* — Lifetime stats, weapon breakdown, match history, XP level bar, and combat milestones.
+- `/leaderboards` *(account required)* — Global rankings cached with a 30s TTL.
+- `/range` *(account required)* — Client-side firing range with horizontal shooting bay, real 3D weapon viewmodel, static/moving targets, and live accuracy stats.
+
+## 🔐 Environment Variables (`apps/appServer/.env`)
+
+| Variable | Description |
 | :--- | :--- |
-| **Workspace** | npm workspaces (monorepo dependency orchestration & symlinks) |
-| **Containerization** | Docker (`node:24-slim` Debian-based multi-workspace image) |
-| **CI/CD** | GitHub Actions (Automated Docker build on Node 24, push to ghcr.io) |
-| **Hosting** | Render (Web Service deployed via automated webhook) |
-
-## ✨ Core Features
-- 🛡️ **Server-Authoritative**: Physics and hit detection are processed on the server to prevent client-side tampering.
-- ⚡ **Client-Side Prediction**: Local movement is processed instantly for a smooth experience, reconciled with server updates.
-- 🎯 **Hitscan Combat**: Precise mathematical raycasting for weapon hits verified against server physics state.
-- 🕒 **Match Structure**: 4-minute rounds with automated respawn logic and team auto-balancing (4v4).
-- 🔫 **Weapon System**: Rifle and pistol with independent magazine tracking, fire rate throttling, and tactical reloading.
-- 🌐 **Unified Production Deployment**: In production, Express hosts both the compiled Vite SPA (`appClient/dist`) and the Socket.io WebSocket server on a single exposed port.
-- 🔒 **Hardened Web Standards & Security**: Built with strict CSP (`'wasm-unsafe-eval'`, blob/data fetching), COOP window isolation, immutable static asset caching, Gzip/Brotli compression, and self-hosted WOFF2 fonts.
-- ♿ **Accessibility & Graphics Resilience**: Native skip links, keyboard drawer isolation (`inert`), ARIA roles, prefers-reduced-motion queries, and React Error Boundaries for 3D WebGL context recovery.
+| `PORT` | Server port (default `9208`) |
+| `NODE_ENV` | `development` or `production` |
+| `NEON_DB_KEY` | Neon Postgres connection string (`sslmode=verify-full` normalized automatically) |
+| `BETTER_AUTH_SECRET` | Random secret required in production |
+| `BETTER_AUTH_URL` | Public server URL (e.g. `https://project-block-shooter.onrender.com`) |
 
 ## 🐳 Docker & Deployment
 
-The project is containerized into a single production-ready Docker image:
-- **Base Image**: Uses Debian-based `node:24-slim` for standard glibc support, regular 8MB thread stacks, and Node 24 runtime parity.
-- **Layer Caching**: Root manifest files are copied first to cache `npm install` across all workspaces.
-- **Full-Stack Build**: Compiles both the client Vite bundle and the server TypeScript code inside the container.
-- **Environment Guarantee**: Locks `ENV NODE_ENV=production` directly at runtime to ensure static client assets are served reliably.
-- **Single Port**: Express serves both frontend static assets and backend WebSockets on port `9208` (dynamically overridden by cloud environments via `PORT`).
-- **CI/CD Pipeline**: Merges to `main` trigger a GitHub Actions workflow using native Node 24 action versions that builds the Docker image, pushes to GitHub Container Registry (`ghcr.io`), and triggers the Render deploy hook.
+- **Base Image**: `node:24-slim` with `ENV NODE_ENV=production`.
+- **Single Port**: Express serves both `appClient/dist` and Socket.IO WebSockets on `PORT` (`9208` default).
+- **CI/CD**: Merges to `main` trigger GitHub Actions to build and push the Docker image to `ghcr.io` and notify Render.
 
 ## 🚀 Getting Started
-1. **Install dependencies**: 
-   `npm install` installs deps for both server and client.
-2. **Run the project**: 
-   `npm run dev` runs both server and client.
+
+1. **Install dependencies**: `npm install`
+2. **Configure env**: add `NEON_DB_KEY` (and `BETTER_AUTH_SECRET` / `BETTER_AUTH_URL` in production) to `apps/appServer/.env`
+3. **Run dev**: `npm run dev`
+4. **Build**: `npm run build`

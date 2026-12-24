@@ -14,4 +14,8 @@ export const combatState = {
   isAiming: false, // m1
   isSwitching: false, // 1 or 2 or 3
   isReloading: false, // r
+  // live reader for exact current frame barrel tip position
+  getMuzzleWorldPos: null as
+    | ((out: { x: number; y: number; z: number }) => boolean)
+    | null,
 };

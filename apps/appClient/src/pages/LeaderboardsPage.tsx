@@ -25,20 +25,20 @@ const LeaderboardsPage = () => {
 
   useEffect(() => {
     if (!user?.id || isGuest) {
-      setLoading(false);
       return;
     }
 
     let cancelled = false;
-    setLoading(true);
-    setError("");
     fetch(`${apiBase}/api/leaderboards?limit=50`, { credentials: "include" })
       .then((res) => {
         if (!res.ok) throw new Error("failed");
         return res.json() as Promise<LeaderboardResponse>;
       })
       .then((body) => {
-        if (!cancelled) setData(body);
+        if (!cancelled) {
+          setError("");
+          setData(body);
+        }
       })
       .catch(() => {
         if (!cancelled) setError("Failed to load leaderboards");
@@ -50,7 +50,7 @@ const LeaderboardsPage = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user?.id, isGuest]);
 
   const currentUserId = session?.user?.id;
 

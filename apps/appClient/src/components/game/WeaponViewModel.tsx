@@ -34,36 +34,36 @@ type WeaponTransform = {
 // map weapon identifiers to transform data
 const WEAPON_TRANSFORMS: Record<WeaponId, WeaponTransform> = {
   assaultRifle: {
-    posX: 0.29,
-    posY: -0.09,
-    posZ: -0.52,
-    adsX: 0.0,
-    adsY: -0.12,
-    adsZ: -0.4,
+    posX: 0.2903,
+    posY: -0.1304,
+    posZ: -0.5467,
+    adsX: 0.0003,
+    adsY: -0.1604,
+    adsZ: -0.4267,
     rotX: 0,
     rotY: 0,
     rotZ: 0,
     scale: 0.16,
   },
   pistol: {
-    posX: 0.29,
-    posY: -0.09,
-    posZ: -0.52,
-    adsX: 0.0,
-    adsY: -0.12,
-    adsZ: -0.4,
+    posX: 0.2898,
+    posY: -0.1069,
+    posZ: -0.5154,
+    adsX: -0.0002,
+    adsY: -0.1369,
+    adsZ: -0.3954,
     rotX: 0,
     rotY: 0,
     rotZ: 0,
     scale: 0.16,
   },
   burstRifle: {
-    posX: 0.29,
-    posY: -0.09,
-    posZ: -0.52,
-    adsX: 0.0,
-    adsY: -0.12,
-    adsZ: -0.4,
+    posX: 0.2897,
+    posY: -0.1076,
+    posZ: -0.5123,
+    adsX: -0.0003,
+    adsY: -0.1376,
+    adsZ: -0.3923,
     rotX: 0,
     rotY: 0,
     rotZ: 0,
@@ -73,9 +73,9 @@ const WEAPON_TRANSFORMS: Record<WeaponId, WeaponTransform> = {
 
 // map weapon identifiers to muzzle flash coordinates
 const MUZZLE_FLASH_POS: Record<WeaponId, [number, number, number]> = {
-  assaultRifle: [0, 0.1, -1.5],
-  burstRifle: [0, 0, -1.5],
-  pistol: [0, 0.15, -0.5],
+  assaultRifle: [-0.0014, 0.3375, -1.367],
+  burstRifle: [-0.0028, 0.1038, -1.5371],
+  pistol: [0, 0.2902, -0.6094],
 };
 
 type WeaponViewModelProps = {
@@ -91,6 +91,9 @@ export default function WeaponViewModel({
   const groupRef = useRef<Group>(null);
   // reference to the cloned scene
   const cloneRef = useRef<Group>(null);
+  // reference to the exact muzzle barrel anchor
+  const muzzleAnchorRef = useRef<Group>(null);
+  const muzzleWorldVec = useRef(new Vector3());
 
   // fetch local player state from game store
   const localId = useGameStore((state) => state.localId);
@@ -119,6 +122,25 @@ export default function WeaponViewModel({
   // initialize local player sounds dynamically
   const [playShoot] = useSound(fireSoundUrl, { volume: 0.6 });
   const [playReload] = useSound(reloadSoundUrl, { volume: 0.6 });
+
+  // expose live muzzle world position reader for zero lag tracers
+  useEffect(() => {
+    const reader = (out: { x: number; y: number; z: number }) => {
+      if (!muzzleAnchorRef.current) return false;
+      muzzleAnchorRef.current.updateWorldMatrix(true, false);
+      muzzleAnchorRef.current.getWorldPosition(muzzleWorldVec.current);
+      out.x = muzzleWorldVec.current.x;
+      out.y = muzzleWorldVec.current.y;
+      out.z = muzzleWorldVec.current.z;
+      return true;
+    };
+    combatState.getMuzzleWorldPos = reader;
+    return () => {
+      if (combatState.getMuzzleWorldPos === reader) {
+        combatState.getMuzzleWorldPos = null;
+      }
+    };
+  }, []);
 
   // trigger shoot sound on global fire event
   useEffect(() => {
@@ -218,6 +240,12 @@ export default function WeaponViewModel({
       {/* render the cloned weapon model */}
       <Clone ref={cloneRef} object={scene} />
       {/* position the muzzle flash dynamically based on equipped weapon */}
+      <group
+        ref={muzzleAnchorRef}
+        position={
+          MUZZLE_FLASH_POS[currentWeapon] || MUZZLE_FLASH_POS.assaultRifle
+        }
+      />
       <MuzzleFlash
         position={
           MUZZLE_FLASH_POS[currentWeapon] || MUZZLE_FLASH_POS.assaultRifle

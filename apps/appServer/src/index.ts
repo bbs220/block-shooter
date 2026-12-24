@@ -35,7 +35,14 @@ import {
 import { runSettingsMigrations } from "./db/settings.js";
 import { recordMatchResults, runCareerMigrations } from "./db/career.js";
 import { fromNodeHeaders } from "better-auth/node";
-import { GRAVITY, MAPS, WEAPONS } from "@block-shooter/shared";
+import {
+  GAME_MODE_IDS,
+  GRAVITY,
+  MAPS,
+  WEAPONS,
+  filterChatMessage,
+  pickVoteMaps,
+} from "@block-shooter/shared";
 
 const PORT = Number(envValid.PORT) || 9208;
 
@@ -43,12 +50,48 @@ const PORT = Number(envValid.PORT) || 9208;
 export let world: RAPIER.World;
 
 const deathZoneY = -50.0;
-const currentMap = MAPS["arena_01"];
+let currentMap = MAPS["courtyard"];
+let arenaBody: RAPIER.RigidBody | null = null;
 
 // calculate the maximum safe x and z bounds outside the loop to save cpu.
 // subtract 1.5 meters from the edge to account for the wall thickness + player radius.
-const maxBoundX = currentMap.floor.width / 2 - 1.5;
-const maxBoundZ = currentMap.floor.depth / 2 - 1.5;
+let maxBoundX = currentMap.floor.width / 2 - 1.5;
+let maxBoundZ = currentMap.floor.depth / 2 - 1.5;
+
+// rebuild fixed arena floor and wall colliders for the requested map
+function loadMapColliders(mapId: string) {
+  const nextMap = MAPS[mapId] || MAPS["courtyard"];
+  if (arenaBody) {
+    world.removeRigidBody(arenaBody);
+    arenaBody = null;
+  }
+
+  const bodyDesc = RAPIER.RigidBodyDesc.fixed();
+  const body = world.createRigidBody(bodyDesc);
+
+  const floorDesc = RAPIER.ColliderDesc.cuboid(
+    nextMap.floor.width / 2,
+    nextMap.floor.thickness / 2,
+    nextMap.floor.depth / 2,
+  ).setTranslation(nextMap.floor.x, nextMap.floor.y, nextMap.floor.z);
+  world.createCollider(floorDesc, body);
+
+  nextMap.walls.forEach((wall) => {
+    const wallDesc = RAPIER.ColliderDesc.cuboid(
+      wall.width / 2,
+      wall.height / 2,
+      wall.depth / 2,
+    ).setTranslation(wall.x, wall.y, wall.z);
+    world.createCollider(wallDesc, body);
+  });
+
+  arenaBody = body;
+  currentMap = nextMap;
+  maxBoundX = nextMap.floor.width / 2 - 1.5;
+  maxBoundZ = nextMap.floor.depth / 2 - 1.5;
+  matchData.mapId = MAPS[mapId] ? mapId : "courtyard";
+  logger.info(`loaded physical map colliders: ${nextMap.name}`);
+}
 
 async function startServer() {
   // verify neon postgres connectivity and ensure auth tables exist
@@ -83,30 +126,8 @@ async function startServer() {
   world = new RAPIER.World(GRAVITY);
   logger.info("physics world initialized");
 
-  // create a single fixed rigidbody for the whole arena
-  const arenaBodyDesc = RAPIER.RigidBodyDesc.fixed();
-  const arenaBody = world.createRigidBody(arenaBodyDesc);
-
-  // floor collider
-  const floorDesc = RAPIER.ColliderDesc.cuboid(
-    currentMap.floor.width / 2,
-    currentMap.floor.thickness / 2,
-    currentMap.floor.depth / 2,
-  ).setTranslation(currentMap.floor.x, currentMap.floor.y, currentMap.floor.z);
-  world.createCollider(floorDesc, arenaBody);
-
-  // dynamic wall colliders
-  currentMap.walls.forEach((wall) => {
-    const wallDesc = RAPIER.ColliderDesc.cuboid(
-      wall.width / 2,
-      wall.height / 2,
-      wall.depth / 2,
-    ).setTranslation(wall.x, wall.y, wall.z);
-
-    world.createCollider(wallDesc, arenaBody);
-  });
-
-  logger.info(`loaded physical map colliders: ${currentMap.name}`);
+  // load initial arena colliders into rapier world
+  loadMapColliders(matchData.mapId);
 
   // setup unified http and socket server
   const expressServer = http.createServer(expressApp);
@@ -235,6 +256,19 @@ async function startServer() {
     };
   };
 
+  const mapVotes = new Map<string, string>();
+
+  const recomputeMapVoteCounts = () => {
+    const counts: Record<string, number> = {};
+    for (const option of matchData.mapVote.options) {
+      counts[option] = 0;
+    }
+    for (const voted of mapVotes.values()) {
+      if (voted in counts) counts[voted] += 1;
+    }
+    matchData.mapVote.counts = counts;
+  };
+
   io.on("connection", (socket) => {
     if (!socket.id) return;
 
@@ -248,12 +282,24 @@ async function startServer() {
     }
     void socket.join(roomCode);
 
+    if (envValid.NODE_ENV !== "production") {
+      const requestedMode =
+        typeof socket.handshake.query.mode === "string"
+          ? socket.handshake.query.mode.trim()
+          : "";
+      if ((GAME_MODE_IDS as readonly string[]).includes(requestedMode)) {
+        matchData.mode = requestedMode;
+      }
+    }
+
     const allowInput = createRateLimiter(60, 1000);
     const allowJump = createRateLimiter(10, 1000);
     const allowShoot = createRateLimiter(20, 1000);
     const allowSwitch = createRateLimiter(10, 1000);
     const allowReload = createRateLimiter(5, 1000);
     const allowPing = createRateLimiter(5, 1000);
+    const allowChat = createRateLimiter(3, 5000);
+    const allowReport = createRateLimiter(2, 60000);
 
     handleConnection(socket);
 
@@ -280,6 +326,68 @@ async function startServer() {
     socket.on("reload", () => {
       if (!allowReload()) return;
       handleReload(socket.id);
+    });
+
+    socket.on("voteMap", (mapId: unknown) => {
+      if (typeof mapId !== "string") return;
+      if (!matchData.mapVote.active) return;
+      if (!matchData.mapVote.options.includes(mapId)) return;
+      mapVotes.set(socket.id, mapId);
+      recomputeMapVoteCounts();
+    });
+
+    socket.on("chat_message", (payload: unknown) => {
+      if (!allowChat()) return;
+      const rawText =
+        typeof payload === "string"
+          ? payload
+          : payload && typeof payload === "object" && "text" in payload
+            ? (payload as { text?: unknown }).text
+            : null;
+      const rawChannel =
+        payload && typeof payload === "object" && "channel" in payload
+          ? (payload as { channel?: unknown }).channel
+          : "match";
+      if (typeof rawText !== "string") return;
+      const text = filterChatMessage(rawText);
+      if (!text) return;
+      const sender = players.get(socket.id);
+      const chatChannel: "team" | "match" =
+        rawChannel === "team" && sender?.team && sender.team !== "none"
+          ? "team"
+          : "match";
+
+      const msg = {
+        id: crypto.randomUUID(),
+        senderId: socket.id,
+        senderName: sender?.name || "Player",
+        text,
+        channel: chatChannel,
+        timestamp: Date.now(),
+      };
+
+      if (chatChannel === "team" && sender) {
+        players.forEach((p, targetId) => {
+          if (p.team === sender.team) {
+            io.to(targetId).emit("chat_message", msg);
+          }
+        });
+      } else {
+        io.to(roomCode).emit("chat_message", msg);
+      }
+    });
+
+    socket.on("report_player", (payload: unknown) => {
+      if (!allowReport() || !payload || typeof payload !== "object") return;
+      const { targetName, reason } = payload as {
+        targetName?: unknown;
+        reason?: unknown;
+      };
+      if (typeof targetName !== "string" || typeof reason !== "string") return;
+      logger.warn(
+        { reporter: socket.id, targetName, reason },
+        "player report submitted",
+      );
     });
 
     socket.on("ping", (callback?: () => void) => {
@@ -480,9 +588,56 @@ async function startServer() {
       // clamp
       if (matchData.timeRemaining < 0) matchData.timeRemaining = 0;
 
+      // update capture point ownership and award team points in ctp mode
+      if (matchData.mode === "ctp") {
+        for (const pt of matchData.capturePoints) {
+          let redCount = 0;
+          let blueCount = 0;
+          players.forEach((p) => {
+            if (p.isDead) return;
+            const dist = Math.hypot(p.x - pt.x, p.z - pt.z);
+            if (dist > pt.radius) return;
+            if (p.team === "red") redCount += 1;
+            else if (p.team === "blue") blueCount += 1;
+          });
+
+          if (redCount > blueCount) {
+            if (pt.owner === "red") {
+              pt.progress = Math.min(100, pt.progress + 20);
+            } else {
+              pt.progress = Math.max(0, pt.progress - 25);
+              if (pt.progress === 0) pt.owner = "red";
+            }
+          } else if (blueCount > redCount) {
+            if (pt.owner === "blue") {
+              pt.progress = Math.min(100, pt.progress + 20);
+            } else {
+              pt.progress = Math.max(0, pt.progress - 25);
+              if (pt.progress === 0) pt.owner = "blue";
+            }
+          }
+
+          if (pt.progress >= 100 && pt.owner === "red") {
+            matchData.teamScores.red += 1;
+          } else if (pt.progress >= 100 && pt.owner === "blue") {
+            matchData.teamScores.blue += 1;
+          }
+        }
+      }
+
       if (matchData.timeRemaining <= 0) {
         matchData.matchState = "ended";
         logger.info("match has ended!");
+
+        // start end of match two card map vote
+        const voteOptions = pickVoteMaps(envValid.NODE_ENV === "production");
+        mapVotes.clear();
+        matchData.mapVote = {
+          active: true,
+          options: voteOptions,
+          counts: { [voteOptions[0]]: 0, [voteOptions[1]]: 0 },
+          timeRemaining: 10,
+        };
 
         // flush completed match stats atomically for authenticated players
         const nowMs = Date.now();
@@ -527,13 +682,22 @@ async function startServer() {
           });
         }
 
-        // simple mvp reset: wait 5 seconds, then restart the match
+        // wait for map vote window then restart on winning map
         if (matchResetTimer) {
           clearTimeout(matchResetTimer);
         }
         matchResetTimer = setTimeout(() => {
           matchResetTimer = null;
-          // double check if everyone left during the 5-second scoreboard screen
+          // pick map with most votes defaulting to first option
+          const [optA, optB] = matchData.mapVote.options;
+          const votesA = matchData.mapVote.counts[optA] ?? 0;
+          const votesB = matchData.mapVote.counts[optB] ?? 0;
+          const winnerMapId = votesB > votesA ? optB : optA;
+          loadMapColliders(winnerMapId);
+          matchData.mapVote.active = false;
+          matchData.mapVote.timeRemaining = 0;
+          mapVotes.clear();
+          // double check if everyone left during the scoreboard screen
           matchData.matchState = players.size > 0 ? "playing" : "waiting";
           matchData.timeRemaining = 240;
           matchData.teamScores = { red: 0, blue: 0 };

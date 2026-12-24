@@ -5,12 +5,14 @@ import {
 } from "@react-three/drei";
 import { PerfMonitor } from "r3f-monitor";
 import { Canvas } from "@react-three/fiber";
-import { useEffect, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useTweakpane } from "../../hooks/useTweakPane";
 import { useAppStore } from "../../stores/useAppStore";
+import { useGameStore } from "../../stores/useGameStore";
 import { FOV } from "../../utils/tunablesClient";
 import AdsVignette from "./AdsVigette";
 import ArenaGeometry from "./ArenaGeometry";
+import BulletDecals from "./BulletDecals";
 import LocalPlayer from "./LocalPlayer";
 import NetworkManager from "./NetworkManager";
 import RemotePlayers from "./RemotePlayers";
@@ -21,6 +23,9 @@ import CrosshairUI from "./ui/CrosshairUI";
 import KillFeedUI from "./ui/KillFeedUI";
 import LocalPlayerUI from "./ui/LocalPlayerUI";
 import MatchTimerUI from "./ui/MatchTimerUI";
+import CapturePointsUI from "./ui/CapturePointsUI";
+import MapVoteUI from "./ui/MapVoteUI";
+import ChatUI from "./ui/ChatUI";
 import PlayButtonUI from "./ui/PlayButtonUI";
 import ScoreboardUI from "./ui/ScoreboardUI";
 import WeaponViewmodel from "./WeaponViewModel";
@@ -59,6 +64,8 @@ const PrimaryScene = () => {
         <RemotePlayers />
         {/* something to stand on */}
         <ArenaGeometry />
+        {/* bullet impact decals */}
+        <BulletDecals />
       </>
     </>
   );
@@ -66,6 +73,9 @@ const PrimaryScene = () => {
 
 const PrimaryCanvas = () => {
   const { setActivePage } = useAppStore();
+  const mapVote = useGameStore((s) => s.mapVote);
+  const channel = useGameStore((s) => s.channel);
+  const [votedMapId, setVotedMapId] = useState<string | null>(null);
 
   const { setDpr } = useTweakpane(
     { title: "🏞️ Scene" },
@@ -94,10 +104,27 @@ const PrimaryCanvas = () => {
       <PlayButtonUI />
       {/* match timer */}
       <MatchTimerUI />
+      {/* capture points indicator for ctp mode */}
+      <CapturePointsUI />
+      {/* end of match map vote overlay */}
+      {mapVote?.active && (
+        <MapVoteUI
+          options={mapVote.options}
+          counts={mapVote.counts}
+          timeRemaining={mapVote.timeRemaining}
+          selectedMapId={votedMapId}
+          onVote={(id) => {
+            setVotedMapId(id);
+            channel?.emit("voteMap", id);
+          }}
+        />
+      )}
       {/* scoreboard tracker */}
       <ScoreboardUI />
       {/* tiny kill feed of the match in a corner */}
       <KillFeedUI />
+      {/* match chat box with local mute toggle */}
+      <ChatUI />
       {/* stuff like health and ammo */}
       <LocalPlayerUI />
       {/* network manager runs silently outside the canvas */}

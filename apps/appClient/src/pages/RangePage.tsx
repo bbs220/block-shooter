@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, Suspense } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { PerspectiveCamera, PointerLockControls } from "@react-three/drei";
+import { Clone, PerspectiveCamera, PointerLockControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import useSound from "use-sound";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@block-shooter/shared";
 import { RotateCw } from "lucide-react";
 import ArenaGeometry from "../components/game/ArenaGeometry";
+import BulletDecals from "../components/game/BulletDecals";
 import SkyBox from "../components/game/SkyBox";
 import WeaponViewModel from "../components/game/WeaponViewModel";
 import AccountGate from "../components/AccountGate";
@@ -19,7 +20,7 @@ import { CanvasErrorBoundary } from "../components/game/CanvasErrorBoundary";
 import { useSession } from "../lib/authClient";
 import { useAppStore } from "../stores/useAppStore";
 import { useGameStore } from "../stores/useGameStore";
-import { iconBank, soundBank } from "../utils/assetPaths";
+import { iconBank, modelsBank, soundBank } from "../utils/assetPaths";
 import { combatState } from "../utils/inputStates";
 
 const GROUND_Y = PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS;
@@ -89,6 +90,7 @@ const RangeScene = ({
   onKill,
 }: RangeSceneProps) => {
   const { camera } = useThree();
+  const { scene: robotScene } = useGLTF(modelsBank.robot);
   const sensitivity = useAppStore((s) => s.settings.sensitivity);
   const baseFov = useAppStore((s) => s.settings.fov);
 
@@ -108,9 +110,13 @@ const RangeScene = ({
   const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const weaponMountRef = useRef<THREE.Group>(null);
   const statsRef = useRef(stats);
-  statsRef.current = stats;
+  useEffect(() => {
+    statsRef.current = stats;
+  }, [stats]);
 
   const targetMeshesRef = useRef<Record<string, THREE.Mesh | null>>({});
+  const targetGroupsRef = useRef<Record<string, THREE.Group | null>>({});
+  const targetBarRefs = useRef<Record<string, THREE.Mesh | null>>({});
   const targetHpRef = useRef<Record<string, number>>({});
   const targetRespawnRef = useRef<Record<string, number>>({});
   const targetPhaseRef = useRef(0);
@@ -255,8 +261,16 @@ const RangeScene = ({
         targetRespawnRef.current[targetId] = performance.now() + 1500;
         const mesh = targetMeshesRef.current[targetId];
         if (mesh) mesh.visible = false;
+        const grp = targetGroupsRef.current[targetId];
+        if (grp) grp.visible = false;
         onKill();
       } else {
+        const bar = targetBarRefs.current[targetId];
+        if (bar) {
+          const pct = Math.max(0.01, hp / 100);
+          bar.scale.x = pct;
+          bar.position.x = -0.55 * (1 - pct);
+        }
         onHit();
       }
     }
@@ -285,12 +299,12 @@ const RangeScene = ({
     }
   };
 
-  useFrame((_state, delta) => {
+  useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const now = performance.now();
 
     // update fov smoothly
-    const cam = camera as THREE.PerspectiveCamera;
+    const cam = state.camera as THREE.PerspectiveCamera;
     const targetFov = aimingRef.current ? baseFov / 1.5 : baseFov;
     cam.fov = THREE.MathUtils.lerp(cam.fov, targetFov, 1 - Math.exp(-10 * dt));
     cam.updateProjectionMatrix();
@@ -324,20 +338,30 @@ const RangeScene = ({
     if (weaponMountRef.current) {
       weaponMountRef.current.position.copy(cam.position);
       weaponMountRef.current.quaternion.copy(cam.quaternion);
+      weaponMountRef.current.updateMatrixWorld(true);
     }
 
     // animate and respawn targets
     targetPhaseRef.current += dt;
     for (const t of TARGET_DEFS) {
       const mesh = targetMeshesRef.current[t.id];
+      const grp = targetGroupsRef.current[t.id];
       if (!mesh) continue;
       if (!mesh.visible && targetRespawnRef.current[t.id] <= now) {
         targetHpRef.current[t.id] = 100;
         mesh.visible = true;
+        if (grp) grp.visible = true;
+        const bar = targetBarRefs.current[t.id];
+        if (bar) {
+          bar.scale.x = 1;
+          bar.position.x = 0;
+        }
       }
       if (t.speed > 0 && t.rangeX > 0) {
         const freq = t.speed / t.rangeX;
-        mesh.position.x = t.baseX + Math.sin(targetPhaseRef.current * freq) * t.rangeX;
+        const nextX = t.baseX + Math.sin(targetPhaseRef.current * freq) * t.rangeX;
+        mesh.position.x = nextX;
+        if (grp) grp.position.x = nextX;
       }
     }
 
@@ -373,7 +397,8 @@ const RangeScene = ({
     <>
       <PerspectiveCamera makeDefault fov={baseFov} />
       <SkyBox />
-      <ArenaGeometry />
+      <ArenaGeometry mapId="arena_01" />
+      <BulletDecals />
       <ambientLight intensity={0.6} />
       <directionalLight position={[10, 20, 10]} intensity={1.2} />
 
@@ -391,18 +416,39 @@ const RangeScene = ({
       </group>
 
       {TARGET_DEFS.map((t) => (
-        <mesh
-          key={t.id}
-          ref={(el) => {
-            targetMeshesRef.current[t.id] = el;
-          }}
-          position={[t.baseX, t.baseY, t.baseZ]}
-          userData={{ targetId: t.id }}
-          castShadow
-        >
-          <boxGeometry args={[1.1, 2.2, 0.35]} />
-          <meshStandardMaterial color={t.color} />
-        </mesh>
+        <group key={t.id}>
+          <mesh
+            ref={(el) => {
+              targetMeshesRef.current[t.id] = el;
+            }}
+            position={[t.baseX, t.baseY, t.baseZ]}
+            userData={{ targetId: t.id }}
+          >
+            <boxGeometry args={[1.1, 2.2, 0.7]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
+          <group
+            ref={(el) => {
+              targetGroupsRef.current[t.id] = el;
+            }}
+            position={[t.baseX, t.baseY - 1.5, t.baseZ]}
+          >
+            <Clone object={robotScene} scale={0.55} />
+            <mesh position={[0, 2.85, 0]}>
+              <planeGeometry args={[1.2, 0.14]} />
+              <meshBasicMaterial color="#0b0b0d" />
+            </mesh>
+            <mesh
+              ref={(el) => {
+                targetBarRefs.current[t.id] = el;
+              }}
+              position={[0, 2.85, 0.01]}
+            >
+              <planeGeometry args={[1.1, 0.09]} />
+              <meshBasicMaterial color={t.color} />
+            </mesh>
+          </group>
+        </group>
       ))}
 
       <PointerLockControls

@@ -19,12 +19,13 @@ const NetworkManager = () => {
 
     const params = new URLSearchParams(window.location.search);
     const room = params.get("room")?.trim().toUpperCase() || "GLOBAL";
+    const mode = params.get("mode")?.trim() || undefined;
 
     // initialize websocket only socket connection with auth cookies
     const socket = io(socketUrl, {
       transports: ["websocket"],
       withCredentials: true,
-      query: { room },
+      query: mode ? { room, mode } : { room },
     });
 
     socket.on("connect_error", (error) => {
@@ -65,7 +66,8 @@ const NetworkManager = () => {
 
     // update store with authoritative server state
     socket.on("state", (data) => {
-      const { players, t: _serverTime, ...matchInfo } = data;
+      const { players, t: serverTime, ...matchInfo } = data;
+      void serverTime;
 
       pushRemoteSnapshots(players, performance.now());
 

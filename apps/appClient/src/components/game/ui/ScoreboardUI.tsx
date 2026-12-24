@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { GAME_MODES } from "@block-shooter/shared";
 import { useGameStore } from "../../../stores/useGameStore";
 
 const ScoreboardUI = () => {
   const players = useGameStore((state) => state.players);
   const localId = useGameStore((state) => state.localId);
   const matchState = useGameStore((state) => state.matchState);
+  const mode = useGameStore((state) => state.mode);
   const isLocked = useGameStore((state) => state.isLocked);
 
   const [isHoldingTab, setIsHoldingTab] = useState(false);
@@ -44,13 +46,11 @@ const ScoreboardUI = () => {
   }));
 
   // sort players by kills highest first
-  const redTeam = allPlayers
-    .filter((p) => p.team === "red")
-    .sort((a, b) => b.kills - a.kills);
+  const sortedAll = [...allPlayers].sort((a, b) => b.kills - a.kills);
+  const isTeamBased = GAME_MODES[mode]?.teamBased ?? true;
 
-  const blueTeam = allPlayers
-    .filter((p) => p.team === "blue")
-    .sort((a, b) => b.kills - a.kills);
+  const redTeam = sortedAll.filter((p) => p.team === "red");
+  const blueTeam = sortedAll.filter((p) => p.team === "blue");
 
   // helper to render team table
   const renderTeamTable = (
@@ -149,8 +149,61 @@ const ScoreboardUI = () => {
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center p-8 pointer-events-none">
       <div className="w-full max-w-4xl flex flex-col md:flex-row gap-4 bg-black/40 p-4 backdrop-blur-sm shadow-2xl">
-        {renderTeamTable("Red", redTeam, "border-red-500", "text-red-500")}
-        {renderTeamTable("Blue", blueTeam, "border-blue-500", "text-blue-500")}
+        {isTeamBased ? (
+          <>
+            {renderTeamTable("Red", redTeam, "border-red-500", "text-red-500")}
+            {renderTeamTable("Blue", blueTeam, "border-blue-500", "text-blue-500")}
+          </>
+        ) : (
+          <div className="w-full p-2">
+            <div className="bg-black/60 border-t-4 border-white backdrop-blur-md overflow-hidden">
+              <h3 className="text-center font-black tracking-widest uppercase py-2 text-white">
+                {GAME_MODES[mode]?.name || "Free For All"}
+              </h3>
+              <ul className="divide-y divide-white/10 text-sm text-white font-mono">
+                {sortedAll.map((player, index) => {
+                  const isMe = player.id === localId;
+                  return (
+                    <li
+                      key={player.id}
+                      className={`flex items-center justify-between px-4 py-2.5 ${
+                        isMe ? "bg-white/15 font-black" : ""
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-6 text-neutral-400 tabular-nums">
+                          #{index + 1}
+                        </span>
+                        <span className="truncate">{player.name}</span>
+                        {isMe && (
+                          <span className="text-[10px] uppercase tracking-widest bg-white text-black px-1.5 py-0.5 font-black">
+                            You
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-6 tabular-nums text-xs">
+                        <span className="text-white font-bold">
+                          {player.kills} K
+                        </span>
+                        <span className="text-neutral-400">
+                          {player.deaths} D
+                        </span>
+                        <span className="text-neutral-400 w-12 text-right">
+                          {player.ping ?? 0}ms
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+                {sortedAll.length === 0 && (
+                  <li className="px-4 py-6 text-center text-neutral-500 italic">
+                    waiting for players
+                  </li>
+                )}
+              </ul>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

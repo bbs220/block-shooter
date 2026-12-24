@@ -1,10 +1,18 @@
 # Block Shooter
 
-> A procedural multiplayer block shooter game.
+> An 8-player server-authoritative multiplayer arena FPS built with React Three Fiber, Socket.IO WebSockets, and Node.js.
 
 ## Features
 
-- Procedural Arena Geometry
-- Multiplayer (WebRTC / WebSockets)
-- Physics-based gameplay
+- 4 competitive maps: Sunbreak, Switchyard, Depot, Citadel (plus offline Firing Range)
+- 4 game modes: Team Deathmatch, Free For All, Capture the Point, Gun Game
+- Server-authoritative WebSocket combat with client prediction and lag compensation
+- Accounts and guest play via Better Auth + Neon Postgres (Drizzle ORM)
+- Career stats, XP progression (Levels 1-100), leaderboards, armory/shop, loadout, and match chat
 
+## Public Routes
+
+- `/` - Landing page, live features, and quick play
+- `/play` - Live multiplayer arena match
+- `/lobbies` - Public room browser, room codes, and custom rooms
+- `/settings` - Persistent game settings

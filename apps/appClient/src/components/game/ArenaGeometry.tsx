@@ -2,15 +2,25 @@ import { useLoader } from "@react-three/fiber";
 import { TextureLoader, RepeatWrapping, Texture } from "three";
 import { useMemo } from "react";
 import { gridTextures } from "../../utils/assetPaths";
-import { MAPS } from "@block-shooter/shared";
+import { DEFAULT_CAPTURE_POINTS, MAPS } from "@block-shooter/shared";
+import { useGameStore } from "../../stores/useGameStore";
 
-const ArenaGeometry = () => {
+const DEFAULT_MAP_ID = "courtyard";
+
+type ArenaGeometryProps = {
+  mapId?: string;
+};
+
+const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
+  const mode = useGameStore((s) => s.mode);
   const [greenTexture, darkTexture] = useLoader(TextureLoader, [
     gridTextures.green2,
     gridTextures.dark2,
   ]);
 
-  const currentMap = MAPS.arena_01;
+  const queryMapId = new URLSearchParams(window.location.search).get("map");
+  const resolvedMapId = mapId || (queryMapId && MAPS[queryMapId] ? queryMapId : DEFAULT_MAP_ID);
+  const currentMap = MAPS[resolvedMapId] || MAPS[DEFAULT_MAP_ID];
 
   // helper function to easily clone, wrap, and scale textures
   const setupTexture = (tex: Texture, repeatX: number, repeatY: number) => {
@@ -70,6 +80,11 @@ const ArenaGeometry = () => {
 
       {currentMap.walls.map((wall) => {
         const isNorthSouth = wall.name === "north" || wall.name === "south";
+        const isPerimeter =
+          wall.name === "north" ||
+          wall.name === "south" ||
+          wall.name === "east" ||
+          wall.name === "west";
         return (
           <mesh
             key={wall.name}
@@ -78,10 +93,26 @@ const ArenaGeometry = () => {
             castShadow
           >
             <boxGeometry args={[wall.width, wall.height, wall.depth]} />
-            <meshStandardMaterial map={isNorthSouth ? nsWallMap : ewWallMap} />
+            {isPerimeter ? (
+              <meshStandardMaterial map={isNorthSouth ? nsWallMap : ewWallMap} />
+            ) : (
+              <meshStandardMaterial color="#2a2a2e" roughness={0.85} metalness={0.1} />
+            )}
           </mesh>
         );
       })}
+
+      {mode === "ctp" &&
+        DEFAULT_CAPTURE_POINTS.map((pt) => (
+          <mesh
+            key={pt.id}
+            position={[pt.x, 0.04, pt.z]}
+            rotation={[-Math.PI / 2, 0, 0]}
+          >
+            <ringGeometry args={[pt.radius - 0.3, pt.radius, 32]} />
+            <meshBasicMaterial color="#ffffff" transparent opacity={0.65} />
+          </mesh>
+        ))}
     </group>
   );
 };

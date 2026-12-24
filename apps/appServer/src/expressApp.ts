@@ -6,6 +6,9 @@ import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import { z } from "zod";
 import {
   CLIENT_ROUTES,
+  GAME_MODE_IDS,
+  MAPS,
+  PROD_MAP_IDS,
   ROOM_LIMITS,
   ROOM_REGIONS,
   SETTINGS_LIMITS,
@@ -318,10 +321,22 @@ expressApp.get("/api/rooms/:code", (req: Request, res: Response) => {
   res.status(200).json({ room });
 });
 
+const allowedMapIds =
+  envValid.NODE_ENV === "production"
+    ? (PROD_MAP_IDS as readonly string[])
+    : Object.keys(MAPS);
+
 const createRoomSchema = z.object({
   name: z.string().trim().min(ROOM_LIMITS.NAME_MIN).max(ROOM_LIMITS.NAME_MAX),
   isPrivate: z.boolean(),
   region: z.enum(ROOM_REGIONS),
+  mode: z.enum(GAME_MODE_IDS).default("tdm"),
+  mapId: z
+    .string()
+    .refine((id) => allowedMapIds.includes(id), {
+      message: "invalid map id",
+    })
+    .default("courtyard"),
 });
 
 // create a custom public or private room
@@ -351,6 +366,8 @@ expressApp.post(
       name: parsed.data.name,
       isPrivate: parsed.data.isPrivate,
       region: parsed.data.region,
+      mapId: parsed.data.mapId,
+      mode: parsed.data.mode,
       hostName,
     });
     if (!room) {

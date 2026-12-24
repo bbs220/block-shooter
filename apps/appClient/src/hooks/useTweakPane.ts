@@ -35,6 +35,19 @@ let sharedPane: Pane | null = null;
 let sharedFolders: Record<string, FolderApi> = {};
 let activeHooksCount = 0;
 
+// return or create the shared singleton tweakpane instance
+export function getSharedPane(): Pane | null {
+  if (import.meta.env.PROD) return null;
+  if (!sharedPane) {
+    sharedPane = new Pane({ title: "🛠️ Controls" });
+    if (sharedPane.element.parentElement) {
+      sharedPane.element.parentElement.style.zIndex = "9999";
+    }
+    sharedFolders = {};
+  }
+  return sharedPane;
+}
+
 export function useTweakpane<T extends Record<string, unknown>>(
   config: ConfigType<T>,
 ): TweakpaneState<T>;
@@ -80,10 +93,8 @@ export function useTweakpane<T extends Record<string, unknown>>(
   useEffect(() => {
     if (import.meta.env.PROD) return;
 
-    if (!sharedPane) {
-      sharedPane = new Pane({ title: "🛠️ Controls" });
-      sharedFolders = {};
-    }
+    getSharedPane();
+    if (!sharedPane) return;
     activeHooksCount++;
 
     const initialConfig = configRef.current;

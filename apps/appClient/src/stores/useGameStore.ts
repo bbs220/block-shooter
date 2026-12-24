@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Socket } from "socket.io-client";
 import type {
+  CapturePointState,
   GameMode,
   KillEvent,
   MatchState,
@@ -111,8 +112,16 @@ export type GameStore = {
 
   // global match state
   mode: GameMode;
+  mapId?: string;
   matchState: MatchState;
   timeRemaining: number;
+  capturePoints?: CapturePointState[];
+  mapVote?: {
+    active: boolean;
+    options: [string, string];
+    counts: Record<string, number>;
+    timeRemaining: number;
+  };
   teamScores: { red: number; blue: number };
 
   // players dictionary

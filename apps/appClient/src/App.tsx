@@ -3,6 +3,7 @@ import { Outlet } from "react-router";
 import { Toaster } from "react-hot-toast";
 import { useSession } from "./lib/authClient";
 import { useAppStore } from "./stores/useAppStore";
+import DevDebugPane from "./components/DevDebugPane";
 
 const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
 
@@ -41,6 +42,7 @@ function App() {
         <Outlet />
       </div>
       <Toaster position="bottom-right" />
+      {!import.meta.env.PROD && <DevDebugPane />}
     </>
   );
 }
