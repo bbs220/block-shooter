@@ -2,7 +2,8 @@ import { useLoader } from "@react-three/fiber";
 import { TextureLoader, RepeatWrapping, Texture } from "three";
 import { useMemo } from "react";
 import { gridTextures } from "../../utils/assetPaths";
-import { MAPS } from "@block-shooter/shared";
+import { DEFAULT_CAPTURE_POINTS, MAPS } from "@block-shooter/shared";
+import { useGameStore } from "../../stores/useGameStore";
 
 const DEFAULT_MAP_ID = "courtyard";
 
@@ -11,6 +12,7 @@ type ArenaGeometryProps = {
 };
 
 const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
+  const mode = useGameStore((s) => s.mode);
   const [greenTexture, darkTexture] = useLoader(TextureLoader, [
     gridTextures.green2,
     gridTextures.dark2,
@@ -90,6 +92,18 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
           </mesh>
         );
       })}
+
+      {mode === "ctp" &&
+        DEFAULT_CAPTURE_POINTS.map((pt) => (
+          <mesh
+            key={pt.id}
+            position={[pt.x, 0.04, pt.z]}
+            rotation={[-Math.PI / 2, 0, 0]}
+          >
+            <ringGeometry args={[pt.radius - 0.3, pt.radius, 32]} />
+            <meshBasicMaterial color="#ffffff" transparent opacity={0.65} />
+          </mesh>
+        ))}
     </group>
   );
 };

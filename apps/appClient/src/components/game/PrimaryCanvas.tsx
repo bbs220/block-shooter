@@ -21,6 +21,7 @@ import CrosshairUI from "./ui/CrosshairUI";
 import KillFeedUI from "./ui/KillFeedUI";
 import LocalPlayerUI from "./ui/LocalPlayerUI";
 import MatchTimerUI from "./ui/MatchTimerUI";
+import CapturePointsUI from "./ui/CapturePointsUI";
 import PlayButtonUI from "./ui/PlayButtonUI";
 import ScoreboardUI from "./ui/ScoreboardUI";
 import WeaponViewmodel from "./WeaponViewModel";
@@ -94,6 +95,8 @@ const PrimaryCanvas = () => {
       <PlayButtonUI />
       {/* match timer */}
       <MatchTimerUI />
+      {/* capture points indicator for ctp mode */}
+      <CapturePointsUI />
       {/* scoreboard tracker */}
       <ScoreboardUI />
       {/* tiny kill feed of the match in a corner */}

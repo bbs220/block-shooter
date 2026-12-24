@@ -1,6 +1,23 @@
 import type { WeaponId } from "./weapons.js";
 
 export type TeamType = "red" | "blue" | "none";
+
+export type CapturePointId = "A" | "B" | "C";
+
+export type CapturePointState = {
+  id: CapturePointId;
+  x: number;
+  z: number;
+  radius: number;
+  owner: TeamType | "neutral";
+  progress: number;
+};
+
+export const DEFAULT_CAPTURE_POINTS: CapturePointState[] = [
+  { id: "A", x: -16, z: 0, radius: 4, owner: "neutral", progress: 0 },
+  { id: "B", x: 0, z: 0, radius: 4, owner: "neutral", progress: 0 },
+  { id: "C", x: 16, z: 0, radius: 4, owner: "neutral", progress: 0 },
+];
 export type MatchState = "waiting" | "playing" | "ended";
 export const GAME_MODE_IDS = ["tdm", "ffa", "ctp", "gun_game"] as const;
 export type GameMode = (typeof GAME_MODE_IDS)[number];
