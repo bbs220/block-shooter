@@ -32,6 +32,12 @@ export type WeaponStats = {
   aimPenalty: number;
 };
 
+export const GUN_GAME_ORDER: WeaponId[] = [
+  "assaultRifle",
+  "burstRifle",
+  "pistol",
+];
+
 export const WEAPONS: Record<WeaponId, WeaponStats> = {
   assaultRifle: {
     id: "assaultRifle",

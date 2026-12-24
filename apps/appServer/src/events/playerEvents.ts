@@ -10,6 +10,7 @@ import { matchData, players } from "../state/gameState.js";
 import { logger } from "../utils/logger.js";
 import { world } from "../index.js";
 import {
+  GUN_GAME_ORDER,
   WEAPONS,
   PHYSICS_CONFIG,
   PLAYER_CONFIG,
@@ -519,14 +520,27 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
 
           if (matchData.mode === "tdm") {
             matchData.teamScores[shooter.team] += 1;
-          }
-
-          const scoreLimit = WINNING_RULES.tdmScoreLimit;
-          if (matchData.teamScores[shooter.team] >= scoreLimit) {
-            logger.info(
-              `mercy Rule: team ${shooter.team.toUpperCase()} hit ${scoreLimit} kills!`,
+            const scoreLimit = WINNING_RULES.tdmScoreLimit;
+            if (matchData.teamScores[shooter.team] >= scoreLimit) {
+              logger.info(
+                `mercy Rule: team ${shooter.team.toUpperCase()} hit ${scoreLimit} kills!`,
+              );
+              matchData.timeRemaining = 0; // instantly triggers the match reset loop in index.ts
+            }
+          } else if (matchData.mode === "gun_game") {
+            const nextTier = Math.min(
+              GUN_GAME_ORDER.length - 1,
+              shooter.kills,
             );
-            matchData.timeRemaining = 0; // instantly triggers the match reset loop in index.ts
+            const nextWeapon = GUN_GAME_ORDER[nextTier];
+            shooter.currentWeapon = nextWeapon;
+            shooter.ammo = WEAPONS[nextWeapon].magSize;
+            shooter.isReloading = false;
+            if (shooter.kills >= GUN_GAME_ORDER.length) {
+              matchData.timeRemaining = 0;
+            }
+          } else if (matchData.mode === "ffa" && shooter.kills >= 20) {
+            matchData.timeRemaining = 0;
           }
 
           logger.info(

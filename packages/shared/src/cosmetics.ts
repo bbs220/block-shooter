@@ -25,6 +25,35 @@ export const UNLOCKABLE_WEAPONS: UnlockableWeapon[] = [
   { id: "burstRifle", name: "PULSE-3", category: "Burst Rifle", unlockLevel: 5 },
 ];
 
+export type WeaponBlueprint = {
+  id: string;
+  name: string;
+  category: string;
+  modelKey: string;
+  unlockLevel: number;
+  rarity: CosmeticRarity;
+};
+
+export const WEAPON_BLUEPRINTS: WeaponBlueprint[] = [
+  { id: "bp_ar_00", name: "KILN-4 MK1", category: "Assault Rifle", modelKey: "assault_rifle_00", unlockLevel: 1, rarity: "common" },
+  { id: "bp_ar_01", name: "KILN-4 MK2", category: "Assault Rifle", modelKey: "assault_rifle_01", unlockLevel: 4, rarity: "rare" },
+  { id: "bp_ar_02", name: "KILN-4 APEX", category: "Assault Rifle", modelKey: "assault_rifle_02", unlockLevel: 11, rarity: "epic" },
+  { id: "bp_pistol_00", name: "SLAB-9 STD", category: "Pistol", modelKey: "pistol_00", unlockLevel: 1, rarity: "common" },
+  { id: "bp_pistol_01", name: "SLAB-9 TAC", category: "Pistol", modelKey: "pistol_01", unlockLevel: 2, rarity: "common" },
+  { id: "bp_pistol_02", name: "SLAB-9 OPS", category: "Pistol", modelKey: "pistol_02", unlockLevel: 6, rarity: "rare" },
+  { id: "bp_pistol_03", name: "SLAB-9 HVY", category: "Pistol", modelKey: "pistol_03", unlockLevel: 9, rarity: "rare" },
+  { id: "bp_pistol_04", name: "SLAB-9 PRO", category: "Pistol", modelKey: "pistol_04", unlockLevel: 14, rarity: "epic" },
+  { id: "bp_burst_00", name: "PULSE-3 MK1", category: "Burst Rifle", modelKey: "burst_rifle_00", unlockLevel: 5, rarity: "rare" },
+  { id: "bp_burst_01", name: "PULSE-3 MK2", category: "Burst Rifle", modelKey: "burst_rifle_01", unlockLevel: 8, rarity: "rare" },
+  { id: "bp_burst_02", name: "PULSE-3 PRO", category: "Burst Rifle", modelKey: "burst_rifle_02", unlockLevel: 13, rarity: "epic" },
+  { id: "bp_smg_00", name: "VEX-0", category: "SMG", modelKey: "smg_00", unlockLevel: 3, rarity: "common" },
+  { id: "bp_shotgun_00", name: "BREACH-8", category: "Shotgun", modelKey: "shotgun_00", unlockLevel: 7, rarity: "rare" },
+  { id: "bp_sniper_00", name: "LANCE-9", category: "Sniper", modelKey: "sniper_00", unlockLevel: 10, rarity: "rare" },
+  { id: "bp_fusion_00", name: "ARC-5", category: "Fusion Rifle", modelKey: "fusion_rifle_00", unlockLevel: 12, rarity: "epic" },
+  { id: "bp_railgun_00", name: "RAIL-01", category: "Railgun", modelKey: "railgun_00", unlockLevel: 15, rarity: "epic" },
+  { id: "bp_flame_00", name: "PYRE-01", category: "Flamethrower", modelKey: "flamethrower_00", unlockLevel: 18, rarity: "epic" },
+];
+
 export const COSMETICS_CATALOG: CosmeticItem[] = [
   { id: "skin_matte", name: "Factory Matte", category: "weapon_skin", rarity: "common", unlockLevel: 1, colorHex: "#262626" },
   { id: "skin_crimson", name: "Crimson Slate", category: "weapon_skin", rarity: "rare", unlockLevel: 3, colorHex: "#ef4444" },
