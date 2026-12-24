@@ -5,6 +5,7 @@ import GamePage from "./pages/GamePage";
 import RangePage from "./pages/RangePage";
 import WelcomePage from "./pages/WelcomePage";
 import SettingsPage from "./pages/SettingsPage";
+import ProfilePage from "./pages/ProfilePage";
 import LobbiesPage from "./pages/LobbiesPage";
 import LoadoutPage from "./pages/LoadoutPage";
 import ShopPage from "./pages/ShopPage";
@@ -57,6 +58,10 @@ export const primaryRouter = createBrowserRouter([
       {
         path: "/settings",
         element: <SettingsPage />,
+      },
+      {
+        path: "/profile",
+        element: <ProfilePage />,
       },
       {
         path: "/career",

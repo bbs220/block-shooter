@@ -193,14 +193,17 @@ const HubLayout = ({ children }: HubLayoutProps) => {
               <span className="h-9 w-24 bg-white/5 border border-white/10" />
             ) : user ? (
               <>
-                <div className="hidden sm:flex items-center gap-2 h-9 px-3 bg-white/5 border border-white/15 text-xs">
+                <Link
+                  to="/profile"
+                  className="hidden sm:flex items-center gap-2 h-9 px-3 bg-white/5 border border-white/15 hover:border-marathon-accent text-xs transition-colors"
+                >
                   <span className="font-bold truncate max-w-36">
                     {user.name}
                   </span>
-                  <span className="text-[10px] uppercase tracking-widest text-gray-400">
+                  <span className="text-[10px] uppercase tracking-widest text-marathon-accent">
                     {isGuest ? "Guest" : "Account"}
                   </span>
-                </div>
+                </Link>
                 <button
                   type="button"
                   onClick={handleSignOut}

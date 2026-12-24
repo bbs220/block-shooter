@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
 import {
   DEFAULT_PLAYER_SETTINGS,
   SETTINGS_LIMITS,
@@ -7,7 +6,7 @@ import {
 } from "@block-shooter/shared";
 import HubLayout from "../layout/HubLayout";
 import { useAppStore } from "../stores/useAppStore";
-import { signOut, useSession } from "../lib/authClient";
+import { useSession } from "../lib/authClient";
 
 const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
 
@@ -22,14 +21,12 @@ const CROSSHAIR_PRESETS = [
 const SettingsPage = () => {
   const { settings, setSettings, setActivePage } = useAppStore();
   const { data: session, refetch } = useSession();
-  const navigate = useNavigate();
 
   const [callsign, setCallsign] = useState(session?.user?.name || "");
   const [draft, setDraft] = useState<PlayerSettings>(settings);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     setActivePage("settings");
@@ -98,27 +95,6 @@ const SettingsPage = () => {
     setDraft({ ...DEFAULT_PLAYER_SETTINGS });
     setStatus("");
     setError("");
-  };
-
-  const handleDeleteAccount = async () => {
-    setError("");
-    setSaving(true);
-    try {
-      const res = await fetch(`${apiBase}/api/account`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      if (!res.ok) {
-        setError("Failed to delete account");
-        return;
-      }
-      await signOut();
-      navigate("/");
-    } catch {
-      setError("Network error while deleting account");
-    } finally {
-      setSaving(false);
-    }
   };
 
   return (
@@ -317,44 +293,6 @@ const SettingsPage = () => {
             </button>
           </div>
         </form>
-
-        {user && (
-          <section className="bg-black/40 border-4 border-red-500/30 p-6 flex flex-col gap-3">
-            <h2 className="text-sm font-black uppercase tracking-widest text-red-400">
-              Danger Zone
-            </h2>
-            <p className="text-xs text-gray-400">
-              Permanently deletes your account, active sessions, and saved settings.
-            </p>
-            {!confirmDelete ? (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="w-fit px-4 py-2 border-2 border-red-500/50 text-red-300 hover:bg-red-500/20 text-xs font-black uppercase tracking-widest cursor-pointer transition-colors"
-              >
-                Delete Account
-              </button>
-            ) : (
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={handleDeleteAccount}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white text-xs font-black uppercase tracking-widest cursor-pointer disabled:opacity-50"
-                >
-                  Confirm Delete
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="px-4 py-2 border border-white/20 text-gray-300 hover:text-white text-xs font-black uppercase tracking-widest cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </div>
-            )}
-          </section>
-        )}
       </div>
     </HubLayout>
   );

@@ -7,6 +7,7 @@ export const CLIENT_ROUTES = [
   "/social",
   "/range",
   "/settings",
+  "/profile",
   "/career",
   "/leaderboards",
 ] as const;
