@@ -2,6 +2,8 @@ export const CLIENT_ROUTES = [
   "/",
   "/play",
   "/lobbies",
+  "/loadout",
+  "/shop",
   "/range",
   "/settings",
   "/career",

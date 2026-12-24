@@ -8,7 +8,9 @@ import {
   Globe,
   LogIn,
   LogOut,
+  Package,
   Settings,
+  ShoppingBag,
   Trophy,
   X,
 } from "lucide-react";
@@ -150,6 +152,28 @@ const HubLayout = ({ children }: HubLayoutProps) => {
                   >
                     <Crosshair className="w-3.5 h-3.5" />
                     Range
+                  </Link>
+                  <Link
+                    to="/loadout"
+                    className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+                      location.pathname === "/loadout"
+                        ? "border-white text-white bg-white/10"
+                        : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    <Package className="w-3.5 h-3.5" />
+                    Loadout
+                  </Link>
+                  <Link
+                    to="/shop"
+                    className={`flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${
+                      location.pathname === "/shop"
+                        ? "border-white text-white bg-white/10"
+                        : "border-transparent text-gray-300 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    Shop
                   </Link>
                 </>
               )}
