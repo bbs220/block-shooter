@@ -85,7 +85,7 @@ const HubLayout = ({ children }: HubLayoutProps) => {
   return (
     <div className="min-h-dvh flex flex-col bg-neutral-900 text-white font-mono relative">
       <header className="relative z-20 w-full border-b-2 border-white/10 bg-black/50 backdrop-blur-sm">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+        <div className="w-full px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <Link
               to="/"

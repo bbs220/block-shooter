@@ -130,6 +130,18 @@ const LIVE_FEATURES: FeatureItem[] = [
     icon: Globe,
   },
   {
+    title: "Weapon Unlocks & Cosmetics",
+    desc: "Equip primary/secondary loadouts, preview skins, visors, and calling cards on /loadout and /shop.",
+    status: "LIVE",
+    icon: Palette,
+  },
+  {
+    title: "Social & Presence",
+    desc: "Overwatch-style Team/Match chat (T / Tab), friends list, block list, and player reporting.",
+    status: "LIVE",
+    icon: Users,
+  },
+  {
     title: "Persistent Settings",
     desc: "Sync your callsign, sensitivity, FOV, volume, and crosshair color across every session.",
     status: "LIVE",
@@ -137,20 +149,7 @@ const LIVE_FEATURES: FeatureItem[] = [
   },
 ];
 
-const ROADMAP_FEATURES: FeatureItem[] = [
-  {
-    title: "Weapon Unlocks & Cosmetics",
-    desc: "Unlock the Burst Rifle, weapon skins, visor colorways, and calling cards through XP.",
-    status: "SOON",
-    icon: Palette,
-  },
-  {
-    title: "Social & Presence",
-    desc: "Friends list, online status, block/mute controls, report flow, and filtered match chat.",
-    status: "SOON",
-    icon: Users,
-  },
-];
+const ROADMAP_FEATURES: FeatureItem[] = [];
 
 const WelcomePage = () => {
   const [playClick] = useSound(soundBank.click, { volume: 0.5 });
@@ -204,15 +203,30 @@ const WelcomePage = () => {
           {isPending ? (
             <span className="h-14 w-56 bg-white/10 border-2 border-white/15" />
           ) : user ? (
-            <Link
-              to="/play"
-              viewTransition
-              onClick={() => playClick()}
-              className="inline-flex items-center justify-center gap-3 px-10 py-4 bg-white text-black hover:bg-gray-200 text-lg font-black tracking-widest uppercase transition-colors shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900"
-            >
-              <Play className="w-5 h-5 fill-current" />
-              Join Match
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Link
+                to="/play"
+                viewTransition
+                onClick={() => playClick()}
+                className="inline-flex items-center justify-center gap-3 px-10 py-4 bg-white text-black hover:bg-gray-200 text-lg font-black tracking-widest uppercase transition-colors shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900"
+              >
+                <Play className="w-5 h-5 fill-current" />
+                Join Match
+              </Link>
+              {!(
+                "isAnonymous" in user &&
+                (user as { isAnonymous?: boolean }).isAnonymous
+              ) && (
+                <Link
+                  to="/range"
+                  onClick={() => playClick()}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-4 bg-black/60 border-2 border-white/20 text-gray-200 hover:border-white hover:bg-white/10 text-sm font-black tracking-widest uppercase transition-colors"
+                >
+                  <Crosshair className="w-4 h-4" />
+                  Range
+                </Link>
+              )}
+            </div>
           ) : (
             <button
               type="button"
@@ -276,6 +290,7 @@ const WelcomePage = () => {
         </div>
       </section>
 
+      {ROADMAP_FEATURES.length > 0 && (
       <section className="relative z-10 max-w-6xl mx-auto w-full px-4 py-16 border-t-2 border-white/10">
         <div className="mb-8">
           <p className="text-[10px] font-black uppercase tracking-[0.3em] text-gray-400">
@@ -311,6 +326,7 @@ const WelcomePage = () => {
           })}
         </div>
       </section>
+      )}
 
       <footer className="relative z-10 border-t-2 border-white/10 py-6 text-center text-white/80 text-[10px] font-black tracking-[0.2em] whitespace-nowrap">
         Made by{" "}
