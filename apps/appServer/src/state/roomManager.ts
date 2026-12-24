@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import {
   ROOM_LIMITS,
+  type GameMode,
   type RoomRegion,
   type RoomSummary,
 } from "@block-shooter/shared";
@@ -11,7 +12,7 @@ type RoomRecord = {
   code: string;
   name: string;
   isPrivate: boolean;
-  mode: "tdm";
+  mode: GameMode;
   mapId: string;
   region: RoomRegion;
   hostName: string;
@@ -81,6 +82,7 @@ export function createRoom(input: {
   isPrivate: boolean;
   region: RoomRegion;
   mapId: string;
+  mode: GameMode;
   hostName: string;
 }): RoomSummary | null {
   if (rooms.size >= ROOM_LIMITS.MAX_ROOMS) {
@@ -91,7 +93,7 @@ export function createRoom(input: {
     code,
     name: input.name,
     isPrivate: input.isPrivate,
-    mode: "tdm",
+    mode: input.mode,
     mapId: input.mapId,
     region: input.region,
     hostName: input.hostName,

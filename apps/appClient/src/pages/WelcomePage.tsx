@@ -118,6 +118,12 @@ const LIVE_FEATURES: FeatureItem[] = [
     icon: Crosshair,
   },
   {
+    title: "New Maps & Game Modes",
+    desc: "4 competitive arenas with shared cover collision plus Team Deathmatch, Free For All, Capture the Point, and Gun Game.",
+    status: "LIVE",
+    icon: Map,
+  },
+  {
     title: "Lobbies & Custom Rooms",
     desc: "Browse public rooms, join with a 6-character code, or host private and public custom lobbies.",
     status: "LIVE",
@@ -132,12 +138,6 @@ const LIVE_FEATURES: FeatureItem[] = [
 ];
 
 const ROADMAP_FEATURES: FeatureItem[] = [
-  {
-    title: "New Maps & Game Modes",
-    desc: "Multi-lane arenas with shared cover collision plus Capture the Point, FFA, and Gun Game.",
-    status: "SOON",
-    icon: Map,
-  },
   {
     title: "Weapon Unlocks & Cosmetics",
     desc: "Unlock the Burst Rifle, weapon skins, visor colorways, and calling cards through XP.",

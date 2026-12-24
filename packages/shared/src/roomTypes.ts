@@ -1,3 +1,5 @@
+import type { GameMode } from "./gameTypes.js";
+
 export const ROOM_REGIONS = ["global", "na", "eu", "asia"] as const;
 export type RoomRegion = (typeof ROOM_REGIONS)[number];
 
@@ -13,7 +15,7 @@ export type RoomSummary = {
   code: string;
   name: string;
   isPrivate: boolean;
-  mode: "tdm";
+  mode: GameMode;
   mapId: string;
   region: RoomRegion;
   playerCount: number;
@@ -27,4 +29,5 @@ export type CreateRoomRequest = {
   isPrivate: boolean;
   region: RoomRegion;
   mapId: string;
+  mode: GameMode;
 };

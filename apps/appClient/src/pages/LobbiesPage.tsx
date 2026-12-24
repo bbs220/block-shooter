@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Globe, Lock, Plus, RefreshCw } from "lucide-react";
 import {
+  GAME_MODE_IDS,
+  GAME_MODES,
   MAPS,
   PROD_MAP_IDS,
   ROOM_LIMITS,
   ROOM_REGIONS,
+  type GameMode,
   type RoomRegion,
   type RoomSummary,
 } from "@block-shooter/shared";
@@ -25,6 +28,7 @@ const LobbiesPage = () => {
   const [joinCode, setJoinCode] = useState("");
   const [roomName, setRoomName] = useState("");
   const [mapId, setMapId] = useState<string>(availableMapIds[0]);
+  const [mode, setMode] = useState<GameMode>("tdm");
   const [region, setRegion] = useState<RoomRegion>("global");
   const [isPrivate, setIsPrivate] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -83,6 +87,7 @@ const LobbiesPage = () => {
           isPrivate,
           region,
           mapId,
+          mode,
         }),
       });
       if (!res.ok) {
@@ -166,10 +171,11 @@ const LobbiesPage = () => {
                   onChange={(e) => setDevMode(e.target.value)}
                   className="w-full px-3 py-2 bg-black/60 border-2 border-white/20 text-white text-xs uppercase tracking-widest focus:border-white focus:outline-none"
                 >
-                  <option value="tdm">TDM</option>
-                  <option value="ffa">FFA</option>
-                  <option value="ctp">Capture Point</option>
-                  <option value="gun_game">Gun Game</option>
+                  {GAME_MODE_IDS.map((id) => (
+                    <option key={id} value={id}>
+                      {GAME_MODES[id].name}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="flex flex-col gap-1">
@@ -267,7 +273,7 @@ const LobbiesPage = () => {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="lobby-map"
@@ -284,6 +290,27 @@ const LobbiesPage = () => {
                   {availableMapIds.map((id) => (
                     <option key={id} value={id}>
                       {MAPS[id]?.name || id}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="lobby-mode"
+                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                >
+                  Mode
+                </label>
+                <select
+                  id="lobby-mode"
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value as GameMode)}
+                  className="w-full px-3 py-2 bg-black/60 border-2 border-white/20 text-white text-xs uppercase tracking-widest focus:border-white focus:outline-none"
+                >
+                  {GAME_MODE_IDS.map((id) => (
+                    <option key={id} value={id}>
+                      {GAME_MODES[id].name}
                     </option>
                   ))}
                 </select>
@@ -386,7 +413,7 @@ const LobbiesPage = () => {
                       {room.region}
                     </td>
                     <td className="px-4 py-3 uppercase text-gray-400">
-                      {room.mode}
+                      {GAME_MODES[room.mode]?.name || room.mode}
                     </td>
                     <td className="px-4 py-3 text-right text-gray-200">
                       {room.playerCount} / {room.maxPlayers}

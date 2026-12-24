@@ -21,7 +21,7 @@ export const GAME_MODES: Record<GameMode, GameModeMeta> = {
   },
   ffa: {
     id: "ffa",
-    name: "Free-For-All",
+    name: "Free For All",
     scoreLimit: 20,
     teamBased: false,
   },
