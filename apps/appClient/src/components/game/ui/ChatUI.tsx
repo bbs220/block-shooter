@@ -61,7 +61,7 @@ const ChatUI = () => {
   };
 
   return (
-    <div className="fixed bottom-4 left-4 z-30 w-72 flex flex-col gap-1 font-mono text-xs pointer-events-auto">
+    <div className="fixed left-4 top-3/4 -translate-y-1/2 z-30 w-72 flex flex-col gap-1 font-mono text-xs pointer-events-auto">
       <div className="flex items-center justify-between bg-black/50 border-2 border-white/15 px-2 py-1">
         <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
           Chat [T] / [Tab]
