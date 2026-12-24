@@ -50,12 +50,48 @@ const PORT = Number(envValid.PORT) || 9208;
 export let world: RAPIER.World;
 
 const deathZoneY = -50.0;
-const currentMap = MAPS["courtyard"];
+let currentMap = MAPS["courtyard"];
+let arenaBody: RAPIER.RigidBody | null = null;
 
 // calculate the maximum safe x and z bounds outside the loop to save cpu.
 // subtract 1.5 meters from the edge to account for the wall thickness + player radius.
-const maxBoundX = currentMap.floor.width / 2 - 1.5;
-const maxBoundZ = currentMap.floor.depth / 2 - 1.5;
+let maxBoundX = currentMap.floor.width / 2 - 1.5;
+let maxBoundZ = currentMap.floor.depth / 2 - 1.5;
+
+// rebuild fixed arena floor and wall colliders for the requested map
+function loadMapColliders(mapId: string) {
+  const nextMap = MAPS[mapId] || MAPS["courtyard"];
+  if (arenaBody) {
+    world.removeRigidBody(arenaBody);
+    arenaBody = null;
+  }
+
+  const bodyDesc = RAPIER.RigidBodyDesc.fixed();
+  const body = world.createRigidBody(bodyDesc);
+
+  const floorDesc = RAPIER.ColliderDesc.cuboid(
+    nextMap.floor.width / 2,
+    nextMap.floor.thickness / 2,
+    nextMap.floor.depth / 2,
+  ).setTranslation(nextMap.floor.x, nextMap.floor.y, nextMap.floor.z);
+  world.createCollider(floorDesc, body);
+
+  nextMap.walls.forEach((wall) => {
+    const wallDesc = RAPIER.ColliderDesc.cuboid(
+      wall.width / 2,
+      wall.height / 2,
+      wall.depth / 2,
+    ).setTranslation(wall.x, wall.y, wall.z);
+    world.createCollider(wallDesc, body);
+  });
+
+  arenaBody = body;
+  currentMap = nextMap;
+  maxBoundX = nextMap.floor.width / 2 - 1.5;
+  maxBoundZ = nextMap.floor.depth / 2 - 1.5;
+  matchData.mapId = MAPS[mapId] ? mapId : "courtyard";
+  logger.info(`loaded physical map colliders: ${nextMap.name}`);
+}
 
 async function startServer() {
   // verify neon postgres connectivity and ensure auth tables exist
@@ -90,30 +126,8 @@ async function startServer() {
   world = new RAPIER.World(GRAVITY);
   logger.info("physics world initialized");
 
-  // create a single fixed rigidbody for the whole arena
-  const arenaBodyDesc = RAPIER.RigidBodyDesc.fixed();
-  const arenaBody = world.createRigidBody(arenaBodyDesc);
-
-  // floor collider
-  const floorDesc = RAPIER.ColliderDesc.cuboid(
-    currentMap.floor.width / 2,
-    currentMap.floor.thickness / 2,
-    currentMap.floor.depth / 2,
-  ).setTranslation(currentMap.floor.x, currentMap.floor.y, currentMap.floor.z);
-  world.createCollider(floorDesc, arenaBody);
-
-  // dynamic wall colliders
-  currentMap.walls.forEach((wall) => {
-    const wallDesc = RAPIER.ColliderDesc.cuboid(
-      wall.width / 2,
-      wall.height / 2,
-      wall.depth / 2,
-    ).setTranslation(wall.x, wall.y, wall.z);
-
-    world.createCollider(wallDesc, arenaBody);
-  });
-
-  logger.info(`loaded physical map colliders: ${currentMap.name}`);
+  // load initial arena colliders into rapier world
+  loadMapColliders(matchData.mapId);
 
   // setup unified http and socket server
   const expressServer = http.createServer(expressApp);
@@ -679,7 +693,7 @@ async function startServer() {
           const votesA = matchData.mapVote.counts[optA] ?? 0;
           const votesB = matchData.mapVote.counts[optB] ?? 0;
           const winnerMapId = votesB > votesA ? optB : optA;
-          matchData.mapId = winnerMapId;
+          loadMapColliders(winnerMapId);
           matchData.mapVote.active = false;
           matchData.mapVote.timeRemaining = 0;
           mapVotes.clear();
