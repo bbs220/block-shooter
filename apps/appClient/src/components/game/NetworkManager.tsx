@@ -19,12 +19,13 @@ const NetworkManager = () => {
 
     const params = new URLSearchParams(window.location.search);
     const room = params.get("room")?.trim().toUpperCase() || "GLOBAL";
+    const mode = params.get("mode")?.trim() || undefined;
 
     // initialize websocket only socket connection with auth cookies
     const socket = io(socketUrl, {
       transports: ["websocket"],
       withCredentials: true,
-      query: { room },
+      query: mode ? { room, mode } : { room },
     });
 
     socket.on("connect_error", (error) => {

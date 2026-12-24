@@ -35,7 +35,13 @@ import {
 import { runSettingsMigrations } from "./db/settings.js";
 import { recordMatchResults, runCareerMigrations } from "./db/career.js";
 import { fromNodeHeaders } from "better-auth/node";
-import { GRAVITY, MAPS, WEAPONS, pickVoteMaps } from "@block-shooter/shared";
+import {
+  GAME_MODE_IDS,
+  GRAVITY,
+  MAPS,
+  WEAPONS,
+  pickVoteMaps,
+} from "@block-shooter/shared";
 
 const PORT = Number(envValid.PORT) || 9208;
 
@@ -260,6 +266,16 @@ async function startServer() {
       joinRoom("GLOBAL", socket.id);
     }
     void socket.join(roomCode);
+
+    if (envValid.NODE_ENV !== "production") {
+      const requestedMode =
+        typeof socket.handshake.query.mode === "string"
+          ? socket.handshake.query.mode.trim()
+          : "";
+      if ((GAME_MODE_IDS as readonly string[]).includes(requestedMode)) {
+        matchData.mode = requestedMode;
+      }
+    }
 
     const allowInput = createRateLimiter(60, 1000);
     const allowJump = createRateLimiter(10, 1000);

@@ -1,3 +1,4 @@
+import { GAME_MODES } from "@block-shooter/shared";
 import { useGameStore } from "../../../stores/useGameStore";
 
 const MatchTimerUI = () => {
@@ -18,7 +19,9 @@ const MatchTimerUI = () => {
   // hide the UI completely if we are just sitting in the empty lobby
   if (matchState === "waiting") return null;
 
-  const modeName = mode === "tdm" ? "Team Deathmatch" : mode;
+  const modeMeta = GAME_MODES[mode];
+  const modeName = modeMeta?.name || mode;
+  const isTeamBased = modeMeta?.teamBased ?? true;
 
   return (
     <div className="absolute top-0 left-1/2 -translate-x-1/2 p-2 z-10 pointer-events-none drop-shadow-xl flex flex-col items-center">
@@ -31,12 +34,13 @@ const MatchTimerUI = () => {
 
       {/* Main Bar: Scores & Timer */}
       <div className="flex items-center bg-black/80 backdrop-blur-md border-4 border-white/20 overflow-hidden shadow-2xl">
-        {/* Red Team Score */}
-        <div className="bg-red-600/20 px-6 py-2 flex items-center justify-center min-w-20 border-r border-red-500/30">
-          <span className="text-red-400 font-black text-2xl tabular-nums">
-            {teamScores.red}
-          </span>
-        </div>
+        {isTeamBased && (
+          <div className="bg-red-600/20 px-6 py-2 flex items-center justify-center min-w-20 border-r border-red-500/30">
+            <span className="text-red-400 font-black text-2xl tabular-nums">
+              {teamScores.red}
+            </span>
+          </div>
+        )}
 
         {/* Timer */}
         <div className="px-6 py-2 flex flex-col items-center justify-center min-w-30">
@@ -49,12 +53,13 @@ const MatchTimerUI = () => {
           </span>
         </div>
 
-        {/* Blue Team Score */}
-        <div className="bg-blue-600/20 px-6 py-2 flex items-center justify-center min-w-20 border-l border-blue-500/30">
-          <span className="text-blue-400 font-black text-2xl tabular-nums">
-            {teamScores.blue}
-          </span>
-        </div>
+        {isTeamBased && (
+          <div className="bg-blue-600/20 px-6 py-2 flex items-center justify-center min-w-20 border-l border-blue-500/30">
+            <span className="text-blue-400 font-black text-2xl tabular-nums">
+              {teamScores.blue}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
