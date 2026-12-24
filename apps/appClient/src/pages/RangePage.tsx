@@ -12,7 +12,7 @@ import {
 } from "@block-shooter/shared";
 import { RotateCw } from "lucide-react";
 import ArenaGeometry from "../components/game/ArenaGeometry";
-import BulletTracers from "../components/game/BulletTracers";
+import BulletDecals from "../components/game/BulletDecals";
 import SkyBox from "../components/game/SkyBox";
 import WeaponViewModel from "../components/game/WeaponViewModel";
 import AccountGate from "../components/AccountGate";
@@ -398,7 +398,7 @@ const RangeScene = ({
       <PerspectiveCamera makeDefault fov={baseFov} />
       <SkyBox />
       <ArenaGeometry mapId="arena_01" />
-      <BulletTracers />
+      <BulletDecals />
       <ambientLight intensity={0.6} />
       <directionalLight position={[10, 20, 10]} intensity={1.2} />
 
