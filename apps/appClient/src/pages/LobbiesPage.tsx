@@ -49,8 +49,28 @@ const LobbiesPage = () => {
   }, []);
 
   useEffect(() => {
-    void loadRooms();
-  }, [loadRooms]);
+    let cancelled = false;
+    fetch(`${apiBase}/api/rooms`)
+      .then((res) => {
+        if (!res.ok) throw new Error("failed");
+        return res.json() as Promise<{ rooms: RoomSummary[] }>;
+      })
+      .then((data) => {
+        if (!cancelled) {
+          setError("");
+          setRooms(data.rooms);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setError("Failed to load lobbies");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleJoinByCode = async (e: FormEvent) => {
     e.preventDefault();

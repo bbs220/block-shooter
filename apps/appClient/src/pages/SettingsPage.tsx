@@ -36,13 +36,15 @@ const SettingsPage = () => {
   }, [setActivePage]);
 
   useEffect(() => {
-    setDraft(settings);
+    const id = requestAnimationFrame(() => setDraft(settings));
+    return () => cancelAnimationFrame(id);
   }, [settings]);
 
   useEffect(() => {
-    if (session?.user?.name) {
-      setCallsign(session.user.name);
-    }
+    if (!session?.user?.name) return;
+    const nextName = session.user.name;
+    const id = requestAnimationFrame(() => setCallsign(nextName));
+    return () => cancelAnimationFrame(id);
   }, [session?.user?.name]);
 
   const user = session?.user;

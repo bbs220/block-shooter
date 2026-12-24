@@ -66,7 +66,8 @@ const NetworkManager = () => {
 
     // update store with authoritative server state
     socket.on("state", (data) => {
-      const { players, t: _serverTime, ...matchInfo } = data;
+      const { players, t: serverTime, ...matchInfo } = data;
+      void serverTime;
 
       pushRemoteSnapshots(players, performance.now());
 

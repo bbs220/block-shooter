@@ -39,13 +39,10 @@ const CareerPage = () => {
 
   useEffect(() => {
     if (!user?.id || isGuest) {
-      setCareer(null);
       return;
     }
 
     let cancelled = false;
-    setLoading(true);
-    setError("");
 
     fetch(`${apiBase}/api/career`, { credentials: "include" })
       .then((res) => {
@@ -53,7 +50,10 @@ const CareerPage = () => {
         return res.json() as Promise<CareerResponse>;
       })
       .then((data) => {
-        if (!cancelled) setCareer(data);
+        if (!cancelled) {
+          setError("");
+          setCareer(data);
+        }
       })
       .catch(() => {
         if (!cancelled) setError("Failed to load career stats");
@@ -65,7 +65,7 @@ const CareerPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [user?.id]);
+  }, [user?.id, isGuest]);
 
   const summary = career?.summary;
   const kd = summary

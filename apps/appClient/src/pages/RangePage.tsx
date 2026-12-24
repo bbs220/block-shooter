@@ -110,7 +110,9 @@ const RangeScene = ({
   const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const weaponMountRef = useRef<THREE.Group>(null);
   const statsRef = useRef(stats);
-  statsRef.current = stats;
+  useEffect(() => {
+    statsRef.current = stats;
+  }, [stats]);
 
   const targetMeshesRef = useRef<Record<string, THREE.Mesh | null>>({});
   const targetGroupsRef = useRef<Record<string, THREE.Group | null>>({});
@@ -297,12 +299,12 @@ const RangeScene = ({
     }
   };
 
-  useFrame((_state, delta) => {
+  useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const now = performance.now();
 
     // update fov smoothly
-    const cam = camera as THREE.PerspectiveCamera;
+    const cam = state.camera as THREE.PerspectiveCamera;
     const targetFov = aimingRef.current ? baseFov / 1.5 : baseFov;
     cam.fov = THREE.MathUtils.lerp(cam.fov, targetFov, 1 - Math.exp(-10 * dt));
     cam.updateProjectionMatrix();
