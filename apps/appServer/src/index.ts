@@ -322,18 +322,45 @@ async function startServer() {
       recomputeMapVoteCounts();
     });
 
-    socket.on("chat_message", (rawText: unknown) => {
-      if (!allowChat() || typeof rawText !== "string") return;
+    socket.on("chat_message", (payload: unknown) => {
+      if (!allowChat()) return;
+      const rawText =
+        typeof payload === "string"
+          ? payload
+          : payload && typeof payload === "object" && "text" in payload
+            ? (payload as { text?: unknown }).text
+            : null;
+      const rawChannel =
+        payload && typeof payload === "object" && "channel" in payload
+          ? (payload as { channel?: unknown }).channel
+          : "match";
+      if (typeof rawText !== "string") return;
       const text = filterChatMessage(rawText);
       if (!text) return;
       const sender = players.get(socket.id);
-      io.to(roomCode).emit("chat_message", {
+      const chatChannel: "team" | "match" =
+        rawChannel === "team" && sender?.team && sender.team !== "none"
+          ? "team"
+          : "match";
+
+      const msg = {
         id: crypto.randomUUID(),
         senderId: socket.id,
         senderName: sender?.name || "Player",
         text,
+        channel: chatChannel,
         timestamp: Date.now(),
-      });
+      };
+
+      if (chatChannel === "team" && sender) {
+        players.forEach((p, targetId) => {
+          if (p.team === sender.team) {
+            io.to(targetId).emit("chat_message", msg);
+          }
+        });
+      } else {
+        io.to(roomCode).emit("chat_message", msg);
+      }
     });
 
     socket.on("report_player", (payload: unknown) => {

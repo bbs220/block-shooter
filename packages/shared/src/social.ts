@@ -1,8 +1,11 @@
+export type ChatChannel = "team" | "match";
+
 export type ChatMessage = {
   id: string;
   senderId: string;
   senderName: string;
   text: string;
+  channel: ChatChannel;
   timestamp: number;
 };
 
