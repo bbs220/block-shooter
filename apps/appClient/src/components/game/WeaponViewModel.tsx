@@ -91,6 +91,9 @@ export default function WeaponViewModel({
   const groupRef = useRef<Group>(null);
   // reference to the cloned scene
   const cloneRef = useRef<Group>(null);
+  // reference to the exact muzzle barrel anchor
+  const muzzleAnchorRef = useRef<Group>(null);
+  const muzzleWorldVec = useRef(new Vector3());
 
   // fetch local player state from game store
   const localId = useGameStore((state) => state.localId);
@@ -211,6 +214,15 @@ export default function WeaponViewModel({
       rotY - mouseSway,
       rotZ + strafeRoll + mouseSway * 0.5,
     );
+
+    // publish exact world position of barrel tip for tracers
+    if (muzzleAnchorRef.current) {
+      muzzleAnchorRef.current.getWorldPosition(muzzleWorldVec.current);
+      combatState.muzzleWorldPos.x = muzzleWorldVec.current.x;
+      combatState.muzzleWorldPos.y = muzzleWorldVec.current.y;
+      combatState.muzzleWorldPos.z = muzzleWorldVec.current.z;
+      combatState.muzzleWorldPos.valid = true;
+    }
   });
 
   return (
@@ -218,6 +230,12 @@ export default function WeaponViewModel({
       {/* render the cloned weapon model */}
       <Clone ref={cloneRef} object={scene} />
       {/* position the muzzle flash dynamically based on equipped weapon */}
+      <group
+        ref={muzzleAnchorRef}
+        position={
+          MUZZLE_FLASH_POS[currentWeapon] || MUZZLE_FLASH_POS.assaultRifle
+        }
+      />
       <MuzzleFlash
         position={
           MUZZLE_FLASH_POS[currentWeapon] || MUZZLE_FLASH_POS.assaultRifle

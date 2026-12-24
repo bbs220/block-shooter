@@ -14,4 +14,5 @@ export const combatState = {
   isAiming: false, // m1
   isSwitching: false, // 1 or 2 or 3
   isReloading: false, // r
+  muzzleWorldPos: { x: 0, y: 0, z: 0, valid: false },
 };
