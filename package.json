@@ -12,9 +12,11 @@
     "start": "concurrently -k --names \"SERVER,CLIENT\" -c \"green,blue\" \"npm run start -w appServer\" \"npm run preview -w appClient\""
   },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.1.1",
     "@types/supertest": "^7.2.1",
     "concurrently": "^9.2.4",
+    "jsdom": "^31.3.0",
     "nodemon": "^3.1.14",
     "supertest": "^7.3.2",
     "tsx": "^4.23.1",
