@@ -35,7 +35,7 @@ import {
 import { runSettingsMigrations } from "./db/settings.js";
 import { recordMatchResults, runCareerMigrations } from "./db/career.js";
 import { fromNodeHeaders } from "better-auth/node";
-import { GRAVITY, MAPS, WEAPONS } from "@block-shooter/shared";
+import { GRAVITY, MAPS, WEAPONS, pickVoteMaps } from "@block-shooter/shared";
 
 const PORT = Number(envValid.PORT) || 9208;
 
@@ -505,6 +505,16 @@ async function startServer() {
         matchData.matchState = "ended";
         logger.info("match has ended!");
 
+        // start end of match two card map vote
+        const voteOptions = pickVoteMaps(envValid.NODE_ENV === "production");
+        mapVotes.clear();
+        matchData.mapVote = {
+          active: true,
+          options: voteOptions,
+          counts: { [voteOptions[0]]: 0, [voteOptions[1]]: 0 },
+          timeRemaining: 10,
+        };
+
         // flush completed match stats atomically for authenticated players
         const nowMs = Date.now();
         const winnerTeam =
@@ -548,13 +558,22 @@ async function startServer() {
           });
         }
 
-        // simple mvp reset: wait 5 seconds, then restart the match
+        // wait for map vote window then restart on winning map
         if (matchResetTimer) {
           clearTimeout(matchResetTimer);
         }
         matchResetTimer = setTimeout(() => {
           matchResetTimer = null;
-          // double check if everyone left during the 5-second scoreboard screen
+          // pick map with most votes defaulting to first option
+          const [optA, optB] = matchData.mapVote.options;
+          const votesA = matchData.mapVote.counts[optA] ?? 0;
+          const votesB = matchData.mapVote.counts[optB] ?? 0;
+          const winnerMapId = votesB > votesA ? optB : optA;
+          matchData.mapId = winnerMapId;
+          matchData.mapVote.active = false;
+          matchData.mapVote.timeRemaining = 0;
+          mapVotes.clear();
+          // double check if everyone left during the scoreboard screen
           matchData.matchState = players.size > 0 ? "playing" : "waiting";
           matchData.timeRemaining = 240;
           matchData.teamScores = { red: 0, blue: 0 };

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { GAME_MODES } from "@block-shooter/shared";
 import { useGameStore } from "../../../stores/useGameStore";
 
 const ScoreboardUI = () => {
   const players = useGameStore((state) => state.players);
   const localId = useGameStore((state) => state.localId);
   const matchState = useGameStore((state) => state.matchState);
+  const mode = useGameStore((state) => state.mode);
   const isLocked = useGameStore((state) => state.isLocked);
 
   const [isHoldingTab, setIsHoldingTab] = useState(false);
@@ -44,13 +46,11 @@ const ScoreboardUI = () => {
   }));
 
   // sort players by kills highest first
-  const redTeam = allPlayers
-    .filter((p) => p.team === "red")
-    .sort((a, b) => b.kills - a.kills);
+  const sortedAll = [...allPlayers].sort((a, b) => b.kills - a.kills);
+  const isTeamBased = GAME_MODES[mode]?.teamBased ?? true;
 
-  const blueTeam = allPlayers
-    .filter((p) => p.team === "blue")
-    .sort((a, b) => b.kills - a.kills);
+  const redTeam = sortedAll.filter((p) => p.team === "red");
+  const blueTeam = sortedAll.filter((p) => p.team === "blue");
 
   // helper to render team table
   const renderTeamTable = (
@@ -149,8 +149,19 @@ const ScoreboardUI = () => {
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center p-8 pointer-events-none">
       <div className="w-full max-w-4xl flex flex-col md:flex-row gap-4 bg-black/40 p-4 backdrop-blur-sm shadow-2xl">
-        {renderTeamTable("Red", redTeam, "border-red-500", "text-red-500")}
-        {renderTeamTable("Blue", blueTeam, "border-blue-500", "text-blue-500")}
+        {isTeamBased ? (
+          <>
+            {renderTeamTable("Red", redTeam, "border-red-500", "text-red-500")}
+            {renderTeamTable("Blue", blueTeam, "border-blue-500", "text-blue-500")}
+          </>
+        ) : (
+          renderTeamTable(
+            GAME_MODES[mode]?.name || "Free For All",
+            sortedAll,
+            "border-white",
+            "text-white",
+          )
+        )}
       </div>
     </div>
   );
