@@ -12,6 +12,7 @@ import { useGameStore } from "../../stores/useGameStore";
 import { FOV } from "../../utils/tunablesClient";
 import AdsVignette from "./AdsVigette";
 import ArenaGeometry from "./ArenaGeometry";
+import BulletTracers from "./BulletTracers";
 import LocalPlayer from "./LocalPlayer";
 import NetworkManager from "./NetworkManager";
 import RemotePlayers from "./RemotePlayers";
@@ -63,6 +64,8 @@ const PrimaryScene = () => {
         <RemotePlayers />
         {/* something to stand on */}
         <ArenaGeometry />
+        {/* lightweight shot tracers */}
+        <BulletTracers />
       </>
     </>
   );
