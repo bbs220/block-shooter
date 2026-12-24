@@ -22,17 +22,17 @@ const REMOTE_WEAPON_TRANSFORMS: Record<
   }
 > = {
   assaultRifle: {
-    position: [0, -0.4, 0.1],
+    position: [-0.0006, -0.4501, 0.0243],
     rotation: [-90, 0, 180],
     scale: 0.3,
   },
   pistol: {
-    position: [0, -0.4, 0.1],
+    position: [0.0003, -0.3913, 0.0683],
     rotation: [-90, 0, 180],
     scale: 0.3,
   },
   burstRifle: {
-    position: [0, -0.4, 0.1],
+    position: [0.0006, -0.3855, 0.0669],
     rotation: [-90, 0, 180],
     scale: 0.3,
   },

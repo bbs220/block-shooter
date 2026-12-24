@@ -38,13 +38,14 @@ const BulletTracers = () => {
       rightRef.current.crossVectors(dirRef.current, camera.up).normalize();
       upRef.current.crossVectors(rightRef.current, dirRef.current).normalize();
 
+      // refresh camera matrix before reading live muzzle world position
+      camera.updateMatrixWorld(true);
+      const muzzlePos = { x: 0, y: 0, z: 0 };
+      const hasMuzzle = combatState.getMuzzleWorldPos?.(muzzlePos) ?? false;
+
       // start tracer at exact weapon muzzle world position when available
-      const start = combatState.muzzleWorldPos.valid
-        ? new THREE.Vector3(
-            combatState.muzzleWorldPos.x,
-            combatState.muzzleWorldPos.y,
-            combatState.muzzleWorldPos.z,
-          )
+      const start = hasMuzzle
+        ? new THREE.Vector3(muzzlePos.x, muzzlePos.y, muzzlePos.z)
         : camera.position
             .clone()
             .addScaledVector(dirRef.current, 0.75)
