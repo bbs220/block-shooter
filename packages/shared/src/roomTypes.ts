@@ -18,6 +18,7 @@ export type RoomSummary = {
   mode: GameMode;
   mapId: string;
   region: RoomRegion;
+  bots: number;
   playerCount: number;
   maxPlayers: number;
   hostName: string;
@@ -30,4 +31,5 @@ export type CreateRoomRequest = {
   region: RoomRegion;
   mapId: string;
   mode: GameMode;
+  bots: number;
 };

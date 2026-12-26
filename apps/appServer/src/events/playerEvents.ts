@@ -471,6 +471,7 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
       }
     }
 
+    const isTeamMode = matchData.mode === "tdm" || matchData.mode === "ctp";
     hit = world.castRay(
       ray,
       range,
@@ -479,6 +480,13 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
       undefined,
       undefined,
       shooter.body,
+      (collider) => {
+        if (!isTeamMode) return true;
+        const targetId = collider.parent()?.userData?.id;
+        if (!targetId || targetId === id) return true;
+        const target = players.get(targetId);
+        return !(target && target.team === shooter.team);
+      },
     );
   } finally {
     if (savedPositions.length > 0) {

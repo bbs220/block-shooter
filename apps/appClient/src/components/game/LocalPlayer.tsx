@@ -310,6 +310,13 @@ const LocalPlayer = () => {
       }
     }
 
+    // ignore movement and firing while eliminated
+    if (me?.isDead) {
+      combatState.isShooting = false;
+      combatState.isAiming = false;
+      return;
+    }
+
     if (slideTimer.current > 0) slideTimer.current -= delta;
     if (slideCooldown.current > 0) slideCooldown.current -= delta;
     const isSliding = slideTimer.current > 0;

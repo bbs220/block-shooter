@@ -30,6 +30,7 @@ const LobbiesPage = () => {
   const [mapId, setMapId] = useState<string>(availableMapIds[0]);
   const [mode, setMode] = useState<GameMode>("tdm");
   const [region, setRegion] = useState<RoomRegion>("global");
+  const [bots, setBots] = useState<number>(0);
   const [isPrivate, setIsPrivate] = useState(false);
   const [creating, setCreating] = useState(false);
 
@@ -105,6 +106,7 @@ const LobbiesPage = () => {
           region,
           mapId,
           mode,
+          bots,
         }),
       });
       if (!res.ok) {
@@ -266,6 +268,27 @@ const LobbiesPage = () => {
                   {ROOM_REGIONS.map((r) => (
                     <option key={r} value={r}>
                       {r.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="lobby-bots"
+                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                >
+                  Bots
+                </label>
+                <select
+                  id="lobby-bots"
+                  value={bots}
+                  onChange={(e) => setBots(Number(e.target.value))}
+                  className="w-full px-3 py-2 bg-black/60 border-2 border-white/20 text-white text-xs uppercase tracking-widest focus:border-white focus:outline-none"
+                >
+                  {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                    <option key={n} value={n}>
+                      {n === 0 ? "No Bots" : `${n} ${n === 1 ? "Bot" : "Bots"}`}
                     </option>
                   ))}
                 </select>

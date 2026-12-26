@@ -67,6 +67,7 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
       <mesh
         position={[currentMap.floor.x, currentMap.floor.y, currentMap.floor.z]}
         receiveShadow
+        userData={{ isMapSurface: true }}
       >
         <boxGeometry
           args={[
@@ -91,6 +92,7 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
             position={[wall.x, wall.y, wall.z]}
             receiveShadow
             castShadow
+            userData={{ isMapSurface: true }}
           >
             <boxGeometry args={[wall.width, wall.height, wall.depth]} />
             {isPerimeter ? (

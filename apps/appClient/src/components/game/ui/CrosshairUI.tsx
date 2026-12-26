@@ -75,7 +75,7 @@ const CrosshairUI = () => {
     });
   }, [isReloading]);
 
-  if (!isLocked || matchState === "ended" || isHoldingTab) return null;
+  if (!isLocked || matchState === "ended" || isHoldingTab || me?.isDead) return null;
 
   return (
     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-50">

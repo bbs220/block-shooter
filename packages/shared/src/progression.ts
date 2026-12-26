@@ -1,7 +1,8 @@
 import type { CareerSummary, WeaponCareerStat } from "./careerTypes.js";
 
 export const XP_RULES = {
-  kill: 100,
+  kill: 50,
+  elim: 25,
   win: 250,
   matchPlayed: 100,
   hit: 2,

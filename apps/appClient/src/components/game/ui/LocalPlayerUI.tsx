@@ -29,6 +29,18 @@ const LocalPlayerUI = () => {
 
   return (
     <div className="absolute inset-0 pointer-events-none p-4 flex flex-col justify-end z-10">
+      {me.isDead && (
+        <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm font-mono pointer-events-none">
+          <div className="border-4 border-red-500/70 bg-black/80 px-10 py-6 text-center flex flex-col gap-2">
+            <span className="text-3xl font-black uppercase tracking-[0.25em] text-red-500">
+              Eliminated
+            </span>
+            <span className="text-xs font-bold uppercase tracking-widest text-gray-300">
+              Respawning...
+            </span>
+          </div>
+        </div>
+      )}
       <div className="flex justify-between items-end w-full">
         <div className="flex flex-col gap-2">
           <div className="flex gap-1 border-4 border-white/20">
@@ -36,13 +48,15 @@ const LocalPlayerUI = () => {
               const isActive = i * (maxHealth / healthSegments) < displayHealth;
               const isLowHealth = displayHealth <= 30;
 
-              if (!isActive) return null;
-
               return (
                 <div
                   key={i}
                   className={`h-5 w-6 border-b-4 border-black/40 transition-colors duration-200 ${
-                    isLowHealth ? "bg-red-500" : "bg-white"
+                    !isActive
+                      ? "bg-white/10"
+                      : isLowHealth
+                        ? "bg-red-500"
+                        : "bg-white"
                   }`}
                 />
               );

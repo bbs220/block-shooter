@@ -27,7 +27,11 @@ const BulletDecals = () => {
 
       const hits = raycasterRef.current
         .intersectObjects(scene.children, true)
-        .filter((h) => h.object instanceof THREE.Mesh && h.object.receiveShadow);
+        .filter(
+          (h) =>
+            h.object instanceof THREE.Mesh &&
+            h.object.userData?.isMapSurface === true,
+        );
 
       if (hits.length === 0) return;
       const hit = hits[0];
