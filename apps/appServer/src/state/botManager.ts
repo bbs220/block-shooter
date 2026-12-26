@@ -30,6 +30,7 @@ export function spawnBot(world: RAPIER.World, index: number): string {
     .setTranslation(spawn.x, spawnY, spawn.z)
     .lockRotations();
   const body = world.createRigidBody(bodyDesc);
+  body.userData = { id };
   const colliderDesc = RAPIER.ColliderDesc.capsule(
     PLAYER_CONFIG.HALF_HEIGHT,
     PLAYER_CONFIG.RADIUS,
