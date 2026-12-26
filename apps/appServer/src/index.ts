@@ -582,6 +582,13 @@ async function startServer() {
       logger.info("players detected, starting match!");
     }
 
+    if (matchData.matchState === "ended" && matchData.mapVote.active) {
+      matchData.mapVote.timeRemaining = Math.max(
+        0,
+        matchData.mapVote.timeRemaining - 1,
+      );
+    }
+
     // tick the clock down if we are actively playing
     if (matchData.matchState === "playing") {
       matchData.timeRemaining -= 1;

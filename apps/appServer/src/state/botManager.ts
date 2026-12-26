@@ -1,0 +1,195 @@
+import RAPIER from "@dimforge/rapier3d-compat";
+import { PLAYER_CONFIG, WEAPONS } from "@block-shooter/shared";
+import { players, matchData } from "./gameState.js";
+import { getRandomSpawn } from "../utils/helpers.js";
+import type { ServerPlayerState } from "../types/typesSource.js";
+
+type BotMeta = {
+  id: string;
+  lastX: number;
+  lastZ: number;
+  stuckTicks: number;
+  strafeDir: 1 | -1;
+  strafeTimer: number;
+  fireCooldown: number;
+};
+
+const botMetas = new Map<string, BotMeta>();
+const BOT_NAMES = ["UNIT-01", "UNIT-02", "UNIT-03", "UNIT-04", "UNIT-05", "UNIT-06"];
+
+// create a smart bot player backed by a rapier rigidbody
+export function spawnBot(world: RAPIER.World, index: number): string {
+  const id = `bot-${index}`;
+  if (players.has(id)) return id;
+
+  const team: "red" | "blue" = index % 2 === 0 ? "red" : "blue";
+  const spawn = getRandomSpawn(team);
+
+  const bodyDesc = RAPIER.RigidBodyDesc.dynamic()
+    .setTranslation(spawn.x, spawn.y, spawn.z)
+    .lockRotations();
+  const body = world.createRigidBody(bodyDesc);
+  const colliderDesc = RAPIER.ColliderDesc.capsule(
+    PLAYER_CONFIG.HALF_HEIGHT,
+    PLAYER_CONFIG.RADIUS,
+  );
+  world.createCollider(colliderDesc, body);
+
+  const botPlayer: ServerPlayerState = {
+    name: BOT_NAMES[(index - 1) % BOT_NAMES.length],
+    color: team === "red" ? "#ef4444" : "#3b82f6",
+    team,
+    x: spawn.x,
+    y: spawn.y,
+    z: spawn.z,
+    yaw: 0,
+    pitch: 0,
+    health: 100,
+    isDead: false,
+    kills: 0,
+    deaths: 0,
+    ping: 0,
+    currentWeapon: "assaultRifle",
+    ammo: WEAPONS.assaultRifle.magSize,
+    isReloading: false,
+    body,
+    input: {
+      forward: false,
+      backward: false,
+      left: false,
+      right: false,
+      sprint: false,
+      jump: false,
+      aiming: false,
+    },
+    magazines: {
+      assaultRifle: WEAPONS.assaultRifle.magSize,
+      pistol: WEAPONS.pistol.magSize,
+      burstRifle: WEAPONS.burstRifle.magSize,
+    },
+    lastShotTime: 0,
+    reloadTimer: null,
+    respawnTimer: null,
+    lastProcessedSeq: 0,
+    rttMs: 0,
+    positionHistory: [],
+    matchJoinedAt: Date.now(),
+    matchShotsFired: 0,
+    matchShotsHit: 0,
+    matchDamageDealt: 0,
+    matchWeaponStats: {
+      assaultRifle: { shots: 0, hits: 0, damage: 0, kills: 0 },
+      pistol: { shots: 0, hits: 0, damage: 0, kills: 0 },
+      burstRifle: { shots: 0, hits: 0, damage: 0, kills: 0 },
+    },
+  };
+
+  players.set(id, botPlayer);
+  botMetas.set(id, {
+    id,
+    lastX: spawn.x,
+    lastZ: spawn.z,
+    stuckTicks: 0,
+    strafeDir: Math.random() > 0.5 ? 1 : -1,
+    strafeTimer: 0,
+    fireCooldown: 0,
+  });
+  return id;
+}
+
+// remove all active bots and clean up their physics bodies
+export function clearBots(world: RAPIER.World): void {
+  for (const id of botMetas.keys()) {
+    const p = players.get(id);
+    if (p?.body) {
+      world.removeRigidBody(p.body);
+    }
+    if (p?.reloadTimer) clearTimeout(p.reloadTimer);
+    if (p?.respawnTimer) clearTimeout(p.respawnTimer);
+    players.delete(id);
+  }
+  botMetas.clear();
+}
+
+// step steering and stuck avoidance for all bots
+export function updateBots(
+  dt: number,
+  onShoot: (botId: string, dir: { x: number; y: number; z: number }) => void,
+): void {
+  if (matchData.matchState !== "playing") return;
+
+  for (const meta of botMetas.values()) {
+    const bot = players.get(meta.id);
+    if (!bot || bot.isDead || !bot.body) continue;
+
+    // find nearest living enemy
+    let target: ServerPlayerState | null = null;
+    let bestDist = Infinity;
+    for (const [otherId, other] of players.entries()) {
+      if (otherId === meta.id || other.isDead) continue;
+      if (matchData.mode === "tdm" || matchData.mode === "ctp") {
+        if (other.team === bot.team) continue;
+      }
+      const d = Math.hypot(other.x - bot.x, other.z - bot.z);
+      if (d < bestDist) {
+        bestDist = d;
+        target = other;
+      }
+    }
+
+    if (!target) {
+      bot.input.forward = false;
+      bot.input.left = false;
+      bot.input.right = false;
+      continue;
+    }
+
+    const dx = target.x - bot.x;
+    const dy = target.y - bot.y;
+    const dz = target.z - bot.z;
+    const horiz = Math.max(0.01, Math.hypot(dx, dz));
+
+    bot.yaw = Math.atan2(-dx, -dz);
+    bot.pitch = Math.atan2(dy, horiz);
+
+    // detect getting stuck against cover blocks and steer around
+    const moved = Math.hypot(bot.x - meta.lastX, bot.z - meta.lastZ);
+    meta.lastX = bot.x;
+    meta.lastZ = bot.z;
+    if (moved < 0.02) {
+      meta.stuckTicks += 1;
+      if (meta.stuckTicks > 20) {
+        meta.strafeDir = meta.strafeDir === 1 ? -1 : 1;
+        meta.stuckTicks = 0;
+        const vel = bot.body.linvel();
+        if (Math.abs(vel.y) < 0.1) {
+          bot.body.setLinvel({ x: vel.x, y: 7.5, z: vel.z }, true);
+        }
+      }
+    } else {
+      meta.stuckTicks = 0;
+    }
+
+    meta.strafeTimer -= dt;
+    if (meta.strafeTimer <= 0) {
+      meta.strafeTimer = 1.2 + Math.random() * 1.5;
+      meta.strafeDir = Math.random() > 0.5 ? 1 : -1;
+    }
+
+    bot.input.forward = bestDist > 6;
+    bot.input.left = meta.strafeDir === -1;
+    bot.input.right = meta.strafeDir === 1;
+
+    // periodic shooting with slight accuracy spread
+    meta.fireCooldown -= dt;
+    if (meta.fireCooldown <= 0 && bestDist < 45) {
+      meta.fireCooldown = 0.55 + Math.random() * 0.4;
+      const spread = 0.06;
+      const dirX = dx / horiz + (Math.random() - 0.5) * spread;
+      const dirY = dy / bestDist + (Math.random() - 0.5) * spread;
+      const dirZ = dz / horiz + (Math.random() - 0.5) * spread;
+      const len = Math.hypot(dirX, dirY, dirZ) || 1;
+      onShoot(meta.id, { x: dirX / len, y: dirY / len, z: dirZ / len });
+    }
+  }
+}

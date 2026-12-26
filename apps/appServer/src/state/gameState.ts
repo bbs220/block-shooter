@@ -49,11 +49,14 @@ export const getFullState = () => {
     safePlayers[id] = publicPlayerData;
   });
 
-  // bundle the payload
+  // omit unused mode payloads to reduce socket packet size
+  const { capturePoints, mapVote, ...coreMatchData } = matchData;
   return {
     t: Date.now(),
     players: safePlayers,
-    ...matchData,
+    ...coreMatchData,
+    ...(matchData.mode === "ctp" ? { capturePoints } : {}),
+    ...(mapVote.active ? { mapVote } : {}),
   };
 };
 
