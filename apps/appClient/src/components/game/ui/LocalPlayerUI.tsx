@@ -48,13 +48,15 @@ const LocalPlayerUI = () => {
               const isActive = i * (maxHealth / healthSegments) < displayHealth;
               const isLowHealth = displayHealth <= 30;
 
-              if (!isActive) return null;
-
               return (
                 <div
                   key={i}
                   className={`h-5 w-6 border-b-4 border-black/40 transition-colors duration-200 ${
-                    isLowHealth ? "bg-red-500" : "bg-white"
+                    !isActive
+                      ? "bg-white/10"
+                      : isLowHealth
+                        ? "bg-red-500"
+                        : "bg-white"
                   }`}
                 />
               );
