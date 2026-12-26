@@ -115,7 +115,8 @@ export function clearBots(world: RAPIER.World): void {
 // step steering and stuck avoidance for all bots
 export function updateBots(
   dt: number,
-  onShoot: (botId: string, dir: { x: number; y: number; z: number }) => void,
+  onShoot: (botId: string, aim: { yaw: number; pitch: number }) => void,
+  onReload?: (botId: string) => void,
 ): void {
   if (matchData.matchState !== "playing") return;
 
@@ -181,16 +182,20 @@ export function updateBots(
     bot.input.left = meta.strafeDir === -1;
     bot.input.right = meta.strafeDir === 1;
 
+    // auto reload when bot magazine is empty
+    if (bot.ammo <= 0 && !bot.isReloading) {
+      onReload?.(meta.id);
+    }
+
     // periodic shooting with slight accuracy spread
     meta.fireCooldown -= dt;
-    if (meta.fireCooldown <= 0 && bestDist < 45) {
+    if (meta.fireCooldown <= 0 && bestDist < 45 && !bot.isReloading) {
       meta.fireCooldown = 0.55 + Math.random() * 0.4;
-      const spread = 0.06;
-      const dirX = dx / horiz + (Math.random() - 0.5) * spread;
-      const dirY = dy / bestDist + (Math.random() - 0.5) * spread;
-      const dirZ = dz / horiz + (Math.random() - 0.5) * spread;
-      const len = Math.hypot(dirX, dirY, dirZ) || 1;
-      onShoot(meta.id, { x: dirX / len, y: dirY / len, z: dirZ / len });
+      const spread = 0.08;
+      onShoot(meta.id, {
+        yaw: bot.yaw + (Math.random() - 0.5) * spread,
+        pitch: bot.pitch + (Math.random() - 0.5) * spread,
+      });
     }
   }
 }

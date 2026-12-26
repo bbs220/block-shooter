@@ -452,9 +452,15 @@ async function startServer() {
 
   function stepSimulation() {
     // step smart bots before applying authoritative movement
-    updateBots(fixedDtMs / 1000, (botId, dir) => {
-      handleShoot(botId, dir, io);
-    });
+    updateBots(
+      fixedDtMs / 1000,
+      (botId, aim) => {
+        handleShoot(botId, aim, io);
+      },
+      (botId) => {
+        handleReload(botId);
+      },
+    );
 
     // apply authoritative player movement intents before stepping physics
     applyPlayerMovement();
