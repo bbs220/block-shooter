@@ -63,14 +63,14 @@ const RemoteWeapon = ({ weaponId }: { weaponId: string }) => {
 };
 
 // pure visual robot component
-const HoverBotModel = ({
+export const HoverBotModel = ({
   pos,
   pitchRef,
   mainColor,
   glowColor,
 }: {
-  pos: PlayerState;
-  pitchRef: MutableRefObject<number>;
+  pos: { x: number; currentWeapon?: string };
+  pitchRef?: MutableRefObject<number>;
   mainColor: string;
   glowColor: string;
 }) => {
@@ -85,7 +85,7 @@ const HoverBotModel = ({
     // clamp pitch to max 85 degrees to prevent neck snapping
     const maxPitch = Math.PI / 2.2;
     const targetPitch = THREE.MathUtils.clamp(
-      -(pitchRef.current || 0),
+      -(pitchRef?.current || 0),
       -maxPitch,
       maxPitch,
     );

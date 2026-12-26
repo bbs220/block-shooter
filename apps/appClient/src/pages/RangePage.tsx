@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, Suspense } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Clone, PerspectiveCamera, PointerLockControls, useGLTF } from "@react-three/drei";
+import { PerspectiveCamera, PointerLockControls } from "@react-three/drei";
 import * as THREE from "three";
 import useSound from "use-sound";
 import {
@@ -10,17 +10,19 @@ import {
   WEAPONS,
   type WeaponId,
 } from "@block-shooter/shared";
-import { RotateCw } from "lucide-react";
 import ArenaGeometry from "../components/game/ArenaGeometry";
 import BulletDecals from "../components/game/BulletDecals";
 import SkyBox from "../components/game/SkyBox";
 import WeaponViewModel from "../components/game/WeaponViewModel";
+import { HoverBotModel } from "../components/game/RemotePlayers";
+import CrosshairUI from "../components/game/ui/CrosshairUI";
+import RemotePlayersUI from "../components/game/ui/RemotePlayersUI";
 import AccountGate from "../components/AccountGate";
 import { CanvasErrorBoundary } from "../components/game/CanvasErrorBoundary";
 import { useSession } from "../lib/authClient";
 import { useAppStore } from "../stores/useAppStore";
 import { useGameStore } from "../stores/useGameStore";
-import { iconBank, modelsBank, soundBank } from "../utils/assetPaths";
+import { iconBank, soundBank } from "../utils/assetPaths";
 import { combatState } from "../utils/inputStates";
 
 const GROUND_Y = PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS;
@@ -90,7 +92,6 @@ const RangeScene = ({
   onKill,
 }: RangeSceneProps) => {
   const { camera } = useThree();
-  const { scene: robotScene } = useGLTF(modelsBank.robot);
   const sensitivity = useAppStore((s) => s.settings.sensitivity);
   const baseFov = useAppStore((s) => s.settings.fov);
 
@@ -118,6 +119,7 @@ const RangeScene = ({
   const targetGroupsRef = useRef<Record<string, THREE.Group | null>>({});
   const targetBarRefs = useRef<Record<string, THREE.Mesh | null>>({});
   const targetHpRef = useRef<Record<string, number>>({});
+  const [targetHps, setTargetHps] = useState<Record<string, number>>({});
   const targetRespawnRef = useRef<Record<string, number>>({});
   const targetPhaseRef = useRef(0);
   const raycasterRef = useRef(new THREE.Raycaster());
@@ -254,6 +256,7 @@ const RangeScene = ({
       const targetId = hits[0].object.userData.targetId as string;
       const hp = (targetHpRef.current[targetId] ?? 100) - weapon.damage;
       targetHpRef.current[targetId] = Math.max(0, hp);
+      setTargetHps((prev) => ({ ...prev, [targetId]: Math.max(0, hp) }));
       gotHit = true;
       dmg = weapon.damage;
       if (hp <= 0) {
@@ -349,6 +352,7 @@ const RangeScene = ({
       if (!mesh) continue;
       if (!mesh.visible && targetRespawnRef.current[t.id] <= now) {
         targetHpRef.current[t.id] = 100;
+        setTargetHps((prev) => ({ ...prev, [t.id]: 100 }));
         mesh.visible = true;
         if (grp) grp.visible = true;
         const bar = targetBarRefs.current[t.id];
@@ -431,22 +435,34 @@ const RangeScene = ({
             ref={(el) => {
               targetGroupsRef.current[t.id] = el;
             }}
-            position={[t.baseX, t.baseY - 1.5, t.baseZ]}
+            position={[t.baseX, t.baseY - 0.5, t.baseZ]}
+            rotation={[0, Math.PI, 0]}
           >
-            <Clone object={robotScene} scale={0.55} />
-            <mesh position={[0, 2.85, 0]}>
-              <planeGeometry args={[1.2, 0.14]} />
-              <meshBasicMaterial color="#0b0b0d" />
-            </mesh>
-            <mesh
-              ref={(el) => {
-                targetBarRefs.current[t.id] = el;
-              }}
-              position={[0, 2.85, 0.01]}
-            >
-              <planeGeometry args={[1.1, 0.09]} />
-              <meshBasicMaterial color={t.color} />
-            </mesh>
+            <HoverBotModel
+              pos={{ x: t.baseX, currentWeapon: "assaultRifle" }}
+              mainColor={t.color === "#ef4444" ? "#ff4444" : "#4444ff"}
+              glowColor={t.color === "#ef4444" ? "#ff8888" : "#8888ff"}
+            />
+            {(targetHps[t.id] ?? 100) > 0 && (
+              <RemotePlayersUI
+                player={{
+                  name: t.label,
+                  color: t.color,
+                  team: t.color === "#ef4444" ? "red" : "blue",
+                  x: t.baseX,
+                  y: t.baseY,
+                  z: t.baseZ,
+                  yaw: 0,
+                  pitch: 0,
+                  health: targetHps[t.id] ?? 100,
+                  isDead: false,
+                  kills: 0,
+                  deaths: 0,
+                  ping: 0,
+                  currentWeapon: "assaultRifle",
+                }}
+              />
+            )}
           </group>
         </group>
       ))}
@@ -481,7 +497,6 @@ const RangePage = () => {
       (user as { isAnonymous?: boolean }).isAnonymous,
   );
   const masterVolume = useAppStore((s) => s.settings.masterVolume);
-  const crosshairColor = useAppStore((s) => s.settings.crosshairColor);
   const [isLocked, setLockedState] = useState(false);
   const setStoreLocked = useGameStore((s) => s.setLocked);
   const setLocked = (locked: boolean) => {
@@ -660,29 +675,7 @@ const RangePage = () => {
         </div>
       </div>
 
-      {isLocked && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-40">
-          <div
-            className={`relative flex items-center justify-center transition-opacity duration-200 ${
-              stats.isReloading ? "opacity-0" : "opacity-100"
-            }`}
-          >
-            <span className="absolute w-3 h-0.5 -translate-x-2.5" style={{ backgroundColor: crosshairColor }} />
-            <span className="absolute w-3 h-0.5 translate-x-2.5" style={{ backgroundColor: crosshairColor }} />
-            <span className="absolute h-3 w-0.5 -translate-y-2.5" style={{ backgroundColor: crosshairColor }} />
-            <span className="absolute h-3 w-0.5 translate-y-2.5" style={{ backgroundColor: crosshairColor }} />
-            <span className="absolute w-1 h-1" style={{ backgroundColor: crosshairColor }} />
-          </div>
-          {stats.isReloading && (
-            <RotateCw
-              size={24}
-              strokeWidth={2.5}
-              className="text-white animate-spin"
-              style={{ animationDuration: "1s" }}
-            />
-          )}
-        </div>
-      )}
+      <CrosshairUI />
 
       <div
         className={`absolute inset-0 flex items-center justify-center z-40 pointer-events-none transition-opacity duration-300 ${
