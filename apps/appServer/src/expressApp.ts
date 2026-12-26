@@ -331,6 +331,7 @@ const createRoomSchema = z.object({
   isPrivate: z.boolean(),
   region: z.enum(ROOM_REGIONS),
   mode: z.enum(GAME_MODE_IDS).default("tdm"),
+  bots: z.number().int().min(0).max(6).default(0),
   mapId: z
     .string()
     .refine((id) => allowedMapIds.includes(id), {
@@ -368,6 +369,7 @@ expressApp.post(
       region: parsed.data.region,
       mapId: parsed.data.mapId,
       mode: parsed.data.mode,
+      bots: parsed.data.bots,
       hostName,
     });
     if (!room) {

@@ -24,9 +24,10 @@ export function spawnBot(world: RAPIER.World, index: number): string {
 
   const team: "red" | "blue" = index % 2 === 0 ? "red" : "blue";
   const spawn = getRandomSpawn(team);
+  const spawnY = PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS + 0.5;
 
   const bodyDesc = RAPIER.RigidBodyDesc.dynamic()
-    .setTranslation(spawn.x, spawn.y, spawn.z)
+    .setTranslation(spawn.x, spawnY, spawn.z)
     .lockRotations();
   const body = world.createRigidBody(bodyDesc);
   const colliderDesc = RAPIER.ColliderDesc.capsule(
@@ -40,7 +41,7 @@ export function spawnBot(world: RAPIER.World, index: number): string {
     color: team === "red" ? "#ef4444" : "#3b82f6",
     team,
     x: spawn.x,
-    y: spawn.y,
+    y: spawnY,
     z: spawn.z,
     yaw: 0,
     pitch: 0,

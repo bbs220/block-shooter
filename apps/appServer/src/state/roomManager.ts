@@ -15,6 +15,7 @@ type RoomRecord = {
   mode: GameMode;
   mapId: string;
   region: RoomRegion;
+  bots: number;
   hostName: string;
   createdAt: number;
   members: Set<string>;
@@ -33,6 +34,7 @@ rooms.set(DEFAULT_ROOM_CODE, {
   mode: "tdm",
   mapId: DEFAULT_MAP_ID,
   region: "global",
+  bots: 0,
   hostName: "System",
   createdAt: Date.now(),
   members: new Set<string>(),
@@ -58,6 +60,7 @@ function toSummary(room: RoomRecord): RoomSummary {
     mode: room.mode,
     mapId: room.mapId,
     region: room.region,
+    bots: room.bots,
     playerCount: room.members.size,
     maxPlayers: ROOM_LIMITS.MAX_PLAYERS,
     hostName: room.hostName,
@@ -83,6 +86,7 @@ export function createRoom(input: {
   region: RoomRegion;
   mapId: string;
   mode: GameMode;
+  bots?: number;
   hostName: string;
 }): RoomSummary | null {
   if (rooms.size >= ROOM_LIMITS.MAX_ROOMS) {
@@ -96,6 +100,7 @@ export function createRoom(input: {
     mode: input.mode,
     mapId: input.mapId,
     region: input.region,
+    bots: Math.max(0, Math.min(6, input.bots ?? 0)),
     hostName: input.hostName,
     createdAt: Date.now(),
     members: new Set<string>(),

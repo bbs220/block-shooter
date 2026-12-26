@@ -46,7 +46,15 @@ export const getFullState = () => {
       matchWeaponStats,
       ...publicPlayerData
     } = player;
-    safePlayers[id] = publicPlayerData;
+    // round transforms to shrink websocket json payload size
+    safePlayers[id] = {
+      ...publicPlayerData,
+      x: Math.round(publicPlayerData.x * 100) / 100,
+      y: Math.round(publicPlayerData.y * 100) / 100,
+      z: Math.round(publicPlayerData.z * 100) / 100,
+      yaw: Math.round(publicPlayerData.yaw * 1000) / 1000,
+      pitch: Math.round(publicPlayerData.pitch * 1000) / 1000,
+    };
   });
 
   // omit unused mode payloads to reduce socket packet size

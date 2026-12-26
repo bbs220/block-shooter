@@ -11,7 +11,8 @@ import {
   matchData,
   players,
 } from "./state/gameState.js";
-import { joinRoom, leaveRoom } from "./state/roomManager.js";
+import { joinRoom, leaveRoom, getRoomSummary } from "./state/roomManager.js";
+import { clearBots, spawnBot, updateBots } from "./state/botManager.js";
 import {
   applyPlayerMovement,
   handleConnection,
@@ -282,6 +283,13 @@ async function startServer() {
     }
     void socket.join(roomCode);
 
+    const roomInfo = getRoomSummary(roomCode);
+    if (roomInfo && roomInfo.bots > 0) {
+      for (let i = 1; i <= roomInfo.bots; i++) {
+        spawnBot(world, i);
+      }
+    }
+
     if (envValid.NODE_ENV !== "production") {
       const requestedMode =
         typeof socket.handshake.query.mode === "string"
@@ -415,8 +423,15 @@ async function startServer() {
     socket.on("disconnect", (reason) => {
       clearInterval(rttInterval);
       activeRttIntervals.delete(rttInterval);
+      lastSelfStateJson.delete(socket.id);
       leaveRoom(socket.id);
       handleDisconnect(socket.id, reason);
+      const hasHuman = Array.from(players.keys()).some(
+        (id) => !id.startsWith("bot-"),
+      );
+      if (!hasHuman) {
+        clearBots(world);
+      }
     });
 
     socket.on("error", (err) => {
@@ -433,7 +448,14 @@ async function startServer() {
   let accumulatorMs = 0;
   let tickCount = 0;
 
+  const lastSelfStateJson = new Map<string, string>();
+
   function stepSimulation() {
+    // step smart bots before applying authoritative movement
+    updateBots(fixedDtMs / 1000, (botId, dir) => {
+      handleShoot(botId, dir, io);
+    });
+
     // apply authoritative player movement intents before stepping physics
     applyPlayerMovement();
 
@@ -511,10 +533,13 @@ async function startServer() {
     if (tickCount % broadcastEveryTicks === 0) {
       io.emit("state", getFullState());
       players.forEach((_p, id) => {
+        if (id.startsWith("bot-")) return;
         const selfState = getSelfState(id);
-        if (selfState) {
-          io.to(id).emit("self_state", selfState);
-        }
+        if (!selfState) return;
+        const serialized = JSON.stringify(selfState);
+        if (lastSelfStateJson.get(id) === serialized) return;
+        lastSelfStateJson.set(id, serialized);
+        io.to(id).emit("self_state", selfState);
       });
     }
   }
