@@ -35,7 +35,12 @@ export function spawnBot(world: RAPIER.World, index: number): string {
     : index % 2 === 1
       ? "red"
       : "blue";
-  const spawn = getRandomSpawn(isSoloMode(matchData.mode) ? undefined : team);
+  const occupied = Array.from(players.values()).filter((pl) => !pl.isDead);
+  const spawn = getRandomSpawn(
+    isSoloMode(matchData.mode) ? undefined : team,
+    occupied,
+    matchData.mapId,
+  );
   const spawnY = PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS + 0.5;
 
   const bodyDesc = RAPIER.RigidBodyDesc.dynamic()

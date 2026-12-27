@@ -1,3 +1,5 @@
+import { MAPS } from "@block-shooter/shared";
+
 // helper to generate a random hex color
 export const getRandomColor = () =>
   "#" +
@@ -12,28 +14,60 @@ const nouns = ["scout", "soldier", "sniper", "tank", "pilot"];
 export const getRandomName = () =>
   `${adjectives[Math.floor(Math.random() * adjectives.length)]}-${nouns[Math.floor(Math.random() * nouns.length)]}-${Math.floor(Math.random() * 100)}`;
 
-// Define safe coordinates on opposite sides of your map
-const RED_SPAWNS = [
-  { x: -20, z: -20 },
-  { x: -22, z: -18 },
-  { x: -18, z: -22 },
-  { x: -20, z: -18 },
-];
+// build safe spawn coordinates scaled to the active map bounds
+function getMapSpawns(team?: "red" | "blue", mapId?: string) {
+  const map = (mapId && MAPS[mapId]) || MAPS["courtyard"];
+  const hx = Math.max(10, map.floor.width / 2 - 4);
+  const hz = Math.max(10, map.floor.depth / 2 - 4);
+  const rx = -hx * 0.72;
+  const bx = hx * 0.72;
+  const zOffsets = [-hz * 0.55, -hz * 0.18, hz * 0.18, hz * 0.55];
 
-const BLUE_SPAWNS = [
-  { x: 20, z: 20 },
-  { x: 22, z: 18 },
-  { x: 18, z: 22 },
-  { x: 20, z: 18 },
-];
+  const red = zOffsets.map((z) => ({ x: rx, z }));
+  const blue = zOffsets.map((z) => ({ x: bx, z }));
 
-// helper function to grab a random spawn
-export function getRandomSpawn(team?: "red" | "blue") {
-  const spawns =
-    team === "red"
-      ? RED_SPAWNS
-      : team === "blue"
-        ? BLUE_SPAWNS
-        : [...RED_SPAWNS, ...BLUE_SPAWNS];
-  return spawns[Math.floor(Math.random() * spawns.length)];
+  return team === "red" ? red : team === "blue" ? blue : [...red, ...blue];
+}
+
+// helper function to grab a safe random spawn avoiding occupied positions
+export function getRandomSpawn(
+  team?: "red" | "blue",
+  occupied: Array<{ x: number; z: number }> = [],
+  mapId?: string,
+) {
+  const spawns = getMapSpawns(team, mapId);
+  if (occupied.length === 0) {
+    return spawns[Math.floor(Math.random() * spawns.length)];
+  }
+
+  const minClearanceSq = 4 * 4;
+  const free = spawns.filter((s) =>
+    occupied.every((o) => {
+      const dx = s.x - o.x;
+      const dz = s.z - o.z;
+      return dx * dx + dz * dz >= minClearanceSq;
+    }),
+  );
+
+  if (free.length > 0) {
+    return free[Math.floor(Math.random() * free.length)];
+  }
+
+  // fallback to the spawn farthest from the nearest living player or bot
+  let bestSpawn = spawns[0];
+  let bestMinDistSq = -1;
+  for (const s of spawns) {
+    let nearestSq = Infinity;
+    for (const o of occupied) {
+      const dx = s.x - o.x;
+      const dz = s.z - o.z;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < nearestSq) nearestSq = dSq;
+    }
+    if (nearestSq > bestMinDistSq) {
+      bestMinDistSq = nearestSq;
+      bestSpawn = s;
+    }
+  }
+  return bestSpawn;
 }

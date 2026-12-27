@@ -802,7 +802,10 @@ async function startServer() {
             p.ammo = p.magazines[p.currentWeapon];
 
             // teleport everyone back to a proper team spawn point
-            const newSpawn = getRandomSpawn(p.team);
+            const occupied = Array.from(players.values()).filter(
+            (pl) => pl !== p && !pl.isDead,
+          );
+          const newSpawn = getRandomSpawn(p.team, occupied, matchData.mapId);
             p.x = newSpawn.x;
             p.y = 10.0;
             p.z = newSpawn.z;

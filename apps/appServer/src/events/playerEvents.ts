@@ -217,7 +217,10 @@ export function scheduleRespawn(id: string, delayMs: number = 3000) {
         p.magazines[p.currentWeapon] = weapon.magSize;
       }
 
-      const newSpawn = getRandomSpawn(p.team);
+      const occupied = Array.from(players.values()).filter(
+        (pl) => pl !== p && !pl.isDead,
+      );
+      const newSpawn = getRandomSpawn(p.team, occupied, matchData.mapId);
       p.x = newSpawn.x;
       p.y = 10.0;
       p.z = newSpawn.z;
@@ -263,7 +266,8 @@ export function handleConnection(socket: Socket) {
   });
 
   const assignedTeam = blueCount <= redCount ? "blue" : "red";
-  const spawnPoint = getRandomSpawn(assignedTeam);
+  const occupied = Array.from(players.values()).filter((pl) => !pl.isDead);
+  const spawnPoint = getRandomSpawn(assignedTeam, occupied, matchData.mapId);
   const teamColor = assignedTeam === "red" ? "#ef4444" : "#3b82f6";
 
   const bodyDesc = RAPIER.RigidBodyDesc.dynamic()
