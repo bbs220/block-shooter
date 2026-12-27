@@ -10,6 +10,7 @@ import {
   PLAYER_CONFIG,
   PHYSICS_CONFIG,
   MAPS,
+  getFloorHeightAt,
   resolveHorizontalWallCollisions,
 } from "@block-shooter/shared";
 import { movementState, combatState } from "../../utils/inputStates";
@@ -302,12 +303,21 @@ const LocalPlayer = () => {
     }
 
     // predict vertical jump and gravity smoothly between server snapshots
+    const floorY =
+      GROUND_Y +
+      getFloorHeightAt(
+        camera.position.x,
+        camera.position.z,
+        PLAYER_CONFIG.RADIUS,
+        currentMap.walls,
+        localY.current - GROUND_Y,
+      );
     if (!me?.isDead) {
       localVelY.current += GRAVITY.y * safeDelta;
       localY.current += localVelY.current * safeDelta;
-      if (localY.current <= GROUND_Y) {
-        localY.current = GROUND_Y;
-        localVelY.current = 0;
+      if (localY.current <= floorY) {
+        localY.current = floorY;
+        if (localVelY.current < 0) localVelY.current = 0;
       }
     }
 
@@ -400,7 +410,7 @@ const LocalPlayer = () => {
 
       bobTime.current += safeDelta;
 
-      const isGrounded = localY.current <= GROUND_Y + 0.05;
+      const isGrounded = localY.current <= floorY + 0.05;
       const targetBob = isGrounded
         ? calculateHeadbobOffset(bobTime.current, movementState.sprint)
         : 0;

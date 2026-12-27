@@ -103,6 +103,34 @@ export function pickVoteMaps(isProd: boolean): [string, string] {
   return [first, second];
 }
 
+// return the highest walkable wall top beneath the player circle
+export function getFloorHeightAt(
+  x: number,
+  z: number,
+  radius: number,
+  walls: MapWall[],
+  currentFeetY: number,
+): number {
+  let floorY = 0;
+  for (const wall of walls) {
+    const wallTopY = wall.y + wall.height / 2;
+    if (wallTopY <= floorY || wallTopY > currentFeetY + 0.25) continue;
+
+    const minX = wall.x - wall.width / 2;
+    const maxX = wall.x + wall.width / 2;
+    const minZ = wall.z - wall.depth / 2;
+    const maxZ = wall.z + wall.depth / 2;
+    const closestX = Math.max(minX, Math.min(x, maxX));
+    const closestZ = Math.max(minZ, Math.min(z, maxZ));
+    const dx = x - closestX;
+    const dz = z - closestZ;
+    if (dx * dx + dz * dz < radius * radius) {
+      floorY = wallTopY;
+    }
+  }
+  return floorY;
+}
+
 // push player circle out of any overlapping map wall box in xz
 export function resolveHorizontalWallCollisions(
   x: number,
