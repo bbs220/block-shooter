@@ -15,6 +15,7 @@ import {
   PHYSICS_CONFIG,
   PLAYER_CONFIG,
   WINNING_RULES,
+  isTeamMode,
 } from "@block-shooter/shared";
 
 const MAX_PLAYERS = 8;
@@ -472,7 +473,7 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
       }
     }
 
-    const isTeamMode = matchData.mode === "tdm" || matchData.mode === "ctp";
+    const teamBased = isTeamMode(matchData.mode);
     hit = world.castRay(
       ray,
       range,
@@ -482,7 +483,7 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
       undefined,
       shooter.body,
       (collider) => {
-        if (!isTeamMode) return true;
+        if (!teamBased) return true;
         const targetId = collider.parent()?.userData?.id;
         if (!targetId || targetId === id) return true;
         const target = players.get(targetId);

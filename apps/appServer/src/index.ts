@@ -286,6 +286,9 @@ async function startServer() {
     const roomInfo = getRoomSummary(roomCode);
     if (roomInfo) {
       matchData.mode = roomInfo.mode;
+      if (roomInfo.mapId && roomInfo.mapId !== matchData.mapId) {
+        loadMapColliders(roomInfo.mapId);
+      }
       if (roomInfo.bots > 0) {
         for (let i = 1; i <= roomInfo.bots; i++) {
           spawnBot(world, i);

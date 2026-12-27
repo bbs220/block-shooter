@@ -1,5 +1,5 @@
 import RAPIER from "@dimforge/rapier3d-compat";
-import { PLAYER_CONFIG, WEAPONS } from "@block-shooter/shared";
+import { PLAYER_CONFIG, WEAPONS, isSoloMode, isTeamMode } from "@block-shooter/shared";
 import { players, matchData } from "./gameState.js";
 import { getRandomSpawn } from "../utils/helpers.js";
 import type { ServerPlayerState } from "../types/typesSource.js";
@@ -30,8 +30,7 @@ export function spawnBot(world: RAPIER.World, index: number): string {
   const id = `bot-${index}`;
   if (players.has(id)) return id;
 
-  const isSoloMode = matchData.mode === "ffa" || matchData.mode === "gun_game";
-  const team: "red" | "blue" = isSoloMode
+  const team: "red" | "blue" = isSoloMode(matchData.mode)
     ? "red"
     : index % 2 === 1
       ? "red"
@@ -143,7 +142,7 @@ export function updateBots(
     let bestDist = Infinity;
     for (const [otherId, other] of players.entries()) {
       if (otherId === meta.id || other.isDead) continue;
-      if (matchData.mode === "tdm" || matchData.mode === "ctp") {
+      if (isTeamMode(matchData.mode)) {
         if (other.team === bot.team) continue;
       }
       const d = Math.hypot(other.x - bot.x, other.z - bot.z);
