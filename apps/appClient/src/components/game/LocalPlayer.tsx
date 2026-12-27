@@ -166,8 +166,9 @@ const LocalPlayer = () => {
       if (!channel || !useGameStore.getState().isLocked || e.deltaY === 0) {
         return;
       }
-      const next = e.deltaY < 0 ? "assaultRifle" : "pistol";
       const state = useGameStore.getState();
+      if (state.mode === "gun_game") return;
+      const next = e.deltaY < 0 ? "assaultRifle" : "pistol";
       const me = state.localId ? state.players[state.localId] : null;
       if (me?.currentWeapon === next) return;
       burstShotsLeft.current = 0;

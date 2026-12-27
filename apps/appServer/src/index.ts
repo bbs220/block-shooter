@@ -284,9 +284,12 @@ async function startServer() {
     void socket.join(roomCode);
 
     const roomInfo = getRoomSummary(roomCode);
-    if (roomInfo && roomInfo.bots > 0) {
-      for (let i = 1; i <= roomInfo.bots; i++) {
-        spawnBot(world, i);
+    if (roomInfo) {
+      matchData.mode = roomInfo.mode;
+      if (roomInfo.bots > 0) {
+        for (let i = 1; i <= roomInfo.bots; i++) {
+          spawnBot(world, i);
+        }
       }
     }
 

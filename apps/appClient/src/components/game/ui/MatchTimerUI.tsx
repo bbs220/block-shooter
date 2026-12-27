@@ -1,4 +1,4 @@
-import { GAME_MODES } from "@block-shooter/shared";
+import { GAME_MODES, GUN_GAME_ORDER } from "@block-shooter/shared";
 import { useGameStore } from "../../../stores/useGameStore";
 
 const MatchTimerUI = () => {
@@ -6,6 +6,9 @@ const MatchTimerUI = () => {
   const timeRemaining = useGameStore((state) => state.timeRemaining);
   const mode = useGameStore((state) => state.mode);
   const teamScores = useGameStore((state) => state.teamScores);
+  const localId = useGameStore((state) => state.localId);
+  const players = useGameStore((state) => state.players);
+  const me = localId ? players[localId] : null;
 
   // format seconds into mm:ss
   const formatTime = (totalSeconds: number) => {
@@ -51,6 +54,12 @@ const MatchTimerUI = () => {
           >
             {formatTime(timeRemaining)}
           </span>
+          {mode === "gun_game" && me && (
+            <span className="text-[10px] font-black uppercase tracking-widest text-marathon-accent mt-1 tabular-nums">
+              Tier {Math.min(GUN_GAME_ORDER.length, me.kills + 1)} /{" "}
+              {GUN_GAME_ORDER.length}
+            </span>
+          )}
         </div>
 
         {isTeamBased && (

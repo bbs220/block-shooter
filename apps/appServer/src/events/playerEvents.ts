@@ -367,6 +367,7 @@ export function handleJump(id: string) {
 }
 
 export function handleSwitchWeapon(id: string, rawWeaponId: unknown) {
+  if (matchData.mode === "gun_game") return;
   const player = players.get(id);
   if (!player || player.isDead) return;
 
