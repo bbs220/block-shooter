@@ -154,12 +154,35 @@ export function resolveHorizontalWallCollisions(
   return { x: outX, z: outZ };
 }
 
+// scale floor and horizontal wall dimensions while preserving heights
+function scaleMapXZ(map: MapData, factor: number): MapData {
+  return {
+    ...map,
+    floor: {
+      ...map.floor,
+      width: map.floor.width * factor,
+      depth: map.floor.depth * factor,
+    },
+    walls: map.walls.map((w) => {
+      const isNS = w.name === "north" || w.name === "south";
+      const isEW = w.name === "east" || w.name === "west";
+      return {
+        ...w,
+        x: w.x * factor,
+        z: w.z * factor,
+        width: isEW ? w.width : w.width * factor,
+        depth: isNS ? w.depth : w.depth * factor,
+      };
+    }),
+  };
+}
+
 export const MAPS: Record<string, MapData> = {
   // dev only test bucket arena
   arena_01: createBoxArena("Test Map", 100, 100, 1, 10, 1),
 
   // classic symmetrical three lane arena with split central monolith
-  courtyard: (() => {
+  courtyard: scaleMapXZ((() => {
     const base = createBoxArena("Sunbreak", 56, 40, 1, 10, 1);
     const cover: MapWall[] = [
       // split center monolith blocks spawn to spawn sightlines
@@ -178,10 +201,10 @@ export const MAPS: Record<string, MapData> = {
       { name: "spawn_e", x: 20, y: 1.5, z: 0, width: 2, height: 3, depth: 8 },
     ];
     return { ...base, walls: [...base.walls, ...cover] };
-  })(),
+  })(), 2),
 
   // diamond loop arena with hollow central square
-  crossfire: (() => {
+  crossfire: scaleMapXZ((() => {
     const base = createBoxArena("Switchyard", 48, 48, 1, 10, 1);
     const cover: MapWall[] = [
       // hollow central square corners leaving four wide doorways
@@ -201,10 +224,10 @@ export const MAPS: Record<string, MapData> = {
       { name: "corner_se", x: 16, y: 1.8, z: 16, width: 3, height: 3.6, depth: 3 },
     ];
     return { ...base, walls: [...base.walls, ...cover] };
-  })(),
+  })(), 2),
 
   // tight close quarters staggered container grid
-  stacks: (() => {
+  stacks: scaleMapXZ((() => {
     const base = createBoxArena("Depot", 42, 36, 1, 10, 1);
     const cover: MapWall[] = [
       { name: "stack_1", x: -12, y: 1.6, z: -9, width: 6, height: 3.2, depth: 2.6 },
@@ -219,10 +242,10 @@ export const MAPS: Record<string, MapData> = {
       { name: "center_crate", x: 0, y: 0.65, z: 0, width: 3, height: 1.3, depth: 3 },
     ];
     return { ...base, walls: [...base.walls, ...cover] };
-  })(),
+  })(), 2),
 
   // symmetrical arena with raised central platform and stepped access
-  monolith: (() => {
+  monolith: scaleMapXZ((() => {
     const base = createBoxArena("Citadel", 54, 42, 1, 10, 1);
     const cover: MapWall[] = [
       // raised central platform
@@ -243,5 +266,5 @@ export const MAPS: Record<string, MapData> = {
       { name: "flank_se", x: 16, y: 1.6, z: 11, width: 6, height: 3.2, depth: 2 },
     ];
     return { ...base, walls: [...base.walls, ...cover] };
-  })(),
+  })(), 2),
 };
