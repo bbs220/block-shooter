@@ -1,9 +1,9 @@
 export const GRAVITY = { x: 0, y: -30, z: 0 }; // heavier downforce
 
 export const PHYSICS_CONFIG = {
-  JUMP_FORCE: 16.0, // Counteracts heavy gravity
-  WALK_SPEED: 5.0,
-  SPRINT_SPEED: 8.5,
+  JUMP_FORCE: 12.0, // clears low cover without hopping full walls
+  WALK_SPEED: 7.0,
+  SPRINT_SPEED: 12.0,
 };
 
 export const PLAYER_CONFIG = {
