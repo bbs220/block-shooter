@@ -504,6 +504,21 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
     }
   }
 
+  const hitDist = hit ? Math.min(range, hit.timeOfImpact) : range;
+  io.emit("player_shot", {
+    shooterId: id,
+    start: {
+      x: Math.round((origin.x + direction.x * 0.6) * 100) / 100,
+      y: Math.round((origin.y + direction.y * 0.6 - 0.12) * 100) / 100,
+      z: Math.round((origin.z + direction.z * 0.6) * 100) / 100,
+    },
+    end: {
+      x: Math.round((origin.x + direction.x * hitDist) * 100) / 100,
+      y: Math.round((origin.y + direction.y * hitDist) * 100) / 100,
+      z: Math.round((origin.z + direction.z * hitDist) * 100) / 100,
+    },
+  });
+
   if (hit && hit.collider) {
     const hitId = hit.collider.parent()?.userData?.id;
 
