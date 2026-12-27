@@ -78,6 +78,10 @@ export function getRandomSpawn(
     return free[Math.floor(Math.random() * free.length)];
   }
 
+  const map = (mapId && MAPS[mapId]) || MAPS["courtyard"];
+  const hx = map.floor.width / 2 - 2;
+  const hz = map.floor.depth / 2 - 2;
+
   // fallback to the spawn farthest from the nearest living player or bot
   let bestSpawn = spawns[0];
   let bestMinDistSq = -1;
@@ -94,5 +98,30 @@ export function getRandomSpawn(
       bestSpawn = s;
     }
   }
+
+  // if still overlapping someone, nudge to the first clear ring offset
+  const minOverlapSq = 2.2 * 2.2;
+  const isOverlapping = occupied.some((o) => {
+    const dx = bestSpawn.x - o.x;
+    const dz = bestSpawn.z - o.z;
+    return dx * dx + dz * dz < minOverlapSq;
+  });
+  if (!isOverlapping) return bestSpawn;
+
+  for (const r of [2.8, 4.2, 5.6]) {
+    for (let i = 0; i < 8; i++) {
+      const angle = (Math.PI * 2 * i) / 8;
+      const cx = Math.max(-hx, Math.min(hx, bestSpawn.x + Math.cos(angle) * r));
+      const cz = Math.max(-hz, Math.min(hz, bestSpawn.z + Math.sin(angle) * r));
+      if (!isClearOfWalls(cx, cz, map.walls)) continue;
+      const clearOfPlayers = occupied.every((o) => {
+        const dx = cx - o.x;
+        const dz = cz - o.z;
+        return dx * dx + dz * dz >= minOverlapSq;
+      });
+      if (clearOfPlayers) return { x: cx, z: cz };
+    }
+  }
+
   return bestSpawn;
 }
