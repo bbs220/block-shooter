@@ -1,4 +1,5 @@
-import { MAPS } from "@block-shooter/shared";
+import { MAPS, isTeamMode } from "@block-shooter/shared";
+import { useGameStore } from "../../../stores/useGameStore";
 
 type MapVoteUIProps = {
   options: [string, string];
@@ -15,12 +16,58 @@ const MapVoteUI = ({
   selectedMapId,
   onVote,
 }: MapVoteUIProps) => {
+  const players = useGameStore((state) => state.players);
+  const mode = useGameStore((state) => state.mode);
+  const teamScores = useGameStore((state) => state.teamScores);
+  const teamBased = isTeamMode(mode);
+
+  let winnerLabel = "";
+  let winnerSub = "";
+  let winnerColor = "border-white/30 text-white";
+  if (teamBased) {
+    if (teamScores.blue > teamScores.red) {
+      winnerLabel = "Blue Team Wins";
+      winnerSub = `${teamScores.blue} - ${teamScores.red}`;
+      winnerColor = "border-blue-500 text-blue-400";
+    } else if (teamScores.red > teamScores.blue) {
+      winnerLabel = "Red Team Wins";
+      winnerSub = `${teamScores.red} - ${teamScores.blue}`;
+      winnerColor = "border-red-500 text-red-400";
+    } else {
+      winnerLabel = "Draw";
+      winnerSub = `${teamScores.blue} - ${teamScores.red}`;
+      winnerColor = "border-marathon-accent text-marathon-accent";
+    }
+  } else {
+    const sorted = Object.values(players).sort((a, b) => b.kills - a.kills);
+    const top = sorted[0];
+    if (top) {
+      winnerLabel = `${top.name} Wins`;
+      winnerSub = `${top.kills} kills`;
+      winnerColor = "border-marathon-accent text-marathon-accent";
+    }
+  }
+
   return (
     <div
       role="region"
       aria-label="Map voting"
       className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 backdrop-blur-sm p-6 font-mono text-white"
     >
+      {winnerLabel && (
+        <div
+          className={`w-full max-w-xl mb-6 bg-black/80 border-4 ${winnerColor} px-6 py-4 flex items-center justify-between shadow-2xl`}
+        >
+          <span className="text-xl sm:text-2xl font-black uppercase tracking-[0.2em]">
+            {winnerLabel}
+          </span>
+          {winnerSub && (
+            <span className="text-xs font-black uppercase tracking-widest text-white tabular-nums">
+              {winnerSub}
+            </span>
+          )}
+        </div>
+      )}
       <div className="text-center mb-6">
         <p className="text-[10px] font-black uppercase tracking-[0.35em] text-gray-400">
           Next Match
