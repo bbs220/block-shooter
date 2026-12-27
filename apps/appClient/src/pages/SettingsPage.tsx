@@ -213,6 +213,58 @@ const SettingsPage = () => {
             </div>
 
             <div className="flex flex-col gap-2">
+              <div className="flex justify-between text-xs font-black uppercase tracking-widest">
+                <label htmlFor="settings-sfx-volume" className="text-gray-300">
+                  SFX Volume
+                </label>
+                <span className="tabular-nums text-white">
+                  {Math.round(draft.sfxVolume * 100)}%
+                </span>
+              </div>
+              <input
+                id="settings-sfx-volume"
+                type="range"
+                min={SETTINGS_LIMITS.VOLUME_MIN}
+                max={SETTINGS_LIMITS.VOLUME_MAX}
+                step={0.05}
+                value={draft.sfxVolume}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    sfxVolume: Number(e.target.value),
+                  }))
+                }
+                className="accent-white cursor-pointer"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex justify-between text-xs font-black uppercase tracking-widest">
+                <label htmlFor="settings-music-volume" className="text-gray-300">
+                  Music Volume
+                </label>
+                <span className="tabular-nums text-white">
+                  {Math.round(draft.musicVolume * 100)}%
+                </span>
+              </div>
+              <input
+                id="settings-music-volume"
+                type="range"
+                min={SETTINGS_LIMITS.VOLUME_MIN}
+                max={SETTINGS_LIMITS.VOLUME_MAX}
+                step={0.05}
+                value={draft.musicVolume}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    musicVolume: Number(e.target.value),
+                  }))
+                }
+                className="accent-white cursor-pointer"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
               <span className="text-xs font-black uppercase tracking-widest text-gray-300">
                 Crosshair Color
               </span>

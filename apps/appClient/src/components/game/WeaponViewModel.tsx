@@ -4,6 +4,7 @@ import { Group, MathUtils, Mesh, Object3D, Vector3 } from "three";
 import { useFrame } from "@react-three/fiber";
 import useSound from "use-sound";
 import { useGameStore } from "../../stores/useGameStore";
+import { useAppStore } from "../../stores/useAppStore";
 import { modelsBank, soundBank } from "../../utils/assetPaths";
 import { type WeaponId } from "@block-shooter/shared";
 import { combatState } from "../../utils/inputStates";
@@ -120,8 +121,11 @@ export default function WeaponViewModel({
     soundBank[`${currentWeapon}Reload`] || soundBank.assaultRifleReload;
 
   // initialize local player sounds dynamically
-  const [playShoot] = useSound(fireSoundUrl, { volume: 0.6 });
-  const [playReload] = useSound(reloadSoundUrl, { volume: 0.6 });
+  const masterVolume = useAppStore((state) => state.settings.masterVolume);
+  const sfxVolume = useAppStore((state) => state.settings.sfxVolume);
+  const gunVolume = masterVolume * sfxVolume;
+  const [playShoot] = useSound(fireSoundUrl, { volume: gunVolume });
+  const [playReload] = useSound(reloadSoundUrl, { volume: gunVolume });
 
   // expose live muzzle world position reader for zero lag tracers
   useEffect(() => {
