@@ -12,6 +12,7 @@ import {
 } from "@block-shooter/shared";
 import ArenaGeometry from "../components/game/ArenaGeometry";
 import BulletDecals from "../components/game/BulletDecals";
+import BulletTracers from "../components/game/BulletTracers";
 import SkyBox from "../components/game/SkyBox";
 import WeaponViewModel from "../components/game/WeaponViewModel";
 import { HoverBotModel } from "../components/game/RemotePlayers";
@@ -403,6 +404,7 @@ const RangeScene = ({
       <SkyBox />
       <ArenaGeometry mapId="arena_01" />
       <BulletDecals />
+      <BulletTracers />
       <ambientLight intensity={0.6} />
       <directionalLight position={[10, 20, 10]} intensity={1.2} />
 

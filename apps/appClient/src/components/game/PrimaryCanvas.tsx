@@ -13,6 +13,7 @@ import { FOV } from "../../utils/tunablesClient";
 import AdsVignette from "./AdsVigette";
 import ArenaGeometry from "./ArenaGeometry";
 import BulletDecals from "./BulletDecals";
+import BulletTracers from "./BulletTracers";
 import LocalPlayer from "./LocalPlayer";
 import NetworkManager from "./NetworkManager";
 import RemotePlayers from "./RemotePlayers";
@@ -66,6 +67,7 @@ const PrimaryScene = () => {
         <ArenaGeometry />
         {/* bullet impact decals */}
         <BulletDecals />
+      <BulletTracers />
       </>
     </>
   );
