@@ -62,6 +62,11 @@ const MatchTimerUI = () => {
               {GUN_GAME_ORDER.length}
             </span>
           )}
+          {mode === "ffa" && me && (
+            <span className="text-[10px] font-black uppercase tracking-widest text-marathon-accent mt-1 tabular-nums">
+              {me.kills} / {GAME_MODES.ffa.scoreLimit}
+            </span>
+          )}
         </div>
 
         {isTeamBased && (

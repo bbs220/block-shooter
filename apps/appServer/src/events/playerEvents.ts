@@ -10,6 +10,7 @@ import { matchData, players } from "../state/gameState.js";
 import { logger } from "../utils/logger.js";
 import { world } from "../index.js";
 import {
+  GAME_MODES,
   GUN_GAME_ORDER,
   WEAPONS,
   PHYSICS_CONFIG,
@@ -549,7 +550,10 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
             if (shooter.kills >= GUN_GAME_ORDER.length) {
               matchData.timeRemaining = 0;
             }
-          } else if (matchData.mode === "ffa" && shooter.kills >= 20) {
+          } else if (
+            matchData.mode === "ffa" &&
+            shooter.kills >= GAME_MODES.ffa.scoreLimit
+          ) {
             matchData.timeRemaining = 0;
           }
 

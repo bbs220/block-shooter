@@ -27,8 +27,13 @@ const BLUE_SPAWNS = [
   { x: 20, z: 18 },
 ];
 
-// Helper function to grab a random spawn
-export function getRandomSpawn(team: "red" | "blue") {
-  const spawns = team === "red" ? RED_SPAWNS : BLUE_SPAWNS;
+// helper function to grab a random spawn
+export function getRandomSpawn(team?: "red" | "blue") {
+  const spawns =
+    team === "red"
+      ? RED_SPAWNS
+      : team === "blue"
+        ? BLUE_SPAWNS
+        : [...RED_SPAWNS, ...BLUE_SPAWNS];
   return spawns[Math.floor(Math.random() * spawns.length)];
 }
