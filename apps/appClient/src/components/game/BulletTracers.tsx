@@ -98,6 +98,7 @@ const BulletTracers = () => {
         });
         line = new THREE.Line(geo, mat);
         line.frustumCulled = false;
+        line.raycast = () => {};
         group.add(line);
       }
 
