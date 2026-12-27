@@ -1,7 +1,7 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 import { PLAYER_CONFIG, WEAPONS, isSoloMode, isTeamMode } from "@block-shooter/shared";
 import { players, matchData } from "./gameState.js";
-import { getRandomSpawn } from "../utils/helpers.js";
+import { getRandomName, getRandomSpawn } from "../utils/helpers.js";
 import type { ServerPlayerState } from "../types/typesSource.js";
 
 type BotMeta = {
@@ -15,15 +15,6 @@ type BotMeta = {
 };
 
 const botMetas = new Map<string, BotMeta>();
-const BOT_NAMES = [
-  "UNIT-01",
-  "UNIT-02",
-  "UNIT-03",
-  "UNIT-04",
-  "UNIT-05",
-  "UNIT-06",
-  "UNIT-07",
-];
 
 // create a smart bot player backed by a rapier rigidbody
 export function spawnBot(world: RAPIER.World, index: number): string {
@@ -56,7 +47,7 @@ export function spawnBot(world: RAPIER.World, index: number): string {
 
   const botPlayer: ServerPlayerState = {
     userId: null,
-    name: BOT_NAMES[(index - 1) % BOT_NAMES.length],
+    name: getRandomName(),
     color: team === "red" ? "#ef4444" : "#3b82f6",
     team,
     x: spawn.x,

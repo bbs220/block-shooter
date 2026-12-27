@@ -832,7 +832,7 @@ async function startServer() {
 
           io.emit("match_reset");
           logger.info("new match started!");
-        }, 5000);
+        }, 10000);
       }
     }
   }, 1000);
