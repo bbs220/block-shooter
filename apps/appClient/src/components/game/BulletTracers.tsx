@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { combatState } from "../../utils/inputStates";
@@ -29,19 +29,67 @@ const MAX_FLASHES = 12;
 const TRACER_RANGE = 80;
 const TRACER_LIFETIME = 0.08;
 const FLASH_LIFETIME = 0.06;
-const FLASH_GEO = new THREE.SphereGeometry(0.14, 6, 6);
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
 
 const BulletTracers = () => {
   const { camera, scene } = useThree();
   const channel = useGameStore((state) => state.channel);
   const localId = useGameStore((state) => state.localId);
 
-  const groupRef = useRef<THREE.Group>(null);
-  const flashGroupRef = useRef<THREE.Group>(null);
+  const tracerMeshRef = useRef<THREE.InstancedMesh>(null);
+  const flashMeshRef = useRef<THREE.InstancedMesh>(null);
   const tracersRef = useRef<Tracer[]>([]);
   const flashesRef = useRef<RemoteFlash[]>([]);
+
   const raycasterRef = useRef(new THREE.Raycaster());
   const dirRef = useRef(new THREE.Vector3());
+  const segDirRef = useRef(new THREE.Vector3());
+  const posRef = useRef(new THREE.Vector3());
+  const quatRef = useRef(new THREE.Quaternion());
+  const scaleRef = useRef(new THREE.Vector3());
+  const matRef = useRef(new THREE.Matrix4());
+
+  const { tracerGeo, tracerMat, flashGeo, flashMat } = useMemo(() => {
+    const tGeo = new THREE.BoxGeometry(0.014, 0.014, 1);
+    const tMat = new THREE.MeshBasicMaterial({
+      color: "#fde68a",
+      transparent: true,
+      opacity: 0.7,
+      depthWrite: false,
+    });
+    const fGeo = new THREE.SphereGeometry(0.14, 6, 6);
+    const fMat = new THREE.MeshBasicMaterial({
+      color: "#fde68a",
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    });
+    return {
+      tracerGeo: tGeo,
+      tracerMat: tMat,
+      flashGeo: fGeo,
+      flashMat: fMat,
+    };
+  }, []);
+
+  useEffect(() => {
+    if (tracerMeshRef.current) {
+      tracerMeshRef.current.raycast = () => {};
+      tracerMeshRef.current.frustumCulled = false;
+      tracerMeshRef.current.count = 0;
+    }
+    if (flashMeshRef.current) {
+      flashMeshRef.current.raycast = () => {};
+      flashMeshRef.current.frustumCulled = false;
+      flashMeshRef.current.count = 0;
+    }
+    return () => {
+      tracerGeo.dispose();
+      tracerMat.dispose();
+      flashGeo.dispose();
+      flashMat.dispose();
+    };
+  }, [tracerGeo, tracerMat, flashGeo, flashMat]);
 
   useEffect(() => {
     const onFire = () => {
@@ -75,7 +123,7 @@ const BulletTracers = () => {
         end,
         life: TRACER_LIFETIME,
         maxLife: TRACER_LIFETIME,
-        baseOpacity: 0.9,
+        baseOpacity: 1,
       });
       if (tracersRef.current.length > MAX_TRACERS) {
         tracersRef.current.shift();
@@ -98,7 +146,7 @@ const BulletTracers = () => {
         end,
         life: TRACER_LIFETIME,
         maxLife: TRACER_LIFETIME,
-        baseOpacity: 0.45,
+        baseOpacity: 0.65,
       });
       if (tracersRef.current.length > MAX_TRACERS) {
         tracersRef.current.shift();
@@ -121,8 +169,8 @@ const BulletTracers = () => {
   }, [channel, localId]);
 
   useFrame((_, delta) => {
-    const group = groupRef.current;
-    if (group) {
+    const tMesh = tracerMeshRef.current;
+    if (tMesh) {
       const tracers = tracersRef.current;
       for (let i = tracers.length - 1; i >= 0; i--) {
         tracers[i].life -= delta;
@@ -131,47 +179,29 @@ const BulletTracers = () => {
         }
       }
 
-      while (group.children.length > tracers.length) {
-        const child = group.children[group.children.length - 1] as THREE.Line;
-        child.geometry.dispose();
-        (child.material as THREE.Material).dispose();
-        group.remove(child);
-      }
-
+      tMesh.count = tracers.length;
       for (let i = 0; i < tracers.length; i++) {
         const t = tracers[i];
-        let line = group.children[i] as THREE.Line | undefined;
-        if (!line) {
-          const geo = new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(),
-            new THREE.Vector3(),
-          ]);
-          const mat = new THREE.LineBasicMaterial({
-            color: "#fde68a",
-            transparent: true,
-            opacity: t.baseOpacity,
-            depthWrite: false,
-          });
-          line = new THREE.Line(geo, mat);
-          line.frustumCulled = false;
-          line.raycast = () => {};
-          group.add(line);
-        }
+        segDirRef.current.subVectors(t.end, t.start);
+        const length = Math.max(0.05, segDirRef.current.length());
+        segDirRef.current.divideScalar(length);
 
-        const posAttr = line.geometry.getAttribute(
-          "position",
-        ) as THREE.BufferAttribute;
-        posAttr.setXYZ(0, t.start.x, t.start.y, t.start.z);
-        posAttr.setXYZ(1, t.end.x, t.end.y, t.end.z);
-        posAttr.needsUpdate = true;
+        const ratio = t.life / t.maxLife;
+        const thickness = ratio * t.baseOpacity;
 
-        (line.material as THREE.LineBasicMaterial).opacity =
-          (t.life / t.maxLife) * t.baseOpacity;
+        posRef.current
+          .copy(t.start)
+          .addScaledVector(segDirRef.current, length * 0.5);
+        quatRef.current.setFromUnitVectors(Z_AXIS, segDirRef.current);
+        scaleRef.current.set(thickness, thickness, length);
+        matRef.current.compose(posRef.current, quatRef.current, scaleRef.current);
+        tMesh.setMatrixAt(i, matRef.current);
       }
+      tMesh.instanceMatrix.needsUpdate = true;
     }
 
-    const flashGroup = flashGroupRef.current;
-    if (flashGroup) {
+    const fMesh = flashMeshRef.current;
+    if (fMesh) {
       const flashes = flashesRef.current;
       for (let i = flashes.length - 1; i >= 0; i--) {
         flashes[i].life -= delta;
@@ -180,40 +210,30 @@ const BulletTracers = () => {
         }
       }
 
-      while (flashGroup.children.length > flashes.length) {
-        const child = flashGroup.children[
-          flashGroup.children.length - 1
-        ] as THREE.Mesh;
-        (child.material as THREE.Material).dispose();
-        flashGroup.remove(child);
-      }
-
+      fMesh.count = flashes.length;
+      quatRef.current.identity();
       for (let i = 0; i < flashes.length; i++) {
         const f = flashes[i];
-        let mesh = flashGroup.children[i] as THREE.Mesh | undefined;
-        if (!mesh) {
-          const mat = new THREE.MeshBasicMaterial({
-            color: "#fde68a",
-            transparent: true,
-            opacity: 0.9,
-            depthWrite: false,
-          });
-          mesh = new THREE.Mesh(FLASH_GEO, mat);
-          mesh.raycast = () => {};
-          flashGroup.add(mesh);
-        }
         const ratio = f.life / f.maxLife;
-        mesh.position.copy(f.pos);
-        mesh.scale.setScalar(0.6 + ratio * 0.8);
-        (mesh.material as THREE.MeshBasicMaterial).opacity = ratio * 0.9;
+        const s = 0.5 + ratio * 0.8;
+        scaleRef.current.set(s, s, s);
+        matRef.current.compose(f.pos, quatRef.current, scaleRef.current);
+        fMesh.setMatrixAt(i, matRef.current);
       }
+      fMesh.instanceMatrix.needsUpdate = true;
     }
   });
 
   return (
     <>
-      <group ref={groupRef} />
-      <group ref={flashGroupRef} />
+      <instancedMesh
+        ref={tracerMeshRef}
+        args={[tracerGeo, tracerMat, MAX_TRACERS]}
+      />
+      <instancedMesh
+        ref={flashMeshRef}
+        args={[flashGeo, flashMat, MAX_FLASHES]}
+      />
     </>
   );
 };
