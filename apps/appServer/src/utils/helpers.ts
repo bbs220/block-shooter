@@ -1,4 +1,4 @@
-import { MAPS } from "@block-shooter/shared";
+import { MAPS, PLAYER_CONFIG, type MapWall } from "@block-shooter/shared";
 
 // helper to generate a random hex color
 export const getRandomColor = () =>
@@ -14,6 +14,18 @@ const nouns = ["scout", "soldier", "sniper", "tank", "pilot"];
 export const getRandomName = () =>
   `${adjectives[Math.floor(Math.random() * adjectives.length)]}-${nouns[Math.floor(Math.random() * nouns.length)]}-${Math.floor(Math.random() * 100)}`;
 
+// check if a spawn coordinate is clear of all map wall boxes in xz
+function isClearOfWalls(x: number, z: number, walls: MapWall[]) {
+  const pad = PLAYER_CONFIG.RADIUS + 0.6;
+  return walls.every((w) => {
+    const minX = w.x - w.width / 2 - pad;
+    const maxX = w.x + w.width / 2 + pad;
+    const minZ = w.z - w.depth / 2 - pad;
+    const maxZ = w.z + w.depth / 2 + pad;
+    return x < minX || x > maxX || z < minZ || z > maxZ;
+  });
+}
+
 // build safe spawn coordinates scaled to the active map bounds
 function getMapSpawns(team?: "red" | "blue", mapId?: string) {
   const map = (mapId && MAPS[mapId]) || MAPS["courtyard"];
@@ -23,10 +35,23 @@ function getMapSpawns(team?: "red" | "blue", mapId?: string) {
   const bx = hx * 0.72;
   const zOffsets = [-hz * 0.55, -hz * 0.18, hz * 0.18, hz * 0.55];
 
-  const red = zOffsets.map((z) => ({ x: rx, z }));
-  const blue = zOffsets.map((z) => ({ x: bx, z }));
+  const red = zOffsets
+    .map((z) => ({ x: rx, z }))
+    .filter((s) => isClearOfWalls(s.x, s.z, map.walls));
+  const blue = zOffsets
+    .map((z) => ({ x: bx, z }))
+    .filter((s) => isClearOfWalls(s.x, s.z, map.walls));
 
-  return team === "red" ? red : team === "blue" ? blue : [...red, ...blue];
+  const fallbackRed = [{ x: -hx * 0.9, z: 0 }];
+  const fallbackBlue = [{ x: hx * 0.9, z: 0 }];
+  const safeRed = red.length > 0 ? red : fallbackRed;
+  const safeBlue = blue.length > 0 ? blue : fallbackBlue;
+
+  return team === "red"
+    ? safeRed
+    : team === "blue"
+      ? safeBlue
+      : [...safeRed, ...safeBlue];
 }
 
 // helper function to grab a safe random spawn avoiding occupied positions
