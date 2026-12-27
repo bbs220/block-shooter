@@ -93,10 +93,8 @@ export const PROD_MAP_IDS = [
 
 export type ProdMapId = (typeof PROD_MAP_IDS)[number];
 
-export function pickVoteMaps(isProd: boolean): [string, string] {
-  const pool: string[] = isProd
-    ? [...PROD_MAP_IDS]
-    : ["arena_01", ...PROD_MAP_IDS];
+export function pickVoteMaps(_isProd: boolean): [string, string] {
+  const pool: string[] = [...PROD_MAP_IDS];
   const firstIdx = Math.floor(Math.random() * pool.length);
   const first = pool.splice(firstIdx, 1)[0];
   const second = pool[Math.floor(Math.random() * pool.length)] || first;
@@ -206,9 +204,6 @@ function scaleMapXZ(map: MapData, factor: number): MapData {
 }
 
 export const MAPS: Record<string, MapData> = {
-  // dev only test bucket arena
-  arena_01: createBoxArena("Test Map", 100, 100, 1, 10, 1),
-
   // classic symmetrical three lane arena with split central monolith
   courtyard: scaleMapXZ((() => {
     const base = createBoxArena("Sunbreak", 56, 40, 1, 10, 1);

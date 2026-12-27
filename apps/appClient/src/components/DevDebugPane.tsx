@@ -12,7 +12,7 @@ import {
 import { useGameStore } from "../stores/useGameStore";
 import { getSharedPane } from "../hooks/useTweakPane";
 
-const ALL_MAP_IDS = ["arena_01", ...PROD_MAP_IDS];
+const ALL_MAP_IDS = [...PROD_MAP_IDS];
 
 const DevDebugPane = () => {
   const navigate = useNavigate();

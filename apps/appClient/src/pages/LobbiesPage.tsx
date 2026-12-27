@@ -15,9 +15,7 @@ import {
 import HubLayout from "../layout/HubLayout";
 
 const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
-const availableMapIds: string[] = import.meta.env.PROD
-  ? [...PROD_MAP_IDS]
-  : ["arena_01", ...PROD_MAP_IDS];
+const availableMapIds: string[] = [...PROD_MAP_IDS];
 
 const LobbiesPage = () => {
   const navigate = useNavigate();
