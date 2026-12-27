@@ -5,7 +5,7 @@ import {
   WEAPON_BLUEPRINTS,
   type CosmeticRarity,
 } from "@block-shooter/shared";
-import HubLayout from "../layout/HubLayout";
+import AppShell from "../layout/AppShell";
 import AccountGate from "../components/AccountGate";
 
 const rarityClass: Record<CosmeticRarity, string> = {
@@ -16,7 +16,7 @@ const rarityClass: Record<CosmeticRarity, string> = {
 
 const ShopPage = () => {
   return (
-    <HubLayout>
+    <AppShell>
       <AccountGate feature="Shop">
         <div className="flex flex-col gap-8 font-mono">
           <div>
@@ -31,7 +31,7 @@ const ShopPage = () => {
 
           <section className="flex flex-col gap-3">
             <h2 className="text-xs font-black uppercase tracking-widest text-marathon-accent">
-              Weapon Unlocks (Lvl 1–{MAX_PLAYER_LEVEL})
+              Weapon Unlocks (Lvl 1â€“{MAX_PLAYER_LEVEL})
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {WEAPON_BLUEPRINTS.map((bp) => {
@@ -124,7 +124,7 @@ const ShopPage = () => {
           </section>
         </div>
       </AccountGate>
-    </HubLayout>
+    </AppShell>
   );
 };
 

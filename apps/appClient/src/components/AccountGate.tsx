@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Lock } from "lucide-react";
-import HubLayout from "../layout/HubLayout";
+import AppShell from "../layout/AppShell";
 import { useSession } from "../lib/authClient";
 
 type AccountGateProps = {
@@ -59,7 +59,7 @@ const AccountGate = ({
   );
 
   if (withLayout) {
-    return <HubLayout>{content}</HubLayout>;
+    return <AppShell>{content}</AppShell>;
   }
 
   return content;

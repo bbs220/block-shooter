@@ -10,6 +10,8 @@ export const CLIENT_ROUTES = [
   "/profile",
   "/career",
   "/leaderboards",
+  "/privacy",
+  "/terms",
 ] as const;
 
 export const SETTINGS_LIMITS = {

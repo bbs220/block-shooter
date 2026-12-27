@@ -13,7 +13,7 @@ import {
   SETTINGS_LIMITS,
   type PlayerSettings,
 } from "@block-shooter/shared";
-import HubLayout from "../layout/HubLayout";
+import AppShell from "../layout/AppShell";
 import { useAppStore } from "../stores/useAppStore";
 import { useSession } from "../lib/authClient";
 
@@ -207,7 +207,7 @@ const SettingsPage = () => {
   };
 
   return (
-    <HubLayout>
+    <AppShell>
       <div className="max-w-4xl flex flex-col gap-6 font-mono">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-white/15 pb-4">
           <div>
@@ -309,7 +309,7 @@ const SettingsPage = () => {
                   min={SETTINGS_LIMITS.FOV_MIN}
                   max={SETTINGS_LIMITS.FOV_MAX}
                   step={1}
-                  displayValue={`${draft.fov}°`}
+                  displayValue={`${draft.fov}Â°`}
                   onChange={(fov) => setDraft((prev) => ({ ...prev, fov }))}
                 />
               )}
@@ -463,7 +463,7 @@ const SettingsPage = () => {
           </div>
         </form>
       </div>
-    </HubLayout>
+    </AppShell>
   );
 };
 

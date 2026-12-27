@@ -12,7 +12,7 @@ import {
   type RoomRegion,
   type RoomSummary,
 } from "@block-shooter/shared";
-import HubLayout from "../layout/HubLayout";
+import AppShell from "../layout/AppShell";
 
 const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
 const availableMapIds: string[] = [...PROD_MAP_IDS];
@@ -122,7 +122,7 @@ const LobbiesPage = () => {
   };
 
   return (
-    <HubLayout>
+    <AppShell>
       <div className="flex flex-col gap-6 font-mono">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -395,7 +395,7 @@ const LobbiesPage = () => {
           </table>
         </section>
       </div>
-    </HubLayout>
+    </AppShell>
   );
 };
 

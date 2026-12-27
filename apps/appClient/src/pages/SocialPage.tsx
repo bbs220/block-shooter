@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ShieldAlert, UserMinus, UserPlus, Users } from "lucide-react";
 import type { ReportReason } from "@block-shooter/shared";
-import HubLayout from "../layout/HubLayout";
+import AppShell from "../layout/AppShell";
 import AccountGate from "../components/AccountGate";
 
 const FRIENDS_KEY = "block_shooter_friends";
@@ -66,7 +66,7 @@ const SocialPage = () => {
   };
 
   return (
-    <HubLayout>
+    <AppShell>
       <AccountGate feature="Social">
         <div className="flex flex-col gap-6 font-mono">
           <div>
@@ -228,7 +228,7 @@ const SocialPage = () => {
           </section>
         </div>
       </AccountGate>
-    </HubLayout>
+    </AppShell>
   );
 };
 
