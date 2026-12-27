@@ -26,7 +26,7 @@ const LobbiesPage = () => {
   const [error, setError] = useState("");
 
   const [joinCode, setJoinCode] = useState("");
-  const [roomName, setRoomName] = useState("");
+  const [roomName, setRoomName] = useState("Custom Scrim");
   const [mapId, setMapId] = useState<string>(availableMapIds[0]);
   const [mode, setMode] = useState<GameMode>("tdm");
   const [region, setRegion] = useState<RoomRegion>("global");
@@ -92,7 +92,7 @@ const LobbiesPage = () => {
 
   const handleCreateRoom = async (e: FormEvent) => {
     e.preventDefault();
-    if (!roomName.trim()) return;
+    const finalName = roomName.trim() || "Custom Scrim";
     setCreating(true);
     setError("");
     try {
@@ -101,7 +101,7 @@ const LobbiesPage = () => {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          name: roomName.trim(),
+          name: finalName,
           isPrivate,
           region,
           mapId,
@@ -294,12 +294,12 @@ const LobbiesPage = () => {
                 </select>
               </div>
 
-              <div className="flex flex-col gap-1 justify-end">
+              <div className="col-span-full flex flex-col gap-1 justify-end">
                 <button
                   type="button"
                   onClick={() => setIsPrivate((v) => !v)}
                   aria-pressed={isPrivate}
-                  className="flex items-center justify-center gap-2 px-3 py-2 bg-black/60 border-2 border-white/20 text-xs font-black uppercase tracking-widest text-gray-200 hover:border-white transition-colors cursor-pointer"
+                  className="w-full h-full flex items-center justify-center gap-2 px-3 py-2 bg-black/60 border-2 border-white/20 text-xs font-black uppercase tracking-widest text-gray-200 hover:border-white transition-colors cursor-pointer"
                 >
                   {isPrivate ? (
                     <>
