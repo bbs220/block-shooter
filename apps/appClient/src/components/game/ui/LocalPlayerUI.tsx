@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { useGameStore } from "../../../stores/useGameStore";
 import { WEAPONS } from "@block-shooter/shared";
 import { iconBank } from "../../../utils/assetPaths";
@@ -15,12 +16,63 @@ const LocalPlayerUI = () => {
   const localId = useGameStore((state) => state.localId);
 
   const me = localId ? players[localId] : null;
+  const isDead = me?.isDead ?? false;
+  const currentHealth = me ? Math.max(0, me.health) : 100;
+  const prevHealthRef = useRef<number>(currentHealth);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [damageFlash, setDamageFlash] = useState(false);
+  const [healFlash, setHealFlash] = useState(false);
+
+  useEffect(() => {
+    const prev = prevHealthRef.current;
+    prevHealthRef.current = currentHealth;
+
+    if (flashTimerRef.current) {
+      clearTimeout(flashTimerRef.current);
+      flashTimerRef.current = null;
+    }
+
+    if (isDead || currentHealth >= 100) {
+      const reset = setTimeout(() => {
+        setDamageFlash(false);
+        setHealFlash(false);
+      }, 0);
+      return () => clearTimeout(reset);
+    }
+
+    if (currentHealth < prev - 0.5) {
+      const start = setTimeout(() => {
+        setDamageFlash(true);
+        setHealFlash(false);
+      }, 0);
+      flashTimerRef.current = setTimeout(() => setDamageFlash(false), 320);
+      return () => clearTimeout(start);
+    }
+
+    if (currentHealth > prev + 0.1) {
+      const start = setTimeout(() => {
+        setHealFlash(true);
+        setDamageFlash(false);
+      }, 0);
+      flashTimerRef.current = setTimeout(() => setHealFlash(false), 450);
+      return () => clearTimeout(start);
+    }
+  }, [currentHealth, isDead]);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    };
+  }, []);
 
   if (!me) return null;
 
-  const displayHealth = Math.max(0, me.health);
+  const displayHealth = currentHealth;
   const maxHealth = 100;
   const healthSegments = 10;
+  const isLowHealth = displayHealth <= 30;
+  const showRed = !me.isDead && (damageFlash || isLowHealth);
+  const showGreen = !me.isDead && !damageFlash && healFlash;
 
   const sortedLoadout = [
     LOADOUT.find((w) => w.id === me.currentWeapon) || LOADOUT[0],
@@ -29,6 +81,24 @@ const LocalPlayerUI = () => {
 
   return (
     <div className="absolute inset-0 pointer-events-none p-4 flex flex-col justify-end z-10">
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 pointer-events-none transition-opacity duration-200 z-20"
+        style={{
+          opacity: showRed ? 1 : 0,
+          boxShadow: damageFlash
+            ? "inset 0 0 120px rgba(239, 68, 68, 0.58)"
+            : "inset 0 0 90px rgba(239, 68, 68, 0.35)",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 pointer-events-none transition-opacity duration-300 z-20"
+        style={{
+          opacity: showGreen ? 1 : 0,
+          boxShadow: "inset 0 0 100px rgba(34, 197, 94, 0.38)",
+        }}
+      />
       {me.isDead && (
         <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm font-mono pointer-events-none">
           <div className="border-4 border-red-500/70 bg-black/80 px-10 py-6 text-center flex flex-col gap-2">
@@ -46,7 +116,6 @@ const LocalPlayerUI = () => {
           <div className="flex gap-1 border-4 border-white/20">
             {Array.from({ length: healthSegments }).map((_, i) => {
               const isActive = i * (maxHealth / healthSegments) < displayHealth;
-              const isLowHealth = displayHealth <= 30;
 
               return (
                 <div
@@ -56,7 +125,9 @@ const LocalPlayerUI = () => {
                       ? "bg-white/10"
                       : isLowHealth
                         ? "bg-red-500"
-                        : "bg-white"
+                        : showGreen
+                          ? "bg-emerald-400"
+                          : "bg-white"
                   }`}
                 />
               );
