@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "concurrently -k --names \"SERVER,CLIENT\" -c \"green,blue\" \"npm run dev -w appServer\" \"npm run dev -w appClient\"",
     "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
     "test": "vitest run",
     "start": "concurrently -k --names \"SERVER,CLIENT\" -c \"green,blue\" \"npm run start -w appServer\" \"npm run preview -w appClient\""
   },

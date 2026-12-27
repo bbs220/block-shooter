@@ -487,7 +487,7 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
       undefined,
       undefined,
       shooter.body,
-      (collider) => {
+      (collider: RAPIER.Collider) => {
         if (!teamBased) return true;
         const targetId = collider.parent()?.userData?.id;
         if (!targetId || targetId === id) return true;

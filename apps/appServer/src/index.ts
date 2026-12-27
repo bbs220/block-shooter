@@ -302,7 +302,7 @@ async function startServer() {
           ? socket.handshake.query.mode.trim()
           : "";
       if ((GAME_MODE_IDS as readonly string[]).includes(requestedMode)) {
-        matchData.mode = requestedMode;
+        matchData.mode = requestedMode as (typeof GAME_MODE_IDS)[number];
       }
     }
 
@@ -367,7 +367,7 @@ async function startServer() {
       if (!text) return;
       const sender = players.get(socket.id);
       const chatChannel: "team" | "match" =
-        rawChannel === "team" && sender?.team && sender.team !== "none"
+        rawChannel === "team" && sender?.team
           ? "team"
           : "match";
 
@@ -746,7 +746,7 @@ async function startServer() {
           matchData.timeRemaining = 240;
           matchData.teamScores = { red: 0, blue: 0 };
 
-          const modes = ["tdm"];
+          const modes: (typeof GAME_MODE_IDS)[number][] = ["tdm"];
           matchData.mode = modes[Math.floor(Math.random() * modes.length)];
           logger.info(
             `server selected new mode: ${matchData.mode.toUpperCase()}`,
