@@ -457,6 +457,16 @@ async function startServer() {
   const lastSelfStateJson = new Map<string, string>();
 
   function stepSimulation() {
+    // regenerate health for living players out of combat
+    const nowMs = Date.now();
+    const regenDt = fixedDtMs / 1000;
+    players.forEach((p) => {
+      if (p.isDead || p.health >= 100) return;
+      if (nowMs - (p.lastDamageTime ?? 0) >= 4000) {
+        p.health = Math.min(100, p.health + 20 * regenDt);
+      }
+    });
+
     // step smart bots before applying authoritative movement
     updateBots(
       fixedDtMs / 1000,

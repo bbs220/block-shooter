@@ -515,6 +515,7 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
         if (shooter.team === hitPlayer.team) return;
 
         hitPlayer.health -= weapon.damage;
+        hitPlayer.lastDamageTime = Date.now();
         shooter.matchShotsHit += 1;
         shooter.matchDamageDealt += weapon.damage;
         shooter.matchWeaponStats[shooter.currentWeapon].shotsHit += 1;
