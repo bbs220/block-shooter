@@ -146,7 +146,7 @@ export function resolveHorizontalWallCollisions(
   for (const wall of walls) {
     const wallBottomY = wall.y - wall.height / 2;
     const wallTopY = wall.y + wall.height / 2;
-    if (playerTopY <= wallBottomY || playerBottomY >= wallTopY) continue;
+    if (playerTopY <= wallBottomY || playerBottomY >= wallTopY - 0.05) continue;
 
     const minX = wall.x - wall.width / 2;
     const maxX = wall.x + wall.width / 2;
