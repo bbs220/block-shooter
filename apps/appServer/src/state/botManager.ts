@@ -15,14 +15,22 @@ type BotMeta = {
 };
 
 const botMetas = new Map<string, BotMeta>();
-const BOT_NAMES = ["UNIT-01", "UNIT-02", "UNIT-03", "UNIT-04", "UNIT-05", "UNIT-06"];
+const BOT_NAMES = [
+  "UNIT-01",
+  "UNIT-02",
+  "UNIT-03",
+  "UNIT-04",
+  "UNIT-05",
+  "UNIT-06",
+  "UNIT-07",
+];
 
 // create a smart bot player backed by a rapier rigidbody
 export function spawnBot(world: RAPIER.World, index: number): string {
   const id = `bot-${index}`;
   if (players.has(id)) return id;
 
-  const team: "red" | "blue" = index % 2 === 0 ? "red" : "blue";
+  const team: "red" | "blue" = index % 2 === 1 ? "red" : "blue";
   const spawn = getRandomSpawn(team);
   const spawnY = PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS + 0.5;
 

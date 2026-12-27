@@ -100,7 +100,7 @@ export function createRoom(input: {
     mode: input.mode,
     mapId: input.mapId,
     region: input.region,
-    bots: Math.max(0, Math.min(6, input.bots ?? 0)),
+    bots: Math.max(0, Math.min(ROOM_LIMITS.MAX_BOTS, input.bots ?? 0)),
     hostName: input.hostName,
     createdAt: Date.now(),
     members: new Set<string>(),

@@ -286,7 +286,7 @@ const LobbiesPage = () => {
                   onChange={(e) => setBots(Number(e.target.value))}
                   className="w-full px-3 py-2 bg-black/60 border-2 border-white/20 text-white text-xs uppercase tracking-widest focus:border-white focus:outline-none"
                 >
-                  {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                  {Array.from({ length: ROOM_LIMITS.MAX_BOTS + 1 }, (_, n) => (
                     <option key={n} value={n}>
                       {n === 0 ? "No Bots" : `${n} ${n === 1 ? "Bot" : "Bots"}`}
                     </option>

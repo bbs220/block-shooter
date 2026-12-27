@@ -331,7 +331,7 @@ const createRoomSchema = z.object({
   isPrivate: z.boolean(),
   region: z.enum(ROOM_REGIONS),
   mode: z.enum(GAME_MODE_IDS).default("tdm"),
-  bots: z.number().int().min(0).max(6).default(0),
+  bots: z.number().int().min(0).max(ROOM_LIMITS.MAX_BOTS).default(0),
   mapId: z
     .string()
     .refine((id) => allowedMapIds.includes(id), {
