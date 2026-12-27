@@ -71,9 +71,17 @@ const NetworkManager = () => {
 
       pushRemoteSnapshots(players, performance.now());
 
-      // sync using separate store setters
+      // sync using separate store setters and clear stale mapVote when omitted
       useGameStore.getState().setPlayers(players);
-      useGameStore.getState().updateMatchData(matchInfo);
+      useGameStore.getState().updateMatchData({
+        ...matchInfo,
+        mapVote: matchInfo.mapVote ?? {
+          active: false,
+          options: ["courtyard", "crossfire"],
+          counts: {},
+          timeRemaining: 0,
+        },
+      });
     });
 
     socket.on("self_state", (selfState: SelfState) => {

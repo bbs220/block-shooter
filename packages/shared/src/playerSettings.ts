@@ -10,6 +10,8 @@ export const CLIENT_ROUTES = [
   "/profile",
   "/career",
   "/leaderboards",
+  "/privacy",
+  "/terms",
 ] as const;
 
 export const SETTINGS_LIMITS = {
@@ -27,6 +29,8 @@ export type PlayerSettings = {
   sensitivity: number;
   fov: number;
   masterVolume: number;
+  sfxVolume: number;
+  musicVolume: number;
   showControls: boolean;
   crosshairColor: string;
 };
@@ -35,6 +39,8 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   sensitivity: 1.0,
   fov: 75,
   masterVolume: 0.6,
+  sfxVolume: 0.8,
+  musicVolume: 0.5,
   showControls: true,
   crosshairColor: "#ffffff",
 };

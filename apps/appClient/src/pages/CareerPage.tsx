@@ -6,7 +6,7 @@ import {
   evaluateMilestones,
   type CareerResponse,
 } from "@block-shooter/shared";
-import HubLayout from "../layout/HubLayout";
+import AppShell from "../layout/AppShell";
 import AccountGate from "../components/AccountGate";
 import { useSession } from "../lib/authClient";
 
@@ -84,7 +84,7 @@ const CareerPage = () => {
     : [];
 
   return (
-    <HubLayout>
+    <AppShell>
       <AccountGate feature="Career">
       <div className="flex flex-col gap-6 font-mono">
         <div>
@@ -382,7 +382,7 @@ const CareerPage = () => {
         )}
       </div>
       </AccountGate>
-    </HubLayout>
+    </AppShell>
   );
 };
 

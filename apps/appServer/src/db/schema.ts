@@ -52,6 +52,12 @@ export const playerSettings = pgTable("player_settings", {
   masterVolume: real("master_volume")
     .notNull()
     .default(DEFAULT_PLAYER_SETTINGS.masterVolume),
+  sfxVolume: real("sfx_volume")
+    .notNull()
+    .default(DEFAULT_PLAYER_SETTINGS.sfxVolume),
+  musicVolume: real("music_volume")
+    .notNull()
+    .default(DEFAULT_PLAYER_SETTINGS.musicVolume),
   showControls: boolean("show_controls")
     .notNull()
     .default(DEFAULT_PLAYER_SETTINGS.showControls),

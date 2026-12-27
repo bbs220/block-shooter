@@ -8,10 +8,12 @@ const SoundManager = () => {
   const channel = useGameStore((state) => state.channel);
   const localId = useGameStore((state) => state.localId);
   const masterVolume = useAppStore((state) => state.settings.masterVolume);
+  const sfxVolume = useAppStore((state) => state.settings.sfxVolume);
+  const effectiveSfx = masterVolume * sfxVolume;
 
-  const [playHit] = useSound(soundBank.hit, { volume: masterVolume });
+  const [playHit] = useSound(soundBank.hit, { volume: effectiveSfx });
   const [playKill] = useSound(soundBank.kill, {
-    volume: Math.min(1, masterVolume * 1.25),
+    volume: Math.min(1, effectiveSfx * 1.25),
   });
 
   const playRefs = useRef({ hit: playHit, kill: playKill });

@@ -18,7 +18,7 @@ import useSound from "use-sound";
 import { soundBank } from "../utils/assetPaths";
 import { useAppStore } from "../stores/useAppStore";
 import { authClient, useSession } from "../lib/authClient";
-import HubLayout from "../layout/HubLayout";
+import AppShell from "../layout/AppShell";
 
 // themed inline svg background for hero section
 const HeroBackground = () => (
@@ -185,7 +185,7 @@ const WelcomePage = () => {
   const user = session?.user;
 
   return (
-    <HubLayout>
+    <AppShell>
       <HeroBackground />
 
       <section className="relative z-10 min-h-[calc(100dvh-3.5rem)] flex flex-col items-center justify-center px-4 py-12 text-center">
@@ -328,18 +328,7 @@ const WelcomePage = () => {
       </section>
       )}
 
-      <footer className="relative z-10 border-t-2 border-white/10 py-6 text-center text-white/80 text-[10px] font-black tracking-[0.2em] whitespace-nowrap">
-        Made by{" "}
-        <a
-          href="https://github.com/bbs220/block-shooter"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="transition-colors duration-200 underline underline-offset-4 decoration-white/25 hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-        >
-          bbs220
-        </a>
-      </footer>
-    </HubLayout>
+    </AppShell>
   );
 };
 

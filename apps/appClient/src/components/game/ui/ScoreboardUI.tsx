@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { GAME_MODES } from "@block-shooter/shared";
+import { GAME_MODES, isTeamMode } from "@block-shooter/shared";
 import { useGameStore } from "../../../stores/useGameStore";
 
 const ScoreboardUI = () => {
@@ -47,7 +47,7 @@ const ScoreboardUI = () => {
 
   // sort players by kills highest first
   const sortedAll = [...allPlayers].sort((a, b) => b.kills - a.kills);
-  const isTeamBased = GAME_MODES[mode]?.teamBased ?? true;
+  const isTeamBased = isTeamMode(mode);
 
   const redTeam = sortedAll.filter((p) => p.team === "red");
   const blueTeam = sortedAll.filter((p) => p.team === "blue");
@@ -151,8 +151,8 @@ const ScoreboardUI = () => {
       <div className="w-full max-w-4xl flex flex-col md:flex-row gap-4 bg-black/40 p-4 backdrop-blur-sm shadow-2xl">
         {isTeamBased ? (
           <>
-            {renderTeamTable("Red", redTeam, "border-red-500", "text-red-500")}
             {renderTeamTable("Blue", blueTeam, "border-blue-500", "text-blue-500")}
+            {renderTeamTable("Red", redTeam, "border-red-500", "text-red-500")}
           </>
         ) : (
           <div className="w-full p-2">

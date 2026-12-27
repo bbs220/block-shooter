@@ -2,11 +2,11 @@ import { Environment } from "@react-three/drei";
 import { useLoader } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
+import { PROD_MAP_IDS } from "@block-shooter/shared";
 import { skyboxBank } from "../../utils/assetPaths";
-import { useTweakpane } from "../../hooks/useTweakPane";
+import { useGameStore } from "../../stores/useGameStore";
 
-// pre extract global keys and cubemap url arrays to prevent react from recreating them
-const skyboxKeys = Object.keys(skyboxBank);
+// pre extract global cubemap url arrays to prevent react from recreating them
 const skyboxUrlArrays = Object.values(skyboxBank).map((skybox) => [
   skybox.px,
   skybox.nx,
@@ -16,16 +16,8 @@ const skyboxUrlArrays = Object.values(skyboxBank).map((skybox) => [
   skybox.nz,
 ]);
 
-// auto generate the tweakpane dropdown options directly from the asset bank
-const skyboxOptions = skyboxKeys.reduce(
-  (acc, key) => {
-    acc[key] = key;
-    return acc;
-  },
-  {} as Record<string, string>,
-);
-
 const SkyBox = () => {
+  const mapId = useGameStore((state) => state.mapId);
   // auto load and cache all skybox cubemaps simultaneously using the native threejs loader
   const envTextures = useLoader(THREE.CubeTextureLoader, skyboxUrlArrays);
 
@@ -36,21 +28,12 @@ const SkyBox = () => {
     });
   }, [envTextures]);
 
-  // configure debug tools with dynamic dropdown options
-  const { timeOfDay } = useTweakpane(
-    { title: "🏞️ Scene" },
-    {
-      timeOfDay: {
-        value: "afternoon",
-        label: "time of day",
-        options: skyboxOptions,
-      },
-    },
+  // tie one skybox cubemap to each map
+  const mapIdx = Math.max(
+    0,
+    (PROD_MAP_IDS as readonly string[]).indexOf(mapId || PROD_MAP_IDS[0]),
   );
-
-  // find the index of the currently selected environment to apply the correct texture
-  const activeIndex = skyboxKeys.indexOf(timeOfDay as string);
-  const activeSkyMap = envTextures[activeIndex];
+  const activeSkyMap = envTextures[mapIdx % envTextures.length];
 
   return <Environment map={activeSkyMap} background />;
 };

@@ -12,6 +12,8 @@ import ShopPage from "./pages/ShopPage";
 import SocialPage from "./pages/SocialPage";
 import CareerPage from "./pages/CareerPage";
 import LeaderboardsPage from "./pages/LeaderboardsPage";
+import PrivacyPage from "./pages/PrivacyPage";
+import TermsPage from "./pages/TermsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export const primaryRouter = createBrowserRouter([
@@ -70,6 +72,14 @@ export const primaryRouter = createBrowserRouter([
       {
         path: "/leaderboards",
         element: <LeaderboardsPage />,
+      },
+      {
+        path: "/privacy",
+        element: <PrivacyPage />,
+      },
+      {
+        path: "/terms",
+        element: <TermsPage />,
       },
       {
         path: "*",

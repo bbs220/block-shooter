@@ -1,7 +1,7 @@
 import RAPIER from "@dimforge/rapier3d-compat";
-import { PLAYER_CONFIG, WEAPONS } from "@block-shooter/shared";
+import { PLAYER_CONFIG, WEAPONS, isSoloMode, isTeamMode } from "@block-shooter/shared";
 import { players, matchData } from "./gameState.js";
-import { getRandomSpawn } from "../utils/helpers.js";
+import { getRandomName, getRandomSpawn } from "../utils/helpers.js";
 import type { ServerPlayerState } from "../types/typesSource.js";
 
 type BotMeta = {
@@ -15,15 +15,23 @@ type BotMeta = {
 };
 
 const botMetas = new Map<string, BotMeta>();
-const BOT_NAMES = ["UNIT-01", "UNIT-02", "UNIT-03", "UNIT-04", "UNIT-05", "UNIT-06"];
 
 // create a smart bot player backed by a rapier rigidbody
 export function spawnBot(world: RAPIER.World, index: number): string {
   const id = `bot-${index}`;
   if (players.has(id)) return id;
 
-  const team: "red" | "blue" = index % 2 === 0 ? "red" : "blue";
-  const spawn = getRandomSpawn(team);
+  const team: "red" | "blue" = isSoloMode(matchData.mode)
+    ? "red"
+    : index % 2 === 1
+      ? "red"
+      : "blue";
+  const occupied = Array.from(players.values()).filter((pl) => !pl.isDead);
+  const spawn = getRandomSpawn(
+    isSoloMode(matchData.mode) ? undefined : team,
+    occupied,
+    matchData.mapId,
+  );
   const spawnY = PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS + 0.5;
 
   const bodyDesc = RAPIER.RigidBodyDesc.dynamic()
@@ -38,7 +46,8 @@ export function spawnBot(world: RAPIER.World, index: number): string {
   world.createCollider(colliderDesc, body);
 
   const botPlayer: ServerPlayerState = {
-    name: BOT_NAMES[(index - 1) % BOT_NAMES.length],
+    userId: null,
+    name: getRandomName(),
     color: team === "red" ? "#ef4444" : "#3b82f6",
     team,
     x: spawn.x,
@@ -50,7 +59,6 @@ export function spawnBot(world: RAPIER.World, index: number): string {
     isDead: false,
     kills: 0,
     deaths: 0,
-    ping: 0,
     currentWeapon: "assaultRifle",
     ammo: WEAPONS.assaultRifle.magSize,
     isReloading: false,
@@ -61,7 +69,6 @@ export function spawnBot(world: RAPIER.World, index: number): string {
       left: false,
       right: false,
       sprint: false,
-      jump: false,
       aiming: false,
     },
     magazines: {
@@ -80,9 +87,9 @@ export function spawnBot(world: RAPIER.World, index: number): string {
     matchShotsHit: 0,
     matchDamageDealt: 0,
     matchWeaponStats: {
-      assaultRifle: { shots: 0, hits: 0, damage: 0, kills: 0 },
-      pistol: { shots: 0, hits: 0, damage: 0, kills: 0 },
-      burstRifle: { shots: 0, hits: 0, damage: 0, kills: 0 },
+      assaultRifle: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
+      pistol: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
+      burstRifle: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
     },
   };
 
@@ -130,7 +137,7 @@ export function updateBots(
     let bestDist = Infinity;
     for (const [otherId, other] of players.entries()) {
       if (otherId === meta.id || other.isDead) continue;
-      if (matchData.mode === "tdm" || matchData.mode === "ctp") {
+      if (isTeamMode(matchData.mode)) {
         if (other.team === bot.team) continue;
       }
       const d = Math.hypot(other.x - bot.x, other.z - bot.z);
@@ -140,20 +147,44 @@ export function updateBots(
       }
     }
 
-    if (!target) {
+    // half of bots prioritize unowned capture points in ctp mode
+    const botIndex = Number(meta.id.split("-")[1] || 0);
+    let objective: { x: number; z: number; radius: number } | null = null;
+    if (matchData.mode === "ctp" && botIndex % 2 === 0) {
+      let bestObjDist = Infinity;
+      for (const pt of matchData.capturePoints) {
+        if (pt.owner === bot.team) continue;
+        const d = Math.hypot(pt.x - bot.x, pt.z - bot.z);
+        if (d < bestObjDist) {
+          bestObjDist = d;
+          objective = pt;
+        }
+      }
+    }
+
+    if (!target && !objective) {
       bot.input.forward = false;
       bot.input.left = false;
       bot.input.right = false;
       continue;
     }
 
-    const dx = target.x - bot.x;
-    const dy = target.y - bot.y;
-    const dz = target.z - bot.z;
-    const horiz = Math.max(0.01, Math.hypot(dx, dz));
+    const moveTarget = objective ?? target!;
+    const dx = moveTarget.x - bot.x;
+    const dz = moveTarget.z - bot.z;
+    const moveDist = Math.hypot(dx, dz);
 
-    bot.yaw = Math.atan2(-dx, -dz);
-    bot.pitch = Math.atan2(dy, horiz);
+    if (target) {
+      const tdx = target.x - bot.x;
+      const tdy = target.y - bot.y;
+      const tdz = target.z - bot.z;
+      const horiz = Math.max(0.01, Math.hypot(tdx, tdz));
+      bot.yaw = Math.atan2(-tdx, -tdz);
+      bot.pitch = Math.atan2(tdy, horiz);
+    } else {
+      bot.yaw = Math.atan2(-dx, -dz);
+      bot.pitch = 0;
+    }
 
     // detect getting stuck against cover blocks and steer around
     const moved = Math.hypot(bot.x - meta.lastX, bot.z - meta.lastZ);
@@ -179,7 +210,7 @@ export function updateBots(
       meta.strafeDir = Math.random() > 0.5 ? 1 : -1;
     }
 
-    bot.input.forward = bestDist > 6;
+    bot.input.forward = objective ? moveDist > objective.radius * 0.6 : bestDist > 6;
     bot.input.left = meta.strafeDir === -1;
     bot.input.right = meta.strafeDir === 1;
 
@@ -190,7 +221,7 @@ export function updateBots(
 
     // periodic shooting with slight accuracy spread
     meta.fireCooldown -= dt;
-    if (meta.fireCooldown <= 0 && bestDist < 45 && !bot.isReloading) {
+    if (target && meta.fireCooldown <= 0 && bestDist < 45 && !bot.isReloading) {
       meta.fireCooldown = 0.55 + Math.random() * 0.4;
       const spread = 0.08;
       onShoot(meta.id, {

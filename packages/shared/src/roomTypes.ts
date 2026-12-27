@@ -5,6 +5,7 @@ export type RoomRegion = (typeof ROOM_REGIONS)[number];
 
 export const ROOM_LIMITS = {
   MAX_PLAYERS: 8,
+  MAX_BOTS: 7,
   CODE_LENGTH: 6,
   MAX_ROOMS: 32,
   NAME_MIN: 2,

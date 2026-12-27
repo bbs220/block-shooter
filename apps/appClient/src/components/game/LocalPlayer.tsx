@@ -10,6 +10,7 @@ import {
   PLAYER_CONFIG,
   PHYSICS_CONFIG,
   MAPS,
+  getFloorHeightAt,
   resolveHorizontalWallCollisions,
 } from "@block-shooter/shared";
 import { movementState, combatState } from "../../utils/inputStates";
@@ -38,8 +39,6 @@ const LocalPlayer = () => {
 
   const lastEmit = useRef(0);
   const inputSeq = useRef(0);
-  const slideTimer = useRef(0);
-  const slideCooldown = useRef(0);
   const lastReconciledSeq = useRef(0);
   const predictedHistory = useRef<
     { seq: number; x: number; y: number; z: number }[]
@@ -99,16 +98,6 @@ const LocalPlayer = () => {
 
       // Reloading
       if (key === "r" && channel) channel.emit("reload");
-
-      // Slide or dash burst on c or control
-      if (
-        (key === "c" || key === "control") &&
-        slideCooldown.current <= 0 &&
-        useGameStore.getState().isLocked
-      ) {
-        slideTimer.current = 0.25;
-        slideCooldown.current = 1.0;
-      }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
@@ -166,8 +155,9 @@ const LocalPlayer = () => {
       if (!channel || !useGameStore.getState().isLocked || e.deltaY === 0) {
         return;
       }
-      const next = e.deltaY < 0 ? "assaultRifle" : "pistol";
       const state = useGameStore.getState();
+      if (state.mode === "gun_game") return;
+      const next = e.deltaY < 0 ? "assaultRifle" : "pistol";
       const me = state.localId ? state.players[state.localId] : null;
       if (me?.currentWeapon === next) return;
       burstShotsLeft.current = 0;
@@ -301,12 +291,21 @@ const LocalPlayer = () => {
     }
 
     // predict vertical jump and gravity smoothly between server snapshots
+    const floorY =
+      GROUND_Y +
+      getFloorHeightAt(
+        camera.position.x,
+        camera.position.z,
+        PLAYER_CONFIG.RADIUS,
+        currentMap.walls,
+        localY.current - GROUND_Y,
+      );
     if (!me?.isDead) {
       localVelY.current += GRAVITY.y * safeDelta;
       localY.current += localVelY.current * safeDelta;
-      if (localY.current <= GROUND_Y) {
-        localY.current = GROUND_Y;
-        localVelY.current = 0;
+      if (localY.current <= floorY) {
+        localY.current = floorY;
+        if (localVelY.current < 0) localVelY.current = 0;
       }
     }
 
@@ -317,11 +316,7 @@ const LocalPlayer = () => {
       return;
     }
 
-    if (slideTimer.current > 0) slideTimer.current -= delta;
-    if (slideCooldown.current > 0) slideCooldown.current -= delta;
-    const isSliding = slideTimer.current > 0;
-    const currentEyeLevel =
-      localY.current + PLAYER_CONFIG.EYE_LEVEL_OFFSET - (isSliding ? 0.25 : 0);
+    const currentEyeLevel = localY.current + PLAYER_CONFIG.EYE_LEVEL_OFFSET;
 
     if (currentSpread.current > 0) {
       currentSpread.current -= delta * 60;
@@ -354,8 +349,7 @@ const LocalPlayer = () => {
       const baseSpeed = movementState.sprint
         ? PHYSICS_CONFIG.SPRINT_SPEED
         : PHYSICS_CONFIG.WALK_SPEED;
-      const slideBoost = isSliding ? 1.75 : 1.0;
-      const speed = baseSpeed * aimPenalty * slideBoost * delta;
+      const speed = baseSpeed * aimPenalty * delta;
 
       camera.getWorldDirection(frontVector.current);
       frontVector.current.y = 0;
@@ -399,7 +393,7 @@ const LocalPlayer = () => {
 
       bobTime.current += safeDelta;
 
-      const isGrounded = localY.current <= GROUND_Y + 0.05;
+      const isGrounded = localY.current <= floorY + 0.05;
       const targetBob = isGrounded
         ? calculateHeadbobOffset(bobTime.current, movementState.sprint)
         : 0;

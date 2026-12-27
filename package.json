@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "concurrently -k --names \"SERVER,CLIENT\" -c \"green,blue\" \"npm run dev -w appServer\" \"npm run dev -w appClient\"",
     "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
     "test": "vitest run",
     "start": "concurrently -k --names \"SERVER,CLIENT\" -c \"green,blue\" \"npm run start -w appServer\" \"npm run preview -w appClient\""
   },
@@ -16,6 +17,7 @@
     "@types/node": "^26.1.1",
     "@types/supertest": "^7.2.1",
     "concurrently": "^9.2.4",
+    "drizzle-orm": "^0.45.4",
     "jsdom": "^31.3.0",
     "nodemon": "^3.1.14",
     "supertest": "^7.3.2",

@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import { Clone, useGLTF } from "@react-three/drei";
-import { Group, MathUtils, Object3D, Vector3 } from "three";
+import { Group, MathUtils, Mesh, Object3D, Vector3 } from "three";
 import { useFrame } from "@react-three/fiber";
 import useSound from "use-sound";
 import { useGameStore } from "../../stores/useGameStore";
+import { useAppStore } from "../../stores/useAppStore";
 import { modelsBank, soundBank } from "../../utils/assetPaths";
 import { type WeaponId } from "@block-shooter/shared";
 import { combatState } from "../../utils/inputStates";
@@ -120,8 +121,11 @@ export default function WeaponViewModel({
     soundBank[`${currentWeapon}Reload`] || soundBank.assaultRifleReload;
 
   // initialize local player sounds dynamically
-  const [playShoot] = useSound(fireSoundUrl, { volume: 0.6 });
-  const [playReload] = useSound(reloadSoundUrl, { volume: 0.6 });
+  const masterVolume = useAppStore((state) => state.settings.masterVolume);
+  const sfxVolume = useAppStore((state) => state.settings.sfxVolume);
+  const gunVolume = masterVolume * sfxVolume;
+  const [playShoot] = useSound(fireSoundUrl, { volume: gunVolume });
+  const [playReload] = useSound(reloadSoundUrl, { volume: gunVolume });
 
   // expose live muzzle world position reader for zero lag tracers
   useEffect(() => {
@@ -235,8 +239,29 @@ export default function WeaponViewModel({
     );
   });
 
+  // keep viewmodel meshes in a high render order so they never clip into world geometry
+  useEffect(() => {
+    if (!cloneRef.current) return;
+    cloneRef.current.traverse((child) => {
+      if (child instanceof Mesh) {
+        child.renderOrder = 100;
+      }
+    });
+  }, [currentWeapon, scene]);
+
   return (
     <group ref={groupRef} scale={[scale, scale, scale]}>
+      {/* clear depth buffer right before drawing the viewmodel to prevent wall clipping */}
+      <mesh
+        renderOrder={99}
+        frustumCulled={false}
+        onBeforeRender={(renderer) => {
+          renderer.clearDepth();
+        }}
+      >
+        <planeGeometry args={[0, 0]} />
+        <meshBasicMaterial depthWrite={false} depthTest={false} colorWrite={false} />
+      </mesh>
       {/* render the cloned weapon model */}
       <Clone ref={cloneRef} object={scene} />
       {/* position the muzzle flash dynamically based on equipped weapon */}

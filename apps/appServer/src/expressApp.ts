@@ -6,6 +6,7 @@ import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import { z } from "zod";
 import {
   CLIENT_ROUTES,
+  DEFAULT_PLAYER_SETTINGS,
   GAME_MODE_IDS,
   MAPS,
   PROD_MAP_IDS,
@@ -51,6 +52,18 @@ const updateSettingsSchema = z.object({
       .finite()
       .min(SETTINGS_LIMITS.VOLUME_MIN)
       .max(SETTINGS_LIMITS.VOLUME_MAX),
+    sfxVolume: z
+      .number()
+      .finite()
+      .min(SETTINGS_LIMITS.VOLUME_MIN)
+      .max(SETTINGS_LIMITS.VOLUME_MAX)
+      .default(DEFAULT_PLAYER_SETTINGS.sfxVolume),
+    musicVolume: z
+      .number()
+      .finite()
+      .min(SETTINGS_LIMITS.VOLUME_MIN)
+      .max(SETTINGS_LIMITS.VOLUME_MAX)
+      .default(DEFAULT_PLAYER_SETTINGS.musicVolume),
     showControls: z.boolean(),
     crosshairColor: z
       .string()
@@ -331,7 +344,7 @@ const createRoomSchema = z.object({
   isPrivate: z.boolean(),
   region: z.enum(ROOM_REGIONS),
   mode: z.enum(GAME_MODE_IDS).default("tdm"),
-  bots: z.number().int().min(0).max(6).default(0),
+  bots: z.number().int().min(0).max(ROOM_LIMITS.MAX_BOTS).default(0),
   mapId: z
     .string()
     .refine((id) => allowedMapIds.includes(id), {

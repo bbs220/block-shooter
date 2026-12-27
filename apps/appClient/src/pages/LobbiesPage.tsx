@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { Globe, Lock, Plus, RefreshCw } from "lucide-react";
+import { Bot, Globe, Lock, MapPin, Plus, RefreshCw, Swords } from "lucide-react";
 import {
   GAME_MODE_IDS,
   GAME_MODES,
@@ -12,12 +12,10 @@ import {
   type RoomRegion,
   type RoomSummary,
 } from "@block-shooter/shared";
-import HubLayout from "../layout/HubLayout";
+import AppShell from "../layout/AppShell";
 
 const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
-const availableMapIds: string[] = import.meta.env.PROD
-  ? [...PROD_MAP_IDS]
-  : ["arena_01", ...PROD_MAP_IDS];
+const availableMapIds: string[] = [...PROD_MAP_IDS];
 
 const LobbiesPage = () => {
   const navigate = useNavigate();
@@ -26,7 +24,7 @@ const LobbiesPage = () => {
   const [error, setError] = useState("");
 
   const [joinCode, setJoinCode] = useState("");
-  const [roomName, setRoomName] = useState("");
+  const [roomName, setRoomName] = useState("Custom Scrim");
   const [mapId, setMapId] = useState<string>(availableMapIds[0]);
   const [mode, setMode] = useState<GameMode>("tdm");
   const [region, setRegion] = useState<RoomRegion>("global");
@@ -92,7 +90,7 @@ const LobbiesPage = () => {
 
   const handleCreateRoom = async (e: FormEvent) => {
     e.preventDefault();
-    if (!roomName.trim()) return;
+    const finalName = roomName.trim() || "Custom Scrim";
     setCreating(true);
     setError("");
     try {
@@ -101,7 +99,7 @@ const LobbiesPage = () => {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          name: roomName.trim(),
+          name: finalName,
           isPrivate,
           region,
           mapId,
@@ -124,7 +122,7 @@ const LobbiesPage = () => {
   };
 
   return (
-    <HubLayout>
+    <AppShell>
       <div className="flex flex-col gap-6 font-mono">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -213,8 +211,9 @@ const LobbiesPage = () => {
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="lobby-map"
-                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                  className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-400"
                 >
+                  <MapPin className="w-3 h-3 text-marathon-accent" />
                   Map
                 </label>
                 <select
@@ -234,8 +233,9 @@ const LobbiesPage = () => {
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="lobby-mode"
-                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                  className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-400"
                 >
+                  <Swords className="w-3 h-3 text-marathon-accent" />
                   Mode
                 </label>
                 <select
@@ -255,8 +255,9 @@ const LobbiesPage = () => {
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="lobby-region"
-                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                  className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-400"
                 >
+                  <Globe className="w-3 h-3 text-marathon-accent" />
                   Region
                 </label>
                 <select
@@ -276,8 +277,9 @@ const LobbiesPage = () => {
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="lobby-bots"
-                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                  className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-400"
                 >
+                  <Bot className="w-3 h-3 text-marathon-accent" />
                   Bots
                 </label>
                 <select
@@ -286,7 +288,7 @@ const LobbiesPage = () => {
                   onChange={(e) => setBots(Number(e.target.value))}
                   className="w-full px-3 py-2 bg-black/60 border-2 border-white/20 text-white text-xs uppercase tracking-widest focus:border-white focus:outline-none"
                 >
-                  {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                  {Array.from({ length: ROOM_LIMITS.MAX_BOTS + 1 }, (_, n) => (
                     <option key={n} value={n}>
                       {n === 0 ? "No Bots" : `${n} ${n === 1 ? "Bot" : "Bots"}`}
                     </option>
@@ -294,12 +296,12 @@ const LobbiesPage = () => {
                 </select>
               </div>
 
-              <div className="flex flex-col gap-1 justify-end">
+              <div className="col-span-full flex flex-col gap-1 justify-end">
                 <button
                   type="button"
                   onClick={() => setIsPrivate((v) => !v)}
                   aria-pressed={isPrivate}
-                  className="flex items-center justify-center gap-2 px-3 py-2 bg-black/60 border-2 border-white/20 text-xs font-black uppercase tracking-widest text-gray-200 hover:border-white transition-colors cursor-pointer"
+                  className="w-full h-full flex items-center justify-center gap-2 px-3 py-2 bg-black/60 border-2 border-white/20 text-xs font-black uppercase tracking-widest text-gray-200 hover:border-white transition-colors cursor-pointer"
                 >
                   {isPrivate ? (
                     <>
@@ -393,7 +395,7 @@ const LobbiesPage = () => {
           </table>
         </section>
       </div>
-    </HubLayout>
+    </AppShell>
   );
 };
 

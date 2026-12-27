@@ -10,11 +10,13 @@ import { matchData, players } from "../state/gameState.js";
 import { logger } from "../utils/logger.js";
 import { world } from "../index.js";
 import {
+  GAME_MODES,
   GUN_GAME_ORDER,
   WEAPONS,
   PHYSICS_CONFIG,
   PLAYER_CONFIG,
   WINNING_RULES,
+  isTeamMode,
 } from "@block-shooter/shared";
 
 const MAX_PLAYERS = 8;
@@ -215,7 +217,10 @@ export function scheduleRespawn(id: string, delayMs: number = 3000) {
         p.magazines[p.currentWeapon] = weapon.magSize;
       }
 
-      const newSpawn = getRandomSpawn(p.team);
+      const occupied = Array.from(players.values()).filter(
+        (pl) => pl !== p && !pl.isDead,
+      );
+      const newSpawn = getRandomSpawn(p.team, occupied, matchData.mapId);
       p.x = newSpawn.x;
       p.y = 10.0;
       p.z = newSpawn.z;
@@ -260,8 +265,9 @@ export function handleConnection(socket: Socket) {
     if (p.team === "blue") blueCount++;
   });
 
-  const assignedTeam = redCount <= blueCount ? "red" : "blue";
-  const spawnPoint = getRandomSpawn(assignedTeam);
+  const assignedTeam = blueCount <= redCount ? "blue" : "red";
+  const occupied = Array.from(players.values()).filter((pl) => !pl.isDead);
+  const spawnPoint = getRandomSpawn(assignedTeam, occupied, matchData.mapId);
   const teamColor = assignedTeam === "red" ? "#ef4444" : "#3b82f6";
 
   const bodyDesc = RAPIER.RigidBodyDesc.dynamic()
@@ -367,6 +373,7 @@ export function handleJump(id: string) {
 }
 
 export function handleSwitchWeapon(id: string, rawWeaponId: unknown) {
+  if (matchData.mode === "gun_game") return;
   const player = players.get(id);
   if (!player || player.isDead) return;
 
@@ -471,7 +478,7 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
       }
     }
 
-    const isTeamMode = matchData.mode === "tdm" || matchData.mode === "ctp";
+    const teamBased = isTeamMode(matchData.mode);
     hit = world.castRay(
       ray,
       range,
@@ -480,8 +487,8 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
       undefined,
       undefined,
       shooter.body,
-      (collider) => {
-        if (!isTeamMode) return true;
+      (collider: RAPIER.Collider) => {
+        if (!teamBased) return true;
         const targetId = collider.parent()?.userData?.id;
         if (!targetId || targetId === id) return true;
         const target = players.get(targetId);
@@ -497,6 +504,21 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
     }
   }
 
+  const hitDist = hit ? Math.min(range, hit.timeOfImpact) : range;
+  io.emit("player_shot", {
+    shooterId: id,
+    start: {
+      x: Math.round((origin.x + direction.x * 0.6) * 100) / 100,
+      y: Math.round((origin.y + direction.y * 0.6 - 0.12) * 100) / 100,
+      z: Math.round((origin.z + direction.z * 0.6) * 100) / 100,
+    },
+    end: {
+      x: Math.round((origin.x + direction.x * hitDist) * 100) / 100,
+      y: Math.round((origin.y + direction.y * hitDist) * 100) / 100,
+      z: Math.round((origin.z + direction.z * hitDist) * 100) / 100,
+    },
+  });
+
   if (hit && hit.collider) {
     const hitId = hit.collider.parent()?.userData?.id;
 
@@ -508,6 +530,7 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
         if (shooter.team === hitPlayer.team) return;
 
         hitPlayer.health -= weapon.damage;
+        hitPlayer.lastDamageTime = Date.now();
         shooter.matchShotsHit += 1;
         shooter.matchDamageDealt += weapon.damage;
         shooter.matchWeaponStats[shooter.currentWeapon].shotsHit += 1;
@@ -547,7 +570,10 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
             if (shooter.kills >= GUN_GAME_ORDER.length) {
               matchData.timeRemaining = 0;
             }
-          } else if (matchData.mode === "ffa" && shooter.kills >= 20) {
+          } else if (
+            matchData.mode === "ffa" &&
+            shooter.kills >= GAME_MODES.ffa.scoreLimit
+          ) {
             matchData.timeRemaining = 0;
           }
 

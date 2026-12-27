@@ -284,9 +284,15 @@ async function startServer() {
     void socket.join(roomCode);
 
     const roomInfo = getRoomSummary(roomCode);
-    if (roomInfo && roomInfo.bots > 0) {
-      for (let i = 1; i <= roomInfo.bots; i++) {
-        spawnBot(world, i);
+    if (roomInfo) {
+      matchData.mode = roomInfo.mode;
+      if (roomInfo.mapId && roomInfo.mapId !== matchData.mapId) {
+        loadMapColliders(roomInfo.mapId);
+      }
+      if (roomInfo.bots > 0) {
+        for (let i = 1; i <= roomInfo.bots; i++) {
+          spawnBot(world, i);
+        }
       }
     }
 
@@ -296,7 +302,7 @@ async function startServer() {
           ? socket.handshake.query.mode.trim()
           : "";
       if ((GAME_MODE_IDS as readonly string[]).includes(requestedMode)) {
-        matchData.mode = requestedMode;
+        matchData.mode = requestedMode as (typeof GAME_MODE_IDS)[number];
       }
     }
 
@@ -361,7 +367,7 @@ async function startServer() {
       if (!text) return;
       const sender = players.get(socket.id);
       const chatChannel: "team" | "match" =
-        rawChannel === "team" && sender?.team && sender.team !== "none"
+        rawChannel === "team" && sender?.team
           ? "team"
           : "match";
 
@@ -451,6 +457,16 @@ async function startServer() {
   const lastSelfStateJson = new Map<string, string>();
 
   function stepSimulation() {
+    // regenerate health for living players out of combat
+    const nowMs = Date.now();
+    const regenDt = fixedDtMs / 1000;
+    players.forEach((p) => {
+      if (p.isDead || p.health >= 100) return;
+      if (nowMs - (p.lastDamageTime ?? 0) >= 4000) {
+        p.health = Math.min(100, p.health + 20 * regenDt);
+      }
+    });
+
     // step smart bots before applying authoritative movement
     updateBots(
       fixedDtMs / 1000,
@@ -740,7 +756,7 @@ async function startServer() {
           matchData.timeRemaining = 240;
           matchData.teamScores = { red: 0, blue: 0 };
 
-          const modes = ["tdm"];
+          const modes: (typeof GAME_MODE_IDS)[number][] = ["tdm"];
           matchData.mode = modes[Math.floor(Math.random() * modes.length)];
           logger.info(
             `server selected new mode: ${matchData.mode.toUpperCase()}`,
@@ -796,7 +812,10 @@ async function startServer() {
             p.ammo = p.magazines[p.currentWeapon];
 
             // teleport everyone back to a proper team spawn point
-            const newSpawn = getRandomSpawn(p.team);
+            const occupied = Array.from(players.values()).filter(
+            (pl) => pl !== p && !pl.isDead,
+          );
+          const newSpawn = getRandomSpawn(p.team, occupied, matchData.mapId);
             p.x = newSpawn.x;
             p.y = 10.0;
             p.z = newSpawn.z;
@@ -813,7 +832,7 @@ async function startServer() {
 
           io.emit("match_reset");
           logger.info("new match started!");
-        }, 5000);
+        }, 10000);
       }
     }
   }, 1000);

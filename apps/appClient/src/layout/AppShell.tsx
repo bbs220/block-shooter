@@ -15,13 +15,13 @@ import {
 } from "lucide-react";
 import { signIn, signOut, signUp, useSession } from "../lib/authClient";
 
-type HubLayoutProps = {
+type AppShellProps = {
   children: ReactNode;
 };
 
 type AuthMode = "signin" | "signup";
 
-const HubLayout = ({ children }: HubLayoutProps) => {
+const AppShell = ({ children }: AppShellProps) => {
   const { data: session, isPending } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
@@ -239,6 +239,51 @@ const HubLayout = ({ children }: HubLayoutProps) => {
         {children}
       </main>
 
+      <footer className="border-t-2 border-white/10 bg-black/60 font-mono">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/icon.svg"
+                alt=""
+                className="w-6 h-6 border border-white/20"
+              />
+              <span className="text-xs font-black uppercase tracking-widest text-white">
+                Block Shooter
+              </span>
+            </div>
+            <a
+              href="https://github.com/bbs220/block-shooter"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[10px] font-black uppercase tracking-wider text-gray-400 hover:text-marathon-accent hover:underline underline-offset-4 transition-colors"
+            >
+              Made by bbs220 &middot; &copy; 2026
+            </a>
+          </div>
+
+          <nav
+            aria-label="Footer navigation"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] font-black uppercase tracking-widest text-gray-400"
+          >
+            <Link
+              to="/privacy"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="hover:text-marathon-accent hover:underline underline-offset-4 transition-colors"
+            >
+              Privacy
+            </Link>
+            <Link
+              to="/terms"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="hover:text-marathon-accent hover:underline underline-offset-4 transition-colors"
+            >
+              Terms
+            </Link>
+          </nav>
+        </div>
+      </footer>
+
       {authOpen && !user && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
@@ -401,4 +446,4 @@ const HubLayout = ({ children }: HubLayoutProps) => {
   );
 };
 
-export default HubLayout;
+export default AppShell;

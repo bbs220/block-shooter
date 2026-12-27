@@ -13,6 +13,7 @@ import { FOV } from "../../utils/tunablesClient";
 import AdsVignette from "./AdsVigette";
 import ArenaGeometry from "./ArenaGeometry";
 import BulletDecals from "./BulletDecals";
+import BulletTracers from "./BulletTracers";
 import LocalPlayer from "./LocalPlayer";
 import NetworkManager from "./NetworkManager";
 import RemotePlayers from "./RemotePlayers";
@@ -22,6 +23,7 @@ import ControlsDisplayUI from "./ui/ControlsDisplayUI";
 import CrosshairUI from "./ui/CrosshairUI";
 import KillFeedUI from "./ui/KillFeedUI";
 import LocalPlayerUI from "./ui/LocalPlayerUI";
+import RadarUI from "./ui/RadarUI";
 import MatchTimerUI from "./ui/MatchTimerUI";
 import CapturePointsUI from "./ui/CapturePointsUI";
 import MapVoteUI from "./ui/MapVoteUI";
@@ -66,6 +68,7 @@ const PrimaryScene = () => {
         <ArenaGeometry />
         {/* bullet impact decals */}
         <BulletDecals />
+      <BulletTracers />
       </>
     </>
   );
@@ -127,6 +130,7 @@ const PrimaryCanvas = () => {
       <ChatUI />
       {/* stuff like health and ammo */}
       <LocalPlayerUI />
+      <RadarUI />
       {/* network manager runs silently outside the canvas */}
       <NetworkManager />
       {/* responsible for all sounds */}

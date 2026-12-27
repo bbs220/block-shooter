@@ -56,6 +56,11 @@ export const GAME_MODES: Record<GameMode, GameModeMeta> = {
   },
 };
 
+export const isTeamMode = (mode: GameMode): boolean =>
+  GAME_MODES[mode]?.teamBased ?? true;
+
+export const isSoloMode = (mode: GameMode): boolean => !isTeamMode(mode);
+
 export type PlayerState = {
   // identity
   name: string;

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Eye, EyeOff } from "lucide-react";
-import HubLayout from "../layout/HubLayout";
+import AppShell from "../layout/AppShell";
 import AccountGate from "../components/AccountGate";
 import { authClient, signOut, useSession } from "../lib/authClient";
 
@@ -85,7 +85,7 @@ const ProfilePage = () => {
   };
 
   return (
-    <HubLayout>
+    <AppShell>
       <AccountGate feature="Profile">
         {user && (
           <div className="flex flex-col gap-6 font-mono">
@@ -273,7 +273,7 @@ const ProfilePage = () => {
           </div>
         )}
       </AccountGate>
-    </HubLayout>
+    </AppShell>
   );
 };
 

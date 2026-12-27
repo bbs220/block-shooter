@@ -6,7 +6,7 @@ import {
   UNLOCKABLE_WEAPONS,
   type PlayerLoadout,
 } from "@block-shooter/shared";
-import HubLayout from "../layout/HubLayout";
+import AppShell from "../layout/AppShell";
 import AccountGate from "../components/AccountGate";
 
 const STORAGE_KEY = "block_shooter_loadout";
@@ -38,7 +38,7 @@ const LoadoutPage = () => {
   const cards = COSMETICS_CATALOG.filter((c) => c.category === "calling_card");
 
   return (
-    <HubLayout>
+    <AppShell>
       <AccountGate feature="Loadout">
         <div className="flex flex-col gap-6 font-mono">
           <div>
@@ -158,7 +158,7 @@ const LoadoutPage = () => {
           </section>
         </div>
       </AccountGate>
-    </HubLayout>
+    </AppShell>
   );
 };
 

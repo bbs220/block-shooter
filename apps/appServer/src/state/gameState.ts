@@ -1,12 +1,16 @@
 import { ServerPlayerState } from "../types/typesSource.js";
-import { DEFAULT_CAPTURE_POINTS, type PlayerState } from "@block-shooter/shared";
+import {
+  DEFAULT_CAPTURE_POINTS,
+  type GameMode,
+  type PlayerState,
+} from "@block-shooter/shared";
 
 // central authoritative state
 export const players = new Map<string, ServerPlayerState>();
 
 // global match state matching your client interface
 export const matchData = {
-  mode: "tdm",
+  mode: "tdm" as GameMode,
   mapId: "courtyard",
   matchState: "waiting", // for mvp waiting then playing
   timeRemaining: 240,

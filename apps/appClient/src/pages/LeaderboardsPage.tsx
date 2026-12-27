@@ -4,7 +4,7 @@ import {
   calculateTotalXp,
   type LeaderboardResponse,
 } from "@block-shooter/shared";
-import HubLayout from "../layout/HubLayout";
+import AppShell from "../layout/AppShell";
 import AccountGate from "../components/AccountGate";
 import { useSession } from "../lib/authClient";
 
@@ -55,7 +55,7 @@ const LeaderboardsPage = () => {
   const currentUserId = session?.user?.id;
 
   return (
-    <HubLayout>
+    <AppShell>
       <AccountGate feature="Leaderboards">
       <div className="flex flex-col gap-6 font-mono">
         <div>
@@ -189,7 +189,7 @@ const LeaderboardsPage = () => {
         )}
       </div>
       </AccountGate>
-    </HubLayout>
+    </AppShell>
   );
 };
 
