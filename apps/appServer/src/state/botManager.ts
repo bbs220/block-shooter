@@ -30,7 +30,12 @@ export function spawnBot(world: RAPIER.World, index: number): string {
   const id = `bot-${index}`;
   if (players.has(id)) return id;
 
-  const team: "red" | "blue" = index % 2 === 1 ? "red" : "blue";
+  const isSoloMode = matchData.mode === "ffa" || matchData.mode === "gun_game";
+  const team: "red" | "blue" = isSoloMode
+    ? "red"
+    : index % 2 === 1
+      ? "red"
+      : "blue";
   const spawn = getRandomSpawn(team);
   const spawnY = PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS + 0.5;
 

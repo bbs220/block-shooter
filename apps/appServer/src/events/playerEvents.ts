@@ -260,7 +260,7 @@ export function handleConnection(socket: Socket) {
     if (p.team === "blue") blueCount++;
   });
 
-  const assignedTeam = redCount <= blueCount ? "red" : "blue";
+  const assignedTeam = blueCount <= redCount ? "blue" : "red";
   const spawnPoint = getRandomSpawn(assignedTeam);
   const teamColor = assignedTeam === "red" ? "#ef4444" : "#3b82f6";
 
