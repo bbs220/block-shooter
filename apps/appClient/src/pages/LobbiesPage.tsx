@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { Globe, Lock, Plus, RefreshCw } from "lucide-react";
+import { Bot, Globe, Lock, MapPin, Plus, RefreshCw, Swords } from "lucide-react";
 import {
   GAME_MODE_IDS,
   GAME_MODES,
@@ -211,8 +211,9 @@ const LobbiesPage = () => {
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="lobby-map"
-                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                  className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-400"
                 >
+                  <MapPin className="w-3 h-3 text-marathon-accent" />
                   Map
                 </label>
                 <select
@@ -232,8 +233,9 @@ const LobbiesPage = () => {
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="lobby-mode"
-                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                  className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-400"
                 >
+                  <Swords className="w-3 h-3 text-marathon-accent" />
                   Mode
                 </label>
                 <select
@@ -253,8 +255,9 @@ const LobbiesPage = () => {
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="lobby-region"
-                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                  className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-400"
                 >
+                  <Globe className="w-3 h-3 text-marathon-accent" />
                   Region
                 </label>
                 <select
@@ -274,8 +277,9 @@ const LobbiesPage = () => {
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="lobby-bots"
-                  className="text-[10px] font-black uppercase tracking-widest text-gray-400"
+                  className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-400"
                 >
+                  <Bot className="w-3 h-3 text-marathon-accent" />
                   Bots
                 </label>
                 <select

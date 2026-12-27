@@ -1,4 +1,13 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  Crosshair,
+  Gamepad2,
+  Monitor,
+  RotateCcw,
+  Save,
+  SlidersHorizontal,
+  Volume2,
+} from "lucide-react";
 import {
   DEFAULT_PLAYER_SETTINGS,
   SETTINGS_LIMITS,
@@ -12,16 +21,115 @@ const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
 
 const CROSSHAIR_PRESETS = [
   "#ffffff",
+  "#d4ff00",
   "#22c55e",
   "#06b6d4",
   "#facc15",
   "#ef4444",
 ];
 
+type SettingsCategory = "controls" | "video" | "audio" | "hud";
+
+const CATEGORIES: {
+  id: SettingsCategory;
+  label: string;
+  desc: string;
+  icon: ReactNode;
+}[] = [
+  {
+    id: "controls",
+    label: "Controls",
+    desc: "Identity & aiming",
+    icon: <Gamepad2 className="w-4 h-4 shrink-0" />,
+  },
+  {
+    id: "video",
+    label: "Video",
+    desc: "Field of view",
+    icon: <Monitor className="w-4 h-4 shrink-0" />,
+  },
+  {
+    id: "audio",
+    label: "Audio",
+    desc: "Master, SFX & music",
+    icon: <Volume2 className="w-4 h-4 shrink-0" />,
+  },
+  {
+    id: "hud",
+    label: "HUD",
+    desc: "Crosshair & hints",
+    icon: <Crosshair className="w-4 h-4 shrink-0" />,
+  },
+];
+
+type RangeSliderProps = {
+  id: string;
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  displayValue: string;
+  onChange: (value: number) => void;
+};
+
+const RangeSlider = ({
+  id,
+  label,
+  value,
+  min,
+  max,
+  step,
+  displayValue,
+  onChange,
+}: RangeSliderProps) => {
+  const pct = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center justify-between gap-4">
+        <label
+          htmlFor={id}
+          className="text-xs font-black uppercase tracking-widest text-gray-300"
+        >
+          {label}
+        </label>
+        <span className="min-w-16 text-right px-2 py-0.5 bg-black/70 border border-white/20 text-xs font-black tabular-nums text-marathon-accent">
+          {displayValue}
+        </span>
+      </div>
+      <div className="relative h-5 flex items-center">
+        <div className="w-full h-2 bg-white/10 border border-white/20 overflow-hidden">
+          <div
+            className="h-full bg-marathon-accent transition-[width] duration-75"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          className="absolute w-3.5 h-5 bg-white border-2 border-black pointer-events-none -translate-x-1/2"
+          style={{ left: `${pct}%` }}
+        />
+        <input
+          id={id}
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+        />
+      </div>
+    </div>
+  );
+};
+
 const SettingsPage = () => {
   const { settings, setSettings, setActivePage } = useAppStore();
   const { data: session, refetch } = useSession();
 
+  const [category, setCategory] = useState<SettingsCategory>("controls");
   const [callsign, setCallsign] = useState(session?.user?.name || "");
   const [draft, setDraft] = useState<PlayerSettings>(settings);
   const [status, setStatus] = useState("");
@@ -45,6 +153,8 @@ const SettingsPage = () => {
   }, [session?.user?.name]);
 
   const user = session?.user;
+  const activeMeta =
+    CATEGORIES.find((c) => c.id === category) || CATEGORIES[0];
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
@@ -52,7 +162,6 @@ const SettingsPage = () => {
     setError("");
     setSaving(true);
 
-    // always persist locally for instant feedback and guest fallback
     setSettings(draft);
 
     if (!user) {
@@ -99,250 +208,258 @@ const SettingsPage = () => {
 
   return (
     <HubLayout>
-      <div className="max-w-2xl flex flex-col gap-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-widest">
-            Settings
-          </h1>
-          <p className="text-xs text-gray-400 mt-1">
-            {user
-              ? "Synced to your account across devices."
-              : "Stored locally on this browser. Sign in to sync across devices."}
-          </p>
+      <div className="max-w-4xl flex flex-col gap-6 font-mono">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-white/15 pb-4">
+          <div>
+            <h1 className="flex items-center gap-3 text-2xl sm:text-3xl font-black uppercase tracking-widest">
+              <SlidersHorizontal className="w-6 h-6 text-marathon-accent" />
+              Settings
+            </h1>
+            <p className="text-xs text-gray-400 mt-1">
+              {user
+                ? "Synced to your account across devices."
+                : "Stored locally on this browser. Sign in to sync across devices."}
+            </p>
+          </div>
+          <span className="text-[10px] font-black uppercase tracking-widest text-marathon-accent border border-marathon-accent/40 px-2.5 py-1">
+            {activeMeta.label}
+          </span>
         </div>
 
         <form
           onSubmit={handleSave}
-          className="bg-black/40 border-4 border-white/15 p-6 flex flex-col gap-6"
+          className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-4"
         >
-          {user && (
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="settings-callsign"
-                className="text-xs font-black uppercase tracking-widest text-gray-300"
-              >
-                Callsign
-              </label>
-              <input
-                id="settings-callsign"
-                type="text"
-                minLength={SETTINGS_LIMITS.CALLSIGN_MIN}
-                maxLength={SETTINGS_LIMITS.CALLSIGN_MAX}
-                value={callsign}
-                onChange={(e) => setCallsign(e.target.value)}
-                className="w-full max-w-xs px-3 py-2 bg-black/60 border-2 border-white/20 text-white text-base focus:border-white focus:outline-none"
-              />
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between text-xs font-black uppercase tracking-widest">
-                <label htmlFor="settings-sens" className="text-gray-300">
-                  Mouse Sensitivity
-                </label>
-                <span className="tabular-nums text-white">
-                  {draft.sensitivity.toFixed(2)}
-                </span>
-              </div>
-              <input
-                id="settings-sens"
-                type="range"
-                min={SETTINGS_LIMITS.SENSITIVITY_MIN}
-                max={SETTINGS_LIMITS.SENSITIVITY_MAX}
-                step={0.05}
-                value={draft.sensitivity}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    sensitivity: Number(e.target.value),
-                  }))
-                }
-                className="accent-white cursor-pointer"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between text-xs font-black uppercase tracking-widest">
-                <label htmlFor="settings-fov" className="text-gray-300">
-                  Field of View
-                </label>
-                <span className="tabular-nums text-white">{draft.fov}</span>
-              </div>
-              <input
-                id="settings-fov"
-                type="range"
-                min={SETTINGS_LIMITS.FOV_MIN}
-                max={SETTINGS_LIMITS.FOV_MAX}
-                step={1}
-                value={draft.fov}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    fov: Number(e.target.value),
-                  }))
-                }
-                className="accent-white cursor-pointer"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between text-xs font-black uppercase tracking-widest">
-                <label htmlFor="settings-volume" className="text-gray-300">
-                  Master Volume
-                </label>
-                <span className="tabular-nums text-white">
-                  {Math.round(draft.masterVolume * 100)}%
-                </span>
-              </div>
-              <input
-                id="settings-volume"
-                type="range"
-                min={SETTINGS_LIMITS.VOLUME_MIN}
-                max={SETTINGS_LIMITS.VOLUME_MAX}
-                step={0.05}
-                value={draft.masterVolume}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    masterVolume: Number(e.target.value),
-                  }))
-                }
-                className="accent-white cursor-pointer"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between text-xs font-black uppercase tracking-widest">
-                <label htmlFor="settings-sfx-volume" className="text-gray-300">
-                  SFX Volume
-                </label>
-                <span className="tabular-nums text-white">
-                  {Math.round(draft.sfxVolume * 100)}%
-                </span>
-              </div>
-              <input
-                id="settings-sfx-volume"
-                type="range"
-                min={SETTINGS_LIMITS.VOLUME_MIN}
-                max={SETTINGS_LIMITS.VOLUME_MAX}
-                step={0.05}
-                value={draft.sfxVolume}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    sfxVolume: Number(e.target.value),
-                  }))
-                }
-                className="accent-white cursor-pointer"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <div className="flex justify-between text-xs font-black uppercase tracking-widest">
-                <label htmlFor="settings-music-volume" className="text-gray-300">
-                  Music Volume
-                </label>
-                <span className="tabular-nums text-white">
-                  {Math.round(draft.musicVolume * 100)}%
-                </span>
-              </div>
-              <input
-                id="settings-music-volume"
-                type="range"
-                min={SETTINGS_LIMITS.VOLUME_MIN}
-                max={SETTINGS_LIMITS.VOLUME_MAX}
-                step={0.05}
-                value={draft.musicVolume}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    musicVolume: Number(e.target.value),
-                  }))
-                }
-                className="accent-white cursor-pointer"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-black uppercase tracking-widest text-gray-300">
-                Crosshair Color
-              </span>
-              <div className="flex items-center gap-2">
-                {CROSSHAIR_PRESETS.map((color) => (
-                  <button
-                    key={color}
-                    type="button"
-                    aria-label={`Set crosshair color ${color}`}
-                    onClick={() =>
-                      setDraft((prev) => ({ ...prev, crosshairColor: color }))
-                    }
-                    className={`w-7 h-7 border-2 cursor-pointer transition-transform ${
-                      draft.crosshairColor.toLowerCase() === color
-                        ? "border-white scale-110"
-                        : "border-white/20"
+          <nav
+            aria-label="Settings categories"
+            className="flex md:flex-col gap-2 overflow-x-auto md:overflow-visible"
+          >
+            {CATEGORIES.map((cat) => {
+              const isActive = cat.id === category;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategory(cat.id)}
+                  className={`shrink-0 text-left px-4 py-3 border-2 transition-colors cursor-pointer ${
+                    isActive
+                      ? "bg-marathon-accent text-black border-marathon-accent"
+                      : "bg-black/50 text-gray-200 border-white/15 hover:border-white/50 hover:bg-white/5"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest">
+                    {cat.icon}
+                    {cat.label}
+                  </div>
+                  <div
+                    className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                      isActive ? "text-black/75" : "text-gray-400"
                     }`}
-                    style={{ backgroundColor: color }}
+                  >
+                    {cat.desc}
+                  </div>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="bg-black/50 border-4 border-white/15 p-6 flex flex-col justify-between gap-8 min-h-80">
+            <div className="flex flex-col gap-6">
+              {category === "controls" && (
+                <>
+                  {user && (
+                    <div className="flex flex-col gap-1.5">
+                      <label
+                        htmlFor="settings-callsign"
+                        className="text-xs font-black uppercase tracking-widest text-gray-300"
+                      >
+                        Callsign
+                      </label>
+                      <input
+                        id="settings-callsign"
+                        type="text"
+                        minLength={SETTINGS_LIMITS.CALLSIGN_MIN}
+                        maxLength={SETTINGS_LIMITS.CALLSIGN_MAX}
+                        value={callsign}
+                        onChange={(e) => setCallsign(e.target.value)}
+                        className="px-3 py-2.5 bg-black/70 border-2 border-white/20 text-white text-sm focus:border-marathon-accent focus:outline-none"
+                      />
+                    </div>
+                  )}
+                  <RangeSlider
+                    id="settings-sensitivity"
+                    label="Mouse Sensitivity"
+                    value={draft.sensitivity}
+                    min={SETTINGS_LIMITS.SENSITIVITY_MIN}
+                    max={SETTINGS_LIMITS.SENSITIVITY_MAX}
+                    step={0.05}
+                    displayValue={`${draft.sensitivity.toFixed(2)}x`}
+                    onChange={(sensitivity) =>
+                      setDraft((prev) => ({ ...prev, sensitivity }))
+                    }
                   />
-                ))}
-                <input
-                  type="color"
-                  aria-label="Custom crosshair color"
-                  value={draft.crosshairColor}
-                  onChange={(e) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      crosshairColor: e.target.value,
-                    }))
-                  }
-                  className="w-8 h-7 bg-transparent border border-white/20 cursor-pointer"
+                </>
+              )}
+
+              {category === "video" && (
+                <RangeSlider
+                  id="settings-fov"
+                  label="Field of View"
+                  value={draft.fov}
+                  min={SETTINGS_LIMITS.FOV_MIN}
+                  max={SETTINGS_LIMITS.FOV_MAX}
+                  step={1}
+                  displayValue={`${draft.fov}°`}
+                  onChange={(fov) => setDraft((prev) => ({ ...prev, fov }))}
                 />
+              )}
+
+              {category === "audio" && (
+                <>
+                  <RangeSlider
+                    id="settings-volume"
+                    label="Master Volume"
+                    value={draft.masterVolume}
+                    min={SETTINGS_LIMITS.VOLUME_MIN}
+                    max={SETTINGS_LIMITS.VOLUME_MAX}
+                    step={0.05}
+                    displayValue={`${Math.round(draft.masterVolume * 100)}%`}
+                    onChange={(masterVolume) =>
+                      setDraft((prev) => ({ ...prev, masterVolume }))
+                    }
+                  />
+                  <RangeSlider
+                    id="settings-sfx-volume"
+                    label="SFX Volume"
+                    value={draft.sfxVolume}
+                    min={SETTINGS_LIMITS.VOLUME_MIN}
+                    max={SETTINGS_LIMITS.VOLUME_MAX}
+                    step={0.05}
+                    displayValue={`${Math.round(draft.sfxVolume * 100)}%`}
+                    onChange={(sfxVolume) =>
+                      setDraft((prev) => ({ ...prev, sfxVolume }))
+                    }
+                  />
+                  <RangeSlider
+                    id="settings-music-volume"
+                    label="Music Volume"
+                    value={draft.musicVolume}
+                    min={SETTINGS_LIMITS.VOLUME_MIN}
+                    max={SETTINGS_LIMITS.VOLUME_MAX}
+                    step={0.05}
+                    displayValue={`${Math.round(draft.musicVolume * 100)}%`}
+                    onChange={(musicVolume) =>
+                      setDraft((prev) => ({ ...prev, musicVolume }))
+                    }
+                  />
+                </>
+              )}
+
+              {category === "hud" && (
+                <>
+                  <div className="flex flex-col gap-3">
+                    <span className="text-xs font-black uppercase tracking-widest text-gray-300">
+                      Crosshair Color
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {CROSSHAIR_PRESETS.map((color) => (
+                        <button
+                          key={color}
+                          type="button"
+                          aria-label={`Set crosshair color ${color}`}
+                          onClick={() =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              crosshairColor: color,
+                            }))
+                          }
+                          className={`w-8 h-8 border-2 cursor-pointer transition-transform ${
+                            draft.crosshairColor.toLowerCase() === color
+                              ? "border-marathon-accent scale-110"
+                              : "border-white/25 hover:border-white"
+                          }`}
+                          style={{ backgroundColor: color }}
+                        />
+                      ))}
+                      <input
+                        type="color"
+                        aria-label="Custom crosshair color"
+                        value={draft.crosshairColor}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            crosshairColor: e.target.value,
+                          }))
+                        }
+                        className="w-9 h-8 bg-black border-2 border-white/25 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+
+                  <label
+                    htmlFor="settings-show-controls"
+                    className="flex items-center justify-between gap-4 px-4 py-3 bg-black/60 border-2 border-white/15 cursor-pointer hover:border-white/40 transition-colors"
+                  >
+                    <span className="text-xs font-black uppercase tracking-widest text-gray-200">
+                      Show controls hint in match
+                    </span>
+                    <input
+                      id="settings-show-controls"
+                      type="checkbox"
+                      checked={draft.showControls}
+                      onChange={(e) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          showControls: e.target.checked,
+                        }))
+                      }
+                      className="sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`px-2.5 py-1 text-[10px] font-black uppercase tracking-widest border ${
+                        draft.showControls
+                          ? "bg-marathon-accent text-black border-marathon-accent"
+                          : "bg-black text-gray-400 border-white/20"
+                      }`}
+                    >
+                      {draft.showControls ? "On" : "Off"}
+                    </span>
+                  </label>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-3 pt-4 border-t-2 border-white/10">
+              <div className="min-h-4 text-xs font-bold">
+                {error ? (
+                  <span role="alert" className="text-red-400">
+                    {error}
+                  </span>
+                ) : status ? (
+                  <span className="text-emerald-400">{status}</span>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 bg-white text-black font-black uppercase tracking-widest text-xs hover:bg-gray-200 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {saving ? "Saving..." : "Save Settings"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetDefaults}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 border-2 border-white/20 text-gray-300 hover:text-white hover:border-white font-black uppercase tracking-widest text-xs transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset Defaults
+                </button>
               </div>
             </div>
-          </div>
-
-          <label className="flex items-center gap-3 cursor-pointer w-fit">
-            <input
-              type="checkbox"
-              checked={draft.showControls}
-              onChange={(e) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  showControls: e.target.checked,
-                }))
-              }
-              className="w-4 h-4 accent-white cursor-pointer"
-            />
-            <span className="text-xs font-black uppercase tracking-widest text-gray-300">
-              Show controls hint in match
-            </span>
-          </label>
-
-          <div className="min-h-4 text-xs font-bold">
-            {error ? (
-              <span role="alert" className="text-red-400">
-                {error}
-              </span>
-            ) : status ? (
-              <span className="text-green-400">{status}</span>
-            ) : null}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t-2 border-white/10">
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-6 py-2.5 bg-white text-black font-black uppercase tracking-widest text-xs hover:bg-gray-200 transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {saving ? "Saving..." : "Save Settings"}
-            </button>
-            <button
-              type="button"
-              onClick={handleResetDefaults}
-              className="px-4 py-2.5 border-2 border-white/20 text-gray-300 hover:text-white hover:border-white font-black uppercase tracking-widest text-xs transition-colors cursor-pointer"
-            >
-              Reset Defaults
-            </button>
           </div>
         </form>
       </div>
