@@ -20,6 +20,7 @@ export const soundBank: Record<string, string> = {
   assaultRifleReload: "/sounds/assaultRifleReload.mp3",
   burstRifleFire: "/sounds/burstRifleFire.mp3",
   burstRifleReload: "/sounds/burstRifleReload.mp3",
+  hubMusic: "/sounds/hub-music.mp3",
 };
 
 export const modelsBank: Record<string, string> = {
