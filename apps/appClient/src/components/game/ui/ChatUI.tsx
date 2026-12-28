@@ -14,6 +14,13 @@ const ChatUI = () => {
   const [draft, setDraft] = useState("");
   const [activeChannel, setActiveChannel] = useState<ChatChannel>("match");
   const [muted, setMuted] = useState(false);
+  const [chatVisible] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("block_shooter_show_chat") !== "false";
+    } catch {
+      return true;
+    }
+  });
 
   useEffect(() => {
     if (!channel) return;
@@ -59,6 +66,8 @@ const ChatUI = () => {
     setDraft("");
     inputRef.current?.blur();
   };
+
+  if (!chatVisible) return null;
 
   return (
     <div className="fixed left-4 top-3/4 -translate-y-1/2 z-30 w-72 flex flex-col gap-1 font-mono text-xs pointer-events-auto">

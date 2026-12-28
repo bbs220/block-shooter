@@ -29,6 +29,13 @@ import {
   loadKeybinds,
   saveKeybinds,
 } from "../utils/keybinds";
+import {
+  DEFAULT_VIDEO_SETTINGS,
+  TONE_MAPPING_OPTIONS,
+  loadVideoSettings,
+  saveVideoSettings,
+  type VideoSettings,
+} from "../utils/videoSettings";
 import AppShell from "../layout/AppShell";
 import { useAppStore } from "../stores/useAppStore";
 import { useSession } from "../lib/authClient";
@@ -157,6 +164,14 @@ const SettingsPage = () => {
 
   const [category, setCategory] = useState<SettingsCategory>("controls");
   const [keybinds, setKeybinds] = useState<Keybinds>(() => loadKeybinds());
+  const [video, setVideo] = useState<VideoSettings>(() => loadVideoSettings());
+  const [showChat, setShowChat] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("block_shooter_show_chat") !== "false";
+    } catch {
+      return true;
+    }
+  });
   const [rebinding, setRebinding] = useState<KeybindAction | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -277,6 +292,14 @@ const SettingsPage = () => {
     setDraft({ ...DEFAULT_PLAYER_SETTINGS });
     setKeybinds({ ...DEFAULT_KEYBINDS });
     saveKeybinds({ ...DEFAULT_KEYBINDS });
+    setVideo({ ...DEFAULT_VIDEO_SETTINGS });
+    saveVideoSettings({ ...DEFAULT_VIDEO_SETTINGS });
+    setShowChat(true);
+    try {
+      localStorage.setItem("block_shooter_show_chat", "true");
+    } catch {
+      // ignore storage errors
+    }
     setRebinding(null);
     setStatus("");
     setError("");
@@ -415,16 +438,60 @@ const SettingsPage = () => {
               )}
 
               {category === "video" && (
-                <RangeSlider
-                  id="settings-fov"
-                  label="Field of View"
-                  value={draft.fov}
-                  min={SETTINGS_LIMITS.FOV_MIN}
-                  max={SETTINGS_LIMITS.FOV_MAX}
-                  step={1}
-                  displayValue={`${draft.fov}Â°`}
-                  onChange={(fov) => setDraft((prev) => ({ ...prev, fov }))}
-                />
+                <>
+                  <RangeSlider
+                    id="settings-fov"
+                    label="Field of View"
+                    value={draft.fov}
+                    min={SETTINGS_LIMITS.FOV_MIN}
+                    max={SETTINGS_LIMITS.FOV_MAX}
+                    step={1}
+                    displayValue={`${draft.fov}\u00b0`}
+                    onChange={(fov) => setDraft((prev) => ({ ...prev, fov }))}
+                  />
+                  <RangeSlider
+                    id="settings-render-scale"
+                    label="Render Scale"
+                    value={video.renderScale}
+                    min={0.1}
+                    max={1.0}
+                    step={0.05}
+                    displayValue={`${Math.round(video.renderScale * 100)}%`}
+                    onChange={(renderScale) => {
+                      const next = { ...video, renderScale };
+                      setVideo(next);
+                      saveVideoSettings(next);
+                    }}
+                  />
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs font-black uppercase tracking-widest text-gray-300">
+                      Tone Mapping
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {TONE_MAPPING_OPTIONS.map((opt) => {
+                        const isActive = video.toneMapping === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              const next = { ...video, toneMapping: opt.id };
+                              setVideo(next);
+                              saveVideoSettings(next);
+                            }}
+                            className={`px-3 py-2 border-2 text-xs font-black uppercase tracking-widest transition-colors cursor-pointer ${
+                              isActive
+                                ? "bg-marathon-accent text-black border-marathon-accent"
+                                : "bg-black/60 text-gray-200 border-white/15 hover:border-white/50"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
               )}
 
               {category === "audio" && (
@@ -537,6 +604,43 @@ const SettingsPage = () => {
                       }`}
                     >
                       {draft.showControls ? "On" : "Off"}
+                    </span>
+                  </label>
+
+                  <label
+                    htmlFor="settings-show-chat"
+                    className="flex items-center justify-between gap-4 px-4 py-3 bg-black/60 border-2 border-white/15 cursor-pointer hover:border-white/40 transition-colors"
+                  >
+                    <span className="text-xs font-black uppercase tracking-widest text-gray-200">
+                      Show chat in match
+                    </span>
+                    <input
+                      id="settings-show-chat"
+                      type="checkbox"
+                      checked={showChat}
+                      onChange={(e) => {
+                        const next = e.target.checked;
+                        setShowChat(next);
+                        try {
+                          localStorage.setItem(
+                            "block_shooter_show_chat",
+                            String(next),
+                          );
+                        } catch {
+                          // ignore storage errors
+                        }
+                      }}
+                      className="sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`px-2.5 py-1 text-[10px] font-black uppercase tracking-widest border ${
+                        showChat
+                          ? "bg-marathon-accent text-black border-marathon-accent"
+                          : "bg-black text-gray-400 border-white/20"
+                      }`}
+                    >
+                      {showChat ? "On" : "Off"}
                     </span>
                   </label>
                 </>

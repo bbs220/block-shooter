@@ -5,7 +5,11 @@ import {
 } from "@react-three/drei";
 import { PerfMonitor } from "r3f-monitor";
 import { Canvas } from "@react-three/fiber";
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useMemo, useState, Suspense } from "react";
+import {
+  getThreeToneMapping,
+  loadVideoSettings,
+} from "../../utils/videoSettings";
 import { useTweakpane } from "../../hooks/useTweakPane";
 import { useAppStore } from "../../stores/useAppStore";
 import { useGameStore } from "../../stores/useGameStore";
@@ -79,6 +83,7 @@ const PrimaryCanvas = () => {
   const mapVote = useGameStore((s) => s.mapVote);
   const channel = useGameStore((s) => s.channel);
   const [votedMapId, setVotedMapId] = useState<string | null>(null);
+  const videoSettings = useMemo(() => loadVideoSettings(), []);
 
   const { setDpr } = useTweakpane(
     { title: "🏞️ Scene" },
@@ -143,7 +148,8 @@ const PrimaryCanvas = () => {
       <CanvasErrorBoundary>
         <Canvas
           shadows="variance"
-          dpr={setDpr}
+          dpr={Math.min(setDpr, videoSettings.renderScale)}
+          gl={{ toneMapping: getThreeToneMapping(videoSettings.toneMapping) }}
           style={{ backgroundColor: "black" }}
           onCreated={({ gl }) => {
             gl.domElement.addEventListener("webglcontextlost", (event) => {
