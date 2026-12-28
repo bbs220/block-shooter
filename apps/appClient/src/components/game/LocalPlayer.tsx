@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { PointerLockControls } from "@react-three/drei";
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, type ComponentRef } from "react";
 import * as THREE from "three";
 import { useGameStore } from "../../stores/useGameStore";
 import { useAppStore } from "../../stores/useAppStore";
@@ -61,6 +61,19 @@ const LocalPlayer = () => {
   const direction = useRef(new THREE.Vector3());
   const frontVector = useRef(new THREE.Vector3());
   const sideVector = useRef(new THREE.Vector3());
+  const controlsRef = useRef<ComponentRef<typeof PointerLockControls> | null>(
+    null,
+  );
+
+  useEffect(() => {
+    const onRequestLock = () => {
+      controlsRef.current?.lock();
+    };
+    window.addEventListener("request-pointer-lock", onRequestLock);
+    return () => {
+      window.removeEventListener("request-pointer-lock", onRequestLock);
+    };
+  }, []);
 
   useEffect(() => {
     const binds = loadKeybinds();
@@ -502,7 +515,7 @@ const LocalPlayer = () => {
 
   return (
     <PointerLockControls
-      selector="#play-button"
+      ref={controlsRef}
       pointerSpeed={sensitivity}
       onLock={() => setLocked(true)}
       onUnlock={() => {
