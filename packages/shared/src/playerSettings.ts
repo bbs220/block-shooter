@@ -38,9 +38,9 @@ export type PlayerSettings = {
 export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   sensitivity: 1.0,
   fov: 75,
-  masterVolume: 0.6,
-  sfxVolume: 0.8,
-  musicVolume: 0.5,
+  masterVolume: 0.5,
+  sfxVolume: 0.5,
+  musicVolume: 0.25,
   showControls: true,
   crosshairColor: "#ffffff",
 };
