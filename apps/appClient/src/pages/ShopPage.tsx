@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Lock } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, Lock } from "lucide-react";
 import {
   COSMETICS_CATALOG,
   MAX_PLAYER_LEVEL,
@@ -17,8 +17,27 @@ const rarityClass: Record<CosmeticRarity, string> = {
   epic: "border-yellow-500/60 text-yellow-300",
 };
 
+type WeaponSortMode = "alpha" | "status" | "rarity";
+
+const RARITY_ORDER: Record<CosmeticRarity, number> = {
+  common: 0,
+  rare: 1,
+  epic: 2,
+};
+
 const ShopPage = () => {
   const [playerLevel, setPlayerLevel] = useState(1);
+  const [sortMode, setSortMode] = useState<WeaponSortMode>("rarity");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+
+  const handleSortClick = (mode: WeaponSortMode) => {
+    if (sortMode === mode) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortMode(mode);
+      setSortDir("asc");
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +61,27 @@ const ShopPage = () => {
     };
   }, []);
 
+  const sortedBlueprints = useMemo(() => {
+    const dir = sortDir === "asc" ? 1 : -1;
+    const list = [...WEAPON_BLUEPRINTS];
+    if (sortMode === "status") {
+      return list.sort((a, b) => {
+        const aUnlocked = playerLevel >= a.unlockLevel ? 0 : 1;
+        const bUnlocked = playerLevel >= b.unlockLevel ? 0 : 1;
+        if (aUnlocked !== bUnlocked) return (aUnlocked - bUnlocked) * dir;
+        return (a.unlockLevel - b.unlockLevel) * dir;
+      });
+    }
+    if (sortMode === "rarity") {
+      return list.sort((a, b) => {
+        const diff = RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity];
+        if (diff !== 0) return diff * dir;
+        return a.name.localeCompare(b.name) * dir;
+      });
+    }
+    return list.sort((a, b) => a.name.localeCompare(b.name) * dir);
+  }, [playerLevel, sortMode, sortDir]);
+
   return (
     <AppShell>
       <AccountGate feature="Shop">
@@ -57,12 +97,45 @@ const ShopPage = () => {
           </div>
 
           <section className="flex flex-col gap-3">
-            <h2 className="text-xs font-black uppercase tracking-widest text-marathon-accent">
-              Weapon Unlocks (Lvl 1-{MAX_PLAYER_LEVEL})
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xs font-black uppercase tracking-widest text-marathon-accent">
+                Weapon Unlocks (Lvl 1-{MAX_PLAYER_LEVEL})
+              </h2>
+              <div className="flex items-center gap-1.5">
+                {(
+                  [
+                    { id: "rarity", label: "Rarity" },
+                    { id: "status", label: "Unlocked" },
+                    { id: "alpha", label: "A-Z" },
+                  ] as const
+                ).map((opt) => {
+                  const isActive = sortMode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleSortClick(opt.id)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest border-2 transition-colors cursor-pointer ${
+                        isActive
+                          ? "bg-marathon-accent text-black border-marathon-accent"
+                          : "bg-black/60 text-gray-300 border-white/15 hover:border-white/50"
+                      }`}
+                    >
+                      {opt.label}
+                      {isActive &&
+                        (sortDir === "asc" ? (
+                          <ArrowUp className="w-3 h-3" />
+                        ) : (
+                          <ArrowDown className="w-3 h-3" />
+                        ))}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {WEAPON_BLUEPRINTS.map((bp) => {
-                const starter = playerLevel >= bp.unlockLevel;
+              {sortedBlueprints.map((bp) => {
+                const unlocked = playerLevel >= bp.unlockLevel;
                 return (
                   <div
                     key={bp.id}
@@ -82,10 +155,10 @@ const ShopPage = () => {
                       <span>{bp.category}</span>
                       <span
                         className={`flex items-center gap-1 tabular-nums ${
-                          starter ? "text-marathon-accent font-black" : ""
+                          unlocked ? "text-marathon-accent font-black" : ""
                         }`}
                       >
-                        {starter ? (
+                        {unlocked ? (
                           "Unlocked"
                         ) : (
                           <>
@@ -107,16 +180,12 @@ const ShopPage = () => {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {COSMETICS_CATALOG.map((item) => {
-                const starter = item.unlockLevel <= 1;
+                const unlocked = playerLevel >= item.unlockLevel;
                 return (
                   <div
                     key={item.id}
-                    className="bg-black/40 border-4 border-white/15 p-5 flex flex-col gap-3"
+                    className="bg-marathon-surface border-4 border-white/15 p-4 flex flex-col gap-2"
                   >
-                    <div
-                      className="w-full h-20 border-2 border-white/15"
-                      style={{ backgroundColor: item.colorHex }}
-                    />
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-black uppercase tracking-widest text-white">
                         {item.name}
@@ -131,10 +200,10 @@ const ShopPage = () => {
                       <span>{item.category.replace("_", " ")}</span>
                       <span
                         className={`flex items-center gap-1 tabular-nums ${
-                          starter ? "text-marathon-accent font-black" : ""
+                          unlocked ? "text-marathon-accent font-black" : ""
                         }`}
                       >
-                        {starter ? (
+                        {unlocked ? (
                           "Unlocked"
                         ) : (
                           <>
