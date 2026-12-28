@@ -16,6 +16,13 @@ const skyboxUrlArrays = Object.values(skyboxBank).map((skybox) => [
   skybox.nz,
 ]);
 
+const MAP_SKY_COLORS: Record<string, string> = {
+  courtyard: "#26262e",
+  crossfire: "#202e3d",
+  stacks: "#30241e",
+  monolith: "#261e33",
+};
+
 const SkyBox = () => {
   const mapId = useGameStore((state) => state.mapId);
   // auto load and cache all skybox cubemaps simultaneously using the native threejs loader
@@ -28,14 +35,22 @@ const SkyBox = () => {
     });
   }, [envTextures]);
 
-  // tie one skybox cubemap to each map
+  // tie one skybox cubemap to each map for invisible ibl lighting
+  const activeKey = mapId || PROD_MAP_IDS[0];
   const mapIdx = Math.max(
     0,
-    (PROD_MAP_IDS as readonly string[]).indexOf(mapId || PROD_MAP_IDS[0]),
+    (PROD_MAP_IDS as readonly string[]).indexOf(activeKey),
   );
   const activeSkyMap = envTextures[mapIdx % envTextures.length];
+  const skyColor = MAP_SKY_COLORS[activeKey] || MAP_SKY_COLORS.courtyard;
 
-  return <Environment map={activeSkyMap} background />;
+  return (
+    <>
+      <color attach="background" args={[skyColor]} />
+      <fog attach="fog" args={[skyColor, 32, 110]} />
+      <Environment map={activeSkyMap} />
+    </>
+  );
 };
 
 export default SkyBox;

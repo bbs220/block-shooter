@@ -12,32 +12,37 @@ type MapPalette = {
   wallBase: string;
   grid: string;
   accent: string;
+  pattern: number;
 };
 
 const MAP_PALETTES: Record<string, MapPalette> = {
   courtyard: {
-    floorBase: "#141418",
-    wallBase: "#202026",
-    grid: "#4a4a55",
+    floorBase: "#2e2e36",
+    wallBase: "#3f3f4a",
+    grid: "#6e6e7d",
     accent: "#d4ff00",
+    pattern: 0,
   },
   crossfire: {
-    floorBase: "#10161d",
-    wallBase: "#1b2430",
-    grid: "#455a73",
+    floorBase: "#283545",
+    wallBase: "#38495e",
+    grid: "#5f7d9c",
     accent: "#00e5ff",
+    pattern: 1,
   },
   stacks: {
-    floorBase: "#1a1412",
-    wallBase: "#29201c",
-    grid: "#614e45",
+    floorBase: "#3b2f28",
+    wallBase: "#4f3e35",
+    grid: "#826658",
     accent: "#ff6b35",
+    pattern: 2,
   },
   monolith: {
-    floorBase: "#15121b",
-    wallBase: "#221d2b",
-    grid: "#534866",
+    floorBase: "#302840",
+    wallBase: "#423657",
+    grid: "#735f96",
     accent: "#c084fc",
+    pattern: 3,
   },
 };
 
@@ -53,7 +58,7 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
   const currentMap = MAPS[resolvedMapId] || MAPS[DEFAULT_MAP_ID];
   const palette = MAP_PALETTES[resolvedMapId] || MAP_PALETTES.courtyard;
 
-  const { floorMat, wallMat } = useMemo(() => {
+  const { floorMat, wallMat, coverMat } = useMemo(() => {
     const fMat = new THREE.ShaderMaterial({
       vertexShader: arenaVert,
       fragmentShader: arenaFrag,
@@ -63,6 +68,8 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
         uAccentColor: { value: new THREE.Color(palette.accent) },
         uGridScale: { value: 2.0 },
         uIsFloor: { value: 1.0 },
+        uIsCover: { value: 0.0 },
+        uPattern: { value: palette.pattern },
       },
     });
     const wMat = new THREE.ShaderMaterial({
@@ -74,17 +81,33 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
         uAccentColor: { value: new THREE.Color(palette.accent) },
         uGridScale: { value: 2.0 },
         uIsFloor: { value: 0.0 },
+        uIsCover: { value: 0.0 },
+        uPattern: { value: palette.pattern },
       },
     });
-    return { floorMat: fMat, wallMat: wMat };
+    const cMat = new THREE.ShaderMaterial({
+      vertexShader: arenaVert,
+      fragmentShader: arenaFrag,
+      uniforms: {
+        uBaseColor: { value: new THREE.Color(palette.wallBase) },
+        uGridColor: { value: new THREE.Color(palette.grid) },
+        uAccentColor: { value: new THREE.Color(palette.accent) },
+        uGridScale: { value: 2.0 },
+        uIsFloor: { value: 0.0 },
+        uIsCover: { value: 1.0 },
+        uPattern: { value: palette.pattern },
+      },
+    });
+    return { floorMat: fMat, wallMat: wMat, coverMat: cMat };
   }, [palette]);
 
   useEffect(() => {
     return () => {
       floorMat.dispose();
       wallMat.dispose();
+      coverMat.dispose();
     };
-  }, [floorMat, wallMat]);
+  }, [floorMat, wallMat, coverMat]);
 
   return (
     <group>
@@ -103,18 +126,25 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
         />
       </mesh>
 
-      {currentMap.walls.map((wall) => (
-        <mesh
-          key={wall.name}
-          position={[wall.x, wall.y, wall.z]}
-          material={wallMat}
-          receiveShadow
-          castShadow
-          userData={{ isMapSurface: true }}
-        >
-          <boxGeometry args={[wall.width, wall.height, wall.depth]} />
-        </mesh>
-      ))}
+      {currentMap.walls.map((wall) => {
+        const isPerimeter =
+          wall.name === "north" ||
+          wall.name === "south" ||
+          wall.name === "east" ||
+          wall.name === "west";
+        return (
+          <mesh
+            key={wall.name}
+            position={[wall.x, wall.y, wall.z]}
+            material={isPerimeter ? wallMat : coverMat}
+            receiveShadow
+            castShadow
+            userData={{ isMapSurface: true }}
+          >
+            <boxGeometry args={[wall.width, wall.height, wall.depth]} />
+          </mesh>
+        );
+      })}
 
       {mode === "ctp" &&
         DEFAULT_CAPTURE_POINTS.map((pt) => (
