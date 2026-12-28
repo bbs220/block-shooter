@@ -4,6 +4,8 @@ import {
   COSMETICS_CATALOG,
   MAX_PLAYER_LEVEL,
   WEAPON_BLUEPRINTS,
+  calculateLevelProgress,
+  calculateTotalXp,
   type CosmeticRarity,
 } from "@block-shooter/shared";
 import AppShell from "../layout/AppShell";
@@ -44,14 +46,9 @@ const ShopPage = () => {
     fetch(`${apiBase}/api/career`, { credentials: "include" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (cancelled || !data) return;
-        const lvl =
-          typeof data.level === "number"
-            ? data.level
-            : typeof data.progression?.level === "number"
-              ? data.progression.level
-              : 1;
-        setPlayerLevel(lvl);
+        if (cancelled || !data?.summary) return;
+        const xp = calculateTotalXp(data.summary);
+        setPlayerLevel(calculateLevelProgress(xp).level);
       })
       .catch(() => {
         // keep default level fallback
