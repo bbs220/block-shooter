@@ -173,6 +173,50 @@ const LoadoutPage = () => {
                 })}
               </div>
             </div>
+
+            <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
+              <h3 className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                Unlocked Secondary Weapons (Click To Swap Slot 02)
+              </h3>
+              <div className="flex overflow-x-auto gap-3 pb-2">
+                {WEAPON_BLUEPRINTS.filter(
+                  (bp) =>
+                    bp.category === "Pistol" && playerLevel >= bp.unlockLevel,
+                ).map((bp) => {
+                  const equipped =
+                    (loadout.secondaryBlueprint ?? "bp_pistol_00") === bp.id;
+                  return (
+                    <button
+                      key={bp.id}
+                      type="button"
+                      onClick={() =>
+                        setLoadout((prev) => ({
+                          ...prev,
+                          secondary: "pistol",
+                          secondaryBlueprint: bp.id,
+                        }))
+                      }
+                      className={`shrink-0 w-44 p-3.5 border-2 text-left flex flex-col gap-1.5 transition-colors cursor-pointer ${
+                        equipped
+                          ? "border-marathon-accent bg-white/15"
+                          : "border-white/20 bg-black/40 hover:border-marathon-accent/70"
+                      }`}
+                    >
+                      <WeaponIcon category={bp.category} className="w-16 h-7" />
+                      <span className="text-sm font-black uppercase tracking-widest text-white">
+                        {bp.name}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-widest text-gray-400">
+                        {bp.category}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-marathon-accent">
+                        {equipped ? "Equipped" : "Swap In"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </section>
 
           <section className="grid grid-cols-1 md:grid-cols-3 gap-4">

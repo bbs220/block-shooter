@@ -166,7 +166,13 @@ const LocalPlayerUI = () => {
                           : "text-xs text-gray-400"
                       }`}
                     >
-                      {WEAPONS[wpn.id as keyof typeof WEAPONS].name}
+                      {WEAPON_BLUEPRINTS.find(
+                        (b) =>
+                          b.id ===
+                          (wpn.id === saved.primary
+                            ? saved.primaryBlueprint
+                            : saved.secondaryBlueprint),
+                      )?.name ?? WEAPONS[wpn.id as keyof typeof WEAPONS].name}
                     </span>
 
                     {isActive && (

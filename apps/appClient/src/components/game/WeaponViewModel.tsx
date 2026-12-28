@@ -7,6 +7,7 @@ import { useGameStore } from "../../stores/useGameStore";
 import { useAppStore } from "../../stores/useAppStore";
 import { modelsBank, soundBank, weaponModelsBank } from "../../utils/assetPaths";
 import { WEAPON_BLUEPRINTS, type WeaponId } from "@block-shooter/shared";
+import { loadLocalLoadout } from "../../utils/loadout";
 import { combatState } from "../../utils/inputStates";
 import {
   useEquipAnimation,
@@ -105,9 +106,14 @@ export default function WeaponViewModel({
     weaponIdOverride || (me?.currentWeapon as WeaponId) || "assaultRifle";
   const isReloading = isReloadingOverride ?? (me?.isReloading || false);
 
-  // load the specific weapon or blueprint model
-  const activeBlueprint = me?.blueprintId
-    ? WEAPON_BLUEPRINTS.find((bp) => bp.id === me.blueprintId)
+  // load the specific weapon or blueprint model matching the active slot
+  const savedLoadout = loadLocalLoadout();
+  const slotBlueprintId =
+    currentWeapon === "pistol"
+      ? savedLoadout.secondaryBlueprint
+      : savedLoadout.primaryBlueprint ?? me?.blueprintId;
+  const activeBlueprint = slotBlueprintId
+    ? WEAPON_BLUEPRINTS.find((bp) => bp.id === slotBlueprintId)
     : undefined;
   const modelUrl =
     (activeBlueprint && weaponModelsBank[activeBlueprint.modelKey]) ||
