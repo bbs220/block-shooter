@@ -13,6 +13,8 @@ type MapPalette = {
   grid: string;
   accent: string;
   pattern: number;
+  motifShift: [number, number];
+  motifScale: number;
 };
 
 const MAP_PALETTES: Record<string, MapPalette> = {
@@ -22,6 +24,8 @@ const MAP_PALETTES: Record<string, MapPalette> = {
     grid: "#6e6e7d",
     accent: "#d4ff00",
     pattern: 0,
+    motifShift: [0.0, 0.0],
+    motifScale: 1.0,
   },
   crossfire: {
     floorBase: "#283545",
@@ -29,6 +33,8 @@ const MAP_PALETTES: Record<string, MapPalette> = {
     grid: "#5f7d9c",
     accent: "#00e5ff",
     pattern: 1,
+    motifShift: [1.4, 0.35],
+    motifScale: 0.78,
   },
   stacks: {
     floorBase: "#3b2f28",
@@ -36,6 +42,8 @@ const MAP_PALETTES: Record<string, MapPalette> = {
     grid: "#826658",
     accent: "#ff6b35",
     pattern: 2,
+    motifShift: [2.8, 0.75],
+    motifScale: 1.25,
   },
   monolith: {
     floorBase: "#302840",
@@ -43,6 +51,8 @@ const MAP_PALETTES: Record<string, MapPalette> = {
     grid: "#735f96",
     accent: "#c084fc",
     pattern: 3,
+    motifShift: [4.2, 1.05],
+    motifScale: 0.9,
   },
 };
 
@@ -70,6 +80,8 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
         uIsFloor: { value: 1.0 },
         uIsCover: { value: 0.0 },
         uPattern: { value: palette.pattern },
+        uMotifShift: { value: new THREE.Vector2(...palette.motifShift) },
+        uMotifScale: { value: palette.motifScale },
       },
     });
     const wMat = new THREE.ShaderMaterial({
@@ -83,6 +95,8 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
         uIsFloor: { value: 0.0 },
         uIsCover: { value: 0.0 },
         uPattern: { value: palette.pattern },
+        uMotifShift: { value: new THREE.Vector2(...palette.motifShift) },
+        uMotifScale: { value: palette.motifScale },
       },
     });
     const cMat = new THREE.ShaderMaterial({
@@ -96,6 +110,8 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
         uIsFloor: { value: 0.0 },
         uIsCover: { value: 1.0 },
         uPattern: { value: palette.pattern },
+        uMotifShift: { value: new THREE.Vector2(...palette.motifShift) },
+        uMotifScale: { value: palette.motifScale },
       },
     });
     return { floorMat: fMat, wallMat: wMat, coverMat: cMat };

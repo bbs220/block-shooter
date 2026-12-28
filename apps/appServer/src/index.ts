@@ -634,6 +634,29 @@ async function startServer() {
         0,
         matchData.mapVote.timeRemaining - 1,
       );
+      // fail safe force reset if the vote countdown reaches zero
+      if (matchData.mapVote.timeRemaining === 0) {
+        if (matchResetTimer) {
+          clearTimeout(matchResetTimer);
+          matchResetTimer = null;
+        }
+        const [optA, optB] = matchData.mapVote.options;
+        const votesA = matchData.mapVote.counts[optA] ?? 0;
+        const votesB = matchData.mapVote.counts[optB] ?? 0;
+        const winnerMapId = votesB > votesA ? optB : optA;
+        try {
+          loadMapColliders(winnerMapId);
+        } catch (err) {
+          logger.error({ err, winnerMapId }, "failed to load winning map");
+        }
+        matchData.mapVote.active = false;
+        matchData.mapVote.timeRemaining = 0;
+        mapVotes.clear();
+        matchData.matchState = players.size > 0 ? "playing" : "waiting";
+        matchData.timeRemaining = 240;
+        matchData.teamScores = { red: 0, blue: 0 };
+        io.emit("match_reset");
+      }
     }
 
     // tick the clock down if we are actively playing

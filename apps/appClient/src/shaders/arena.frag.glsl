@@ -5,6 +5,8 @@ uniform float uGridScale;
 uniform float uIsFloor;
 uniform float uIsCover;
 uniform float uPattern;
+uniform vec2 uMotifShift;
+uniform float uMotifScale;
 
 varying vec3 vWorldPos;
 varying vec3 vWorldNormal;
@@ -25,47 +27,37 @@ void main() {
     wuv = vWorldPos.xy;
   }
 
-  float grain = (hash(floor(wuv * 8.0)) - 0.5) * 0.035;
+  vec2 muv = (wuv + uMotifShift) * uMotifScale;
+
+  // subtle industrial surface grain
+  float grain = (hash(floor(wuv * 8.0)) - 0.5) * 0.03;
   vec3 col = uBaseColor + grain;
 
-  if (uPattern < 0.5) {
-    vec2 minorUv = abs(fract(wuv / uGridScale - 0.5) - 0.5) / fwidth(wuv / uGridScale);
-    float minorLine = 1.0 - min(min(minorUv.x, minorUv.y), 1.0);
-    vec2 majorUv = abs(fract(wuv / (uGridScale * 4.0) - 0.5) - 0.5) / fwidth(wuv / (uGridScale * 4.0));
-    float majorLine = 1.0 - min(min(majorUv.x, majorUv.y), 1.0);
-    col = mix(col, uGridColor, minorLine * 0.35);
-    col = mix(col, uAccentColor, majorLine * (uIsFloor > 0.5 ? 0.35 : 0.45));
-  } else if (uPattern < 1.5) {
-    float diag = abs(fract((wuv.x + wuv.y) / (uGridScale * 2.5) - 0.5) - 0.5);
-    float chevron = 1.0 - smoothstep(0.0, 0.04, diag);
-    vec2 cell = floor(wuv / (uGridScale * 2.0));
-    float tile = mod(cell.x + cell.y, 2.0);
-    col = mix(col, uGridColor, tile * 0.2);
-    col = mix(col, uAccentColor, chevron * 0.3);
-  } else if (uPattern < 2.5) {
-    float rib = sin(wuv.x * 6.0) * 0.5 + 0.5;
-    float seamY = 1.0 - smoothstep(0.0, 0.05, abs(fract(wuv.y / (uGridScale * 2.0) - 0.5) - 0.5));
-    col += (rib - 0.5) * 0.09;
-    col = mix(col, uGridColor, seamY * 0.45);
-  } else {
-    vec2 c = abs(wuv) / (uGridScale * 3.0);
-    float ring = 1.0 - smoothstep(0.0, 0.06, abs(fract(max(c.x, c.y) - 0.5) - 0.5));
-    float dotGrid = step(0.92, fract(wuv.x / uGridScale)) * step(0.92, fract(wuv.y / uGridScale));
-    col = mix(col, uGridColor, dotGrid * 0.5);
-    col = mix(col, uAccentColor, ring * 0.35);
+  // crisp base hairline grid
+  vec2 minorUv = abs(fract(muv / uGridScale - 0.5) - 0.5) / fwidth(muv / uGridScale);
+  float minorLine = 1.0 - min(min(minorUv.x, minorUv.y), 1.0);
+  col = mix(col, uGridColor, minorLine * 0.32);
+
+  // halftone dot matrix on walls only shifted per map
+  if (uIsFloor < 0.5) {
+    vec2 dotCell = fract(muv * 0.5) - 0.5;
+    float dotMask = 1.0 - smoothstep(0.11, 0.14, length(dotCell));
+    float dotZone = step(0.55, fract((muv.x - muv.y) * 0.08));
+    col = mix(col, uAccentColor, dotMask * dotZone * 0.18);
   }
 
-  // yellow hazard stripe band on perimeter walls only
+  // diagonal hazard stripe band on perimeter walls with shifted height per map
   if (uIsFloor < 0.5 && uIsCover < 0.5 && n.y < 0.5) {
-    float band = step(0.55, vWorldPos.y) * step(vWorldPos.y, 1.35);
-    float stripe = step(0.5, fract((wuv.x + wuv.y) * 0.9));
+    float bandY = 0.55 + mod(uMotifShift.y, 1.2);
+    float band = step(bandY, vWorldPos.y) * step(vWorldPos.y, bandY + 0.85);
+    float stripe = step(0.5, fract((muv.x + muv.y) * 0.9));
     vec3 hazardYellow = vec3(0.83, 1.0, 0.0);
-    col = mix(col, hazardYellow, band * stripe * 0.9);
+    col = mix(col, hazardYellow, band * stripe * 0.92);
   }
 
-  // uniform world space repeating red plus pattern on interior cover sides
+  // uniform world space repeating red plus marks on interior cover box sides
   if (uIsCover > 0.5 && n.y < 0.5) {
-    vec2 cell = fract(wuv / 2.0) - 0.5;
+    vec2 cell = fract(muv / 2.2) - 0.5;
     float armV = step(abs(cell.x), 0.08) * step(abs(cell.y), 0.28);
     float armH = step(abs(cell.y), 0.08) * step(abs(cell.x), 0.28);
     float plusMask = max(armV, armH);
@@ -73,9 +65,17 @@ void main() {
     col = mix(col, redPlus, plusMask * 0.92);
   }
 
+  // accent trim along wall top edges
+  if (uIsFloor < 0.5 && n.y > 0.5) {
+    vec2 topCell = abs(fract(muv * 0.25 - 0.5) - 0.5);
+    float topTrim = 1.0 - smoothstep(0.44, 0.48, max(topCell.x, topCell.y));
+    col = mix(col, uAccentColor, topTrim * 0.12);
+  }
+
+  // high visibility flat directional shading
   vec3 lightDir = normalize(vec3(0.45, 0.85, 0.35));
   float diff = clamp(dot(normalize(vWorldNormal), lightDir), 0.0, 1.0);
-  float shade = 0.82 + diff * 0.28;
+  float shade = 0.84 + diff * 0.24;
   col *= shade;
 
   gl_FragColor = vec4(col, 1.0);

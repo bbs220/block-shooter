@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" fill="none" font-family="monospace">
+  <defs>
+    <pattern id="hz" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="12" height="24" fill="#d4ff00" />
+      <rect x="12" width="12" height="24" fill="#0b0b0d" />
+    </pattern>
+    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="6" r="2.2" fill="#d4ff00" />
+    </pattern>
+  </defs>
+
+  <rect width="640" height="260" fill="#0b0b0d" />
+  <rect x="16" y="16" width="608" height="16" fill="url(#hz)" stroke="rgba(255,255,255,0.2)" />
+
+  <!-- L-brackets card -->
+  <g transform="translate(16 48)">
+    <rect width="142" height="100" fill="#141418" stroke="rgba(255,255,255,0.18)" />
+    <path d="M0 12V0h12M130 0h12v12M142 88v12h-12M12 100H0V88" stroke="#d4ff00" stroke-width="2" />
+    <text x="14" y="28" fill="#d4ff00" font-size="11" letter-spacing="2">SEC-04</text>
+    <text x="14" y="84" fill="#f5f5f5" font-size="11" letter-spacing="2">L-BRACKETS</text>
+  </g>
+
+  <!-- Registration cross card -->
+  <g transform="translate(171 48)">
+    <rect width="142" height="100" fill="#141418" stroke="rgba(255,255,255,0.18)" />
+    <path d="M71 16v42M50 37h42" stroke="#ef4444" stroke-width="6" />
+    <text x="34" y="84" fill="#f5f5f5" font-size="11" letter-spacing="2">CROSS MARK</text>
+  </g>
+
+  <!-- Halftone card -->
+  <g transform="translate(326 48)">
+    <rect width="142" height="100" fill="#141418" stroke="rgba(255,255,255,0.18)" />
+    <rect x="12" y="14" width="118" height="48" fill="url(#dots)" />
+    <text x="40" y="84" fill="#f5f5f5" font-size="11" letter-spacing="2">HALFTONE</text>
+  </g>
+
+  <!-- Index ticks card -->
+  <g transform="translate(482 48)">
+    <rect width="142" height="100" fill="#141418" stroke="rgba(255,255,255,0.18)" />
+    <rect x="28" y="28" width="8" height="32" fill="#f5f5f5" />
+    <rect x="42" y="16" width="5" height="44" fill="#d4ff00" />
+    <rect x="53" y="34" width="8" height="26" fill="#f5f5f5" />
+    <rect x="67" y="22" width="12" height="38" fill="#f5f5f5" />
+    <rect x="85" y="16" width="5" height="44" fill="#ef4444" />
+    <rect x="96" y="30" width="8" height="30" fill="#f5f5f5" />
+    <text x="38" y="84" fill="#f5f5f5" font-size="11" letter-spacing="2">01 02 03</text>
+  </g>
+
+  <!-- Tactical schematic -->
+  <g transform="translate(16 164)">
+    <rect width="608" height="80" fill="#141418" stroke="rgba(255,255,255,0.18)" />
+    <g transform="translate(14 10)">
+      <rect width="180" height="60" fill="#0b0b0d" stroke="#f5f5f5" stroke-width="1.5" />
+      <rect x="78" y="8" width="24" height="10" fill="#3f3f4a" stroke="#d4ff00" />
+      <rect x="78" y="42" width="24" height="10" fill="#3f3f4a" stroke="#d4ff00" />
+      <rect x="26" y="20" width="10" height="20" fill="#3f3f4a" stroke="#f5f5f5" />
+      <rect x="144" y="20" width="10" height="20" fill="#3f3f4a" stroke="#f5f5f5" />
+      <line x1="90" y1="0" x2="90" y2="60" stroke="#d4ff00" stroke-dasharray="4 4" opacity="0.6" />
+      <circle cx="90" cy="30" r="3.5" fill="#ef4444" />
+    </g>
+    <text x="216" y="34" fill="#d4ff00" font-size="12" font-weight="bold" letter-spacing="2">SUNBREAK // TACTICAL SCHEMATIC</text>
+    <text x="216" y="54" fill="rgba(245,245,245,0.78)" font-size="11">Flat silhouettes, zero gradients, 1px hairlines, single electric accent.</text>
+  </g>
+</svg>
