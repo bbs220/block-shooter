@@ -14,3 +14,11 @@ export function loadLocalLoadout(): PlayerLoadout {
     return { ...DEFAULT_LOADOUT };
   }
 }
+
+export function clearLocalLoadout(): void {
+  try {
+    localStorage.removeItem(LOADOUT_STORAGE_KEY);
+  } catch {
+    // ignore storage errors in private browsing
+  }
+}

@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { signIn, signOut, signUp, useSession } from "../lib/authClient";
+import { clearLocalLoadout } from "../utils/loadout";
 
 type AppShellProps = {
   children: ReactNode;
@@ -136,6 +137,7 @@ const AppShell = ({ children }: AppShellProps) => {
   );
 
   const handleSignOut = async () => {
+    clearLocalLoadout();
     await signOut();
     if (!isHome) navigate("/");
   };

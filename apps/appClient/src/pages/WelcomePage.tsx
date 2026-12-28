@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import useSound from "use-sound";
 import { soundBank } from "../utils/assetPaths";
+import { clearLocalLoadout } from "../utils/loadout";
 import HubWaveform from "../components/HubWaveform";
 import { useAppStore } from "../stores/useAppStore";
 import { authClient, useSession } from "../lib/authClient";
@@ -166,6 +167,7 @@ const WelcomePage = () => {
   }, [setActivePage]);
 
   const handleGuestPlay = async () => {
+    clearLocalLoadout();
     setError("");
     setBusy(true);
     try {
