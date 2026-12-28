@@ -37,6 +37,7 @@ export type ServerPlayerState = {
 
   // combat & weapons
   currentWeapon: WeaponId;
+  blueprintId?: string;
   ammo: number;
   magazines: {
     assaultRifle: number;

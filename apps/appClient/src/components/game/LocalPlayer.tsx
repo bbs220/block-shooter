@@ -64,6 +64,10 @@ const LocalPlayer = () => {
 
   useEffect(() => {
     const binds = loadKeybinds();
+    const initialLoadout = loadLocalLoadout();
+    if (channel && initialLoadout.primaryBlueprint) {
+      channel.emit("equipBlueprint", initialLoadout.primaryBlueprint);
+    }
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!useGameStore.getState().isLocked || e.repeat) return;

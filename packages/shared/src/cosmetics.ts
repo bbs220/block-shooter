@@ -71,6 +71,8 @@ export const COSMETICS_CATALOG: CosmeticItem[] = [
 export type PlayerLoadout = {
   primary: WeaponId;
   secondary: WeaponId;
+  primaryBlueprint?: string;
+  secondaryBlueprint?: string;
   weaponSkin: string;
   visor: string;
   callingCard: string;
@@ -79,6 +81,8 @@ export type PlayerLoadout = {
 export const DEFAULT_LOADOUT: PlayerLoadout = {
   primary: "assaultRifle",
   secondary: "pistol",
+  primaryBlueprint: "bp_ar_00",
+  secondaryBlueprint: "bp_pistol_00",
   weaponSkin: "skin_matte",
   visor: "visor_white",
   callingCard: "card_rookie",

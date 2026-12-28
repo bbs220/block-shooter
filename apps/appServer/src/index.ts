@@ -37,6 +37,7 @@ import { runSettingsMigrations } from "./db/settings.js";
 import { recordMatchResults, runCareerMigrations } from "./db/career.js";
 import { fromNodeHeaders } from "better-auth/node";
 import {
+  BLUEPRINT_STATS,
   GAME_MODE_IDS,
   GRAVITY,
   MAPS,
@@ -335,6 +336,18 @@ async function startServer() {
     socket.on("switchWeapon", (weaponId: unknown) => {
       if (!allowSwitch()) return;
       handleSwitchWeapon(socket.id, weaponId);
+    });
+
+    socket.on("equipBlueprint", (bpId: unknown) => {
+      if (typeof bpId !== "string") return;
+      const stats = BLUEPRINT_STATS[bpId];
+      if (!stats) return;
+      const p = players.get(socket.id);
+      if (!p) return;
+      p.blueprintId = bpId;
+      p.currentWeapon = stats.id;
+      p.ammo = stats.magSize;
+      p.magazines[stats.id] = stats.magSize;
     });
 
     socket.on("reload", () => {

@@ -112,7 +112,8 @@ const LoadoutPage = () => {
                     bp.id === "bp_burst_00" || bp.category === "Burst Rifle"
                       ? "burstRifle"
                       : "assaultRifle";
-                  const equipped = loadout.primary === weaponId && (bp.id === "bp_ar_00" || bp.id === "bp_burst_00");
+                  const equipped =
+                    (loadout.primaryBlueprint ?? "bp_ar_00") === bp.id;
                   return (
                     <button
                       key={bp.id}
@@ -121,6 +122,7 @@ const LoadoutPage = () => {
                         setLoadout((prev) => ({
                           ...prev,
                           primary: weaponId,
+                          primaryBlueprint: bp.id,
                         }))
                       }
                       className={`shrink-0 w-44 p-3.5 border-2 text-left flex flex-col gap-1.5 transition-colors cursor-pointer ${

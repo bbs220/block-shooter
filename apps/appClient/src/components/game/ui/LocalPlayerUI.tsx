@@ -75,10 +75,10 @@ const LocalPlayerUI = () => {
 
   const saved = loadLocalLoadout();
   const activeLoadout = [{ id: saved.primary }, { id: saved.secondary }];
-  const sortedLoadout = [
-    activeLoadout.find((w) => w.id === me.currentWeapon) || activeLoadout[0],
-    ...activeLoadout.filter((w) => w.id !== me.currentWeapon),
-  ];
+  const activeSlot = activeLoadout.find((w) => w.id === me.currentWeapon);
+  const sortedLoadout = activeSlot
+    ? [activeSlot, ...activeLoadout.filter((w) => w.id !== activeSlot.id)]
+    : activeLoadout;
 
   return (
     <div className="absolute inset-0 pointer-events-none p-4 flex flex-col justify-end z-10">
