@@ -47,6 +47,52 @@ function App() {
     };
   }, [isCanvasRoute, masterVolume, musicVolume]);
 
+  // global delegated click and hover sounds for hub ui elements
+  useEffect(() => {
+    if (isCanvasRoute) return;
+    const clickAudio = new Audio(soundBank.click);
+    clickAudio.preload = "auto";
+    let lastHoverAt = 0;
+    let lastHovered: Element | null = null;
+
+    const getInteractive = (target: EventTarget | null) =>
+      target instanceof Element
+        ? target.closest("button, a, [role='button']")
+        : null;
+
+    const playUi = (scale: number) => {
+      const { masterVolume: m, sfxVolume: s } = useAppStore.getState().settings;
+      const vol = Math.max(0, Math.min(1, m * s * scale));
+      if (vol <= 0) return;
+      clickAudio.volume = vol;
+      clickAudio.currentTime = 0;
+      clickAudio.play().catch(() => {
+        // ignore autoplay blocks before first gesture
+      });
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (getInteractive(e.target)) playUi(0.7);
+    };
+
+    const onPointerOver = (e: PointerEvent) => {
+      const el = getInteractive(e.target);
+      if (!el || el === lastHovered) return;
+      lastHovered = el;
+      const now = performance.now();
+      if (now - lastHoverAt < 60) return;
+      lastHoverAt = now;
+      playUi(0.22);
+    };
+
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointerover", onPointerOver);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerover", onPointerOver);
+    };
+  }, [isCanvasRoute]);
+
   // hydrate persisted settings once a user or guest session is active
   useEffect(() => {
     if (!session?.user?.id) return;

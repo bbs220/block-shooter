@@ -503,7 +503,11 @@ const SettingsPage = () => {
                     min={SETTINGS_LIMITS.VOLUME_MIN}
                     max={SETTINGS_LIMITS.VOLUME_MAX}
                     step={0.05}
-                    displayValue={`${Math.round(draft.masterVolume * 100)}%`}
+                    displayValue={
+                      draft.masterVolume === 0
+                        ? "MUTED"
+                        : `${Math.round(draft.masterVolume * 100)}%`
+                    }
                     onChange={(masterVolume) =>
                       setDraft((prev) => ({ ...prev, masterVolume }))
                     }
@@ -515,7 +519,11 @@ const SettingsPage = () => {
                     min={SETTINGS_LIMITS.VOLUME_MIN}
                     max={SETTINGS_LIMITS.VOLUME_MAX}
                     step={0.05}
-                    displayValue={`${Math.round(draft.sfxVolume * 100)}%`}
+                    displayValue={
+                      draft.sfxVolume === 0
+                        ? "MUTED"
+                        : `${Math.round(draft.sfxVolume * 100)}%`
+                    }
                     onChange={(sfxVolume) =>
                       setDraft((prev) => ({ ...prev, sfxVolume }))
                     }
@@ -527,7 +535,11 @@ const SettingsPage = () => {
                     min={SETTINGS_LIMITS.VOLUME_MIN}
                     max={SETTINGS_LIMITS.VOLUME_MAX}
                     step={0.05}
-                    displayValue={`${Math.round(draft.musicVolume * 100)}%`}
+                    displayValue={
+                      draft.musicVolume === 0
+                        ? "MUTED"
+                        : `${Math.round(draft.musicVolume * 100)}%`
+                    }
                     onChange={(musicVolume) =>
                       setDraft((prev) => ({ ...prev, musicVolume }))
                     }
