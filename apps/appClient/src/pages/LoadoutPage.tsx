@@ -10,6 +10,7 @@ import {
 } from "@block-shooter/shared";
 import AppShell from "../layout/AppShell";
 import AccountGate from "../components/AccountGate";
+import WeaponIcon from "../components/game/ui/WeaponIcon";
 
 const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
 const STORAGE_KEY = "block_shooter_loadout";
@@ -131,6 +132,10 @@ const LoadoutPage = () => {
                           : "border-white/20 bg-black/40 hover:border-marathon-accent/70"
                       }`}
                     >
+                      <WeaponIcon
+                        category={bp.category}
+                        className="w-16 h-7"
+                      />
                       <span className="text-sm font-black uppercase tracking-widest text-white">
                         {bp.name}
                       </span>

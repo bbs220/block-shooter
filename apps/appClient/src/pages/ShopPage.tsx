@@ -10,6 +10,7 @@ import {
 } from "@block-shooter/shared";
 import AppShell from "../layout/AppShell";
 import AccountGate from "../components/AccountGate";
+import WeaponIcon from "../components/game/ui/WeaponIcon";
 
 const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
 
@@ -138,6 +139,10 @@ const ShopPage = () => {
                     key={bp.id}
                     className="bg-marathon-surface border-4 border-white/15 p-4 flex flex-col gap-2"
                   >
+                    <WeaponIcon
+                      category={bp.category}
+                      className="w-20 h-9"
+                    />
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-black uppercase tracking-widest text-white">
                         {bp.name}

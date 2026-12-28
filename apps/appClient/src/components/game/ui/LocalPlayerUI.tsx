@@ -1,14 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useGameStore } from "../../../stores/useGameStore";
-import { WEAPONS } from "@block-shooter/shared";
-import { iconBank } from "../../../utils/assetPaths";
+import { WEAPON_BLUEPRINTS, WEAPONS } from "@block-shooter/shared";
 import { loadLocalLoadout } from "../../../utils/loadout";
-
-const getWeaponIcon = (weaponKey: string) => {
-  if (weaponKey === "burstRifle") return iconBank.burstRifle;
-  if (weaponKey === "pistol") return iconBank.pistol;
-  return iconBank.assaultRifle;
-};
+import WeaponIcon from "./WeaponIcon";
 
 const LocalPlayerUI = () => {
   const players = useGameStore((state) => state.players);
@@ -196,11 +190,17 @@ const LocalPlayerUI = () => {
                     )}
                   </div>
 
-                  <img
-                    src={getWeaponIcon(wpn.id)}
-                    alt={wpn.id}
-                    className={`object-contain transition-all duration-300 ${
-                      isActive ? "h-10" : "h-6 opacity-80"
+                  <WeaponIcon
+                    category={
+                      wpn.id === saved.primary
+                        ? WEAPON_BLUEPRINTS.find(
+                            (b) => b.id === saved.primaryBlueprint,
+                          )?.category
+                        : undefined
+                    }
+                    weaponId={wpn.id}
+                    className={`transition-all duration-300 ${
+                      isActive ? "w-20 h-10" : "w-14 h-7 opacity-80"
                     }`}
                   />
                 </div>
