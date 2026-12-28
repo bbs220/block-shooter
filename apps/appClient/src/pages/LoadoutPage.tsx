@@ -77,24 +77,47 @@ const LoadoutPage = () => {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
-                { label: "Slot 01 // Primary", id: loadout.primary },
-                { label: "Slot 02 // Secondary", id: loadout.secondary },
+                {
+                  label: "Slot 01 // Primary",
+                  id: loadout.primary,
+                  blueprintId: loadout.primaryBlueprint ?? "bp_ar_00",
+                },
+                {
+                  label: "Slot 02 // Secondary",
+                  id: loadout.secondary,
+                  blueprintId: loadout.secondaryBlueprint ?? "bp_pistol_00",
+                },
               ].map((slot) => {
-                const weapon = UNLOCKABLE_WEAPONS.find((w) => w.id === slot.id);
+                const bp = WEAPON_BLUEPRINTS.find(
+                  (b) => b.id === slot.blueprintId,
+                );
+                const fallback = UNLOCKABLE_WEAPONS.find(
+                  (w) => w.id === slot.id,
+                );
+                const displayName = bp?.name ?? fallback?.name ?? slot.id;
+                const displayCategory =
+                  bp?.category ?? fallback?.category ?? "Weapon";
                 return (
                   <div
                     key={slot.label}
-                    className="p-4 border-2 border-marathon-accent/60 bg-white/10 flex flex-col gap-1"
+                    className="p-4 border-2 border-marathon-accent/60 bg-white/10 flex items-center justify-between gap-3"
                   >
-                    <span className="text-[10px] font-black uppercase tracking-widest text-marathon-accent">
-                      {slot.label}
-                    </span>
-                    <span className="text-base font-black uppercase tracking-widest text-white">
-                      {weapon?.name ?? slot.id}
-                    </span>
-                    <span className="text-[10px] uppercase tracking-widest text-gray-400">
-                      {weapon?.category ?? "Weapon"}
-                    </span>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-marathon-accent">
+                        {slot.label}
+                      </span>
+                      <span className="text-base font-black uppercase tracking-widest text-white">
+                        {displayName}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-widest text-gray-400">
+                        {displayCategory}
+                      </span>
+                    </div>
+                    <WeaponIcon
+                      category={displayCategory}
+                      weaponId={slot.id}
+                      className="w-20 h-9 shrink-0"
+                    />
                   </div>
                 );
               })}
