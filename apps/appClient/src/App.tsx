@@ -55,10 +55,13 @@ function App() {
     let lastHoverAt = 0;
     let lastHovered: Element | null = null;
 
-    const getInteractive = (target: EventTarget | null) =>
-      target instanceof Element
-        ? target.closest("button, a, [role='button']")
-        : null;
+    const getInteractive = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return null;
+      const el = target.closest("button, a, [role='button']");
+      if (!el) return null;
+      if (el.matches(":disabled, [aria-disabled='true']")) return null;
+      return el;
+    };
 
     const playUi = (scale: number) => {
       const { masterVolume: m, sfxVolume: s } = useAppStore.getState().settings;

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 import {
   COSMETICS_CATALOG,
@@ -8,6 +9,8 @@ import {
 import AppShell from "../layout/AppShell";
 import AccountGate from "../components/AccountGate";
 
+const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
+
 const rarityClass: Record<CosmeticRarity, string> = {
   common: "border-white/20 text-gray-300",
   rare: "border-blue-500/60 text-blue-300",
@@ -15,6 +18,30 @@ const rarityClass: Record<CosmeticRarity, string> = {
 };
 
 const ShopPage = () => {
+  const [playerLevel, setPlayerLevel] = useState(1);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${apiBase}/api/career`, { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const lvl =
+          typeof data.level === "number"
+            ? data.level
+            : typeof data.progression?.level === "number"
+              ? data.progression.level
+              : 1;
+        setPlayerLevel(lvl);
+      })
+      .catch(() => {
+        // keep default level fallback
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <AppShell>
       <AccountGate feature="Shop">
@@ -31,11 +58,11 @@ const ShopPage = () => {
 
           <section className="flex flex-col gap-3">
             <h2 className="text-xs font-black uppercase tracking-widest text-marathon-accent">
-              Weapon Unlocks (Lvl 1â€“{MAX_PLAYER_LEVEL})
+              Weapon Unlocks (Lvl 1-{MAX_PLAYER_LEVEL})
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {WEAPON_BLUEPRINTS.map((bp) => {
-                const starter = bp.unlockLevel <= 1;
+                const starter = playerLevel >= bp.unlockLevel;
                 return (
                   <div
                     key={bp.id}
