@@ -1,11 +1,45 @@
-import { useLoader } from "@react-three/fiber";
-import { TextureLoader, RepeatWrapping, Texture } from "three";
-import { useMemo } from "react";
-import { gridTextures } from "../../utils/assetPaths";
+import { useEffect, useMemo } from "react";
+import * as THREE from "three";
 import { DEFAULT_CAPTURE_POINTS, MAPS } from "@block-shooter/shared";
 import { useGameStore } from "../../stores/useGameStore";
+import arenaVert from "../../shaders/arena.vert.glsl?raw";
+import arenaFrag from "../../shaders/arena.frag.glsl?raw";
 
 const DEFAULT_MAP_ID = "courtyard";
+
+type MapPalette = {
+  floorBase: string;
+  wallBase: string;
+  grid: string;
+  accent: string;
+};
+
+const MAP_PALETTES: Record<string, MapPalette> = {
+  courtyard: {
+    floorBase: "#141418",
+    wallBase: "#202026",
+    grid: "#4a4a55",
+    accent: "#d4ff00",
+  },
+  crossfire: {
+    floorBase: "#10161d",
+    wallBase: "#1b2430",
+    grid: "#455a73",
+    accent: "#00e5ff",
+  },
+  stacks: {
+    floorBase: "#1a1412",
+    wallBase: "#29201c",
+    grid: "#614e45",
+    accent: "#ff6b35",
+  },
+  monolith: {
+    floorBase: "#15121b",
+    wallBase: "#221d2b",
+    grid: "#534866",
+    accent: "#c084fc",
+  },
+};
 
 type ArenaGeometryProps = {
   mapId?: string;
@@ -13,59 +47,50 @@ type ArenaGeometryProps = {
 
 const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
   const mode = useGameStore((s) => s.mode);
-  const [greenTexture, darkTexture] = useLoader(TextureLoader, [
-    gridTextures.green2,
-    gridTextures.dark2,
-  ]);
-
   const queryMapId = new URLSearchParams(window.location.search).get("map");
-  const resolvedMapId = mapId || (queryMapId && MAPS[queryMapId] ? queryMapId : DEFAULT_MAP_ID);
+  const resolvedMapId =
+    mapId || (queryMapId && MAPS[queryMapId] ? queryMapId : DEFAULT_MAP_ID);
   const currentMap = MAPS[resolvedMapId] || MAPS[DEFAULT_MAP_ID];
+  const palette = MAP_PALETTES[resolvedMapId] || MAP_PALETTES.courtyard;
 
-  // helper function to easily clone, wrap, and scale textures
-  const setupTexture = (tex: Texture, repeatX: number, repeatY: number) => {
-    const cloned = tex.clone();
-    cloned.wrapS = cloned.wrapT = RepeatWrapping;
-    cloned.anisotropy = 16;
-    cloned.repeat.set(repeatX, repeatY);
-    cloned.needsUpdate = true;
-    return cloned;
-  };
+  const { floorMat, wallMat } = useMemo(() => {
+    const fMat = new THREE.ShaderMaterial({
+      vertexShader: arenaVert,
+      fragmentShader: arenaFrag,
+      uniforms: {
+        uBaseColor: { value: new THREE.Color(palette.floorBase) },
+        uGridColor: { value: new THREE.Color(palette.grid) },
+        uAccentColor: { value: new THREE.Color(palette.accent) },
+        uGridScale: { value: 2.0 },
+        uIsFloor: { value: 1.0 },
+      },
+    });
+    const wMat = new THREE.ShaderMaterial({
+      vertexShader: arenaVert,
+      fragmentShader: arenaFrag,
+      uniforms: {
+        uBaseColor: { value: new THREE.Color(palette.wallBase) },
+        uGridColor: { value: new THREE.Color(palette.grid) },
+        uAccentColor: { value: new THREE.Color(palette.accent) },
+        uGridScale: { value: 2.0 },
+        uIsFloor: { value: 0.0 },
+      },
+    });
+    return { floorMat: fMat, wallMat: wMat };
+  }, [palette]);
 
-  const floorMap = useMemo(
-    () =>
-      setupTexture(
-        greenTexture,
-        currentMap.floor.width / 2,
-        currentMap.floor.depth / 2,
-      ),
-    [greenTexture, currentMap.floor.width, currentMap.floor.depth],
-  );
-
-  const nsWallMap = useMemo(
-    () =>
-      setupTexture(
-        darkTexture,
-        currentMap.floor.width / 2,
-        currentMap.walls[0].height / 2,
-      ),
-    [darkTexture, currentMap.floor.width, currentMap.walls],
-  );
-
-  const ewWallMap = useMemo(
-    () =>
-      setupTexture(
-        darkTexture,
-        currentMap.floor.depth / 2,
-        currentMap.walls[2].height / 2,
-      ),
-    [darkTexture, currentMap.floor.depth, currentMap.walls],
-  );
+  useEffect(() => {
+    return () => {
+      floorMat.dispose();
+      wallMat.dispose();
+    };
+  }, [floorMat, wallMat]);
 
   return (
     <group>
       <mesh
         position={[currentMap.floor.x, currentMap.floor.y, currentMap.floor.z]}
+        material={floorMat}
         receiveShadow
         userData={{ isMapSurface: true }}
       >
@@ -76,33 +101,20 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
             currentMap.floor.depth,
           ]}
         />
-        <meshStandardMaterial map={floorMap} />
       </mesh>
 
-      {currentMap.walls.map((wall) => {
-        const isNorthSouth = wall.name === "north" || wall.name === "south";
-        const isPerimeter =
-          wall.name === "north" ||
-          wall.name === "south" ||
-          wall.name === "east" ||
-          wall.name === "west";
-        return (
-          <mesh
-            key={wall.name}
-            position={[wall.x, wall.y, wall.z]}
-            receiveShadow
-            castShadow
-            userData={{ isMapSurface: true }}
-          >
-            <boxGeometry args={[wall.width, wall.height, wall.depth]} />
-            {isPerimeter ? (
-              <meshStandardMaterial map={isNorthSouth ? nsWallMap : ewWallMap} />
-            ) : (
-              <meshStandardMaterial color="#2a2a2e" roughness={0.85} metalness={0.1} />
-            )}
-          </mesh>
-        );
-      })}
+      {currentMap.walls.map((wall) => (
+        <mesh
+          key={wall.name}
+          position={[wall.x, wall.y, wall.z]}
+          material={wallMat}
+          receiveShadow
+          castShadow
+          userData={{ isMapSurface: true }}
+        >
+          <boxGeometry args={[wall.width, wall.height, wall.depth]} />
+        </mesh>
+      ))}
 
       {mode === "ctp" &&
         DEFAULT_CAPTURE_POINTS.map((pt) => (
@@ -112,7 +124,7 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
             rotation={[-Math.PI / 2, 0, 0]}
           >
             <ringGeometry args={[pt.radius - 0.3, pt.radius, 32]} />
-            <meshBasicMaterial color="#ffffff" transparent opacity={0.65} />
+            <meshBasicMaterial color={palette.accent} transparent opacity={0.7} />
           </mesh>
         ))}
     </group>
