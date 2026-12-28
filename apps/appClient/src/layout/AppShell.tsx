@@ -137,7 +137,16 @@ const AppShell = ({ children }: AppShellProps) => {
   );
 
   const handleSignOut = async () => {
-    clearLocalLoadout();
+    if (isGuest) {
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+      } catch {
+        // ignore storage errors
+      }
+    } else {
+      clearLocalLoadout();
+    }
     await signOut();
     if (!isHome) navigate("/");
   };
