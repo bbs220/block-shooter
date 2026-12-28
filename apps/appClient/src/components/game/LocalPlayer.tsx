@@ -179,15 +179,8 @@ const LocalPlayer = () => {
       const state = useGameStore.getState();
       if (state.mode === "gun_game") return;
       const saved = loadLocalLoadout();
-      const loadout = [saved.primary, saved.secondary];
+      const next = e.deltaY < 0 ? saved.primary : saved.secondary;
       const me = state.localId ? state.players[state.localId] : null;
-      const currentIdx = Math.max(
-        0,
-        loadout.indexOf(me?.currentWeapon ?? loadout[0]),
-      );
-      const step = e.deltaY > 0 ? 1 : -1;
-      const next =
-        loadout[(currentIdx + step + loadout.length) % loadout.length];
       if (me?.currentWeapon === next) return;
       burstShotsLeft.current = 0;
       channel.emit("switchWeapon", next);
