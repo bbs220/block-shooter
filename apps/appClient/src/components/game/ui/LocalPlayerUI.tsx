@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useGameStore } from "../../../stores/useGameStore";
 import { WEAPONS } from "@block-shooter/shared";
 import { iconBank } from "../../../utils/assetPaths";
+import { loadLocalLoadout } from "../../../utils/loadout";
 
 const getWeaponIcon = (weaponKey: string) => {
   if (weaponKey === "burstRifle") return iconBank.burstRifle;
   if (weaponKey === "pistol") return iconBank.pistol;
   return iconBank.assaultRifle;
 };
-
-const LOADOUT = [{ id: "assaultRifle" }, { id: "pistol" }];
 
 const LocalPlayerUI = () => {
   const players = useGameStore((state) => state.players);
@@ -74,9 +73,11 @@ const LocalPlayerUI = () => {
   const showRed = !me.isDead && (damageFlash || isLowHealth);
   const showGreen = !me.isDead && !damageFlash && healFlash;
 
+  const saved = loadLocalLoadout();
+  const activeLoadout = [{ id: saved.primary }, { id: saved.secondary }];
   const sortedLoadout = [
-    LOADOUT.find((w) => w.id === me.currentWeapon) || LOADOUT[0],
-    ...LOADOUT.filter((w) => w.id !== me.currentWeapon),
+    activeLoadout.find((w) => w.id === me.currentWeapon) || activeLoadout[0],
+    ...activeLoadout.filter((w) => w.id !== me.currentWeapon),
   ];
 
   return (

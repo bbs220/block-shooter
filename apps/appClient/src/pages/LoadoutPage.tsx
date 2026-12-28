@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Lock } from "lucide-react";
 import {
   COSMETICS_CATALOG,
   DEFAULT_LOADOUT,
   UNLOCKABLE_WEAPONS,
+  WEAPON_BLUEPRINTS,
   type PlayerLoadout,
 } from "@block-shooter/shared";
 import AppShell from "../layout/AppShell";
@@ -104,42 +104,42 @@ const LoadoutPage = () => {
 
             <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
               <h3 className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                Swap Primary Weapon
+                Unlocked Primary Weapons (Click To Swap Slot 01)
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {UNLOCKABLE_WEAPONS.filter((w) => w.id !== "pistol").map((w) => {
-                  const unlocked = playerLevel >= w.unlockLevel;
-                  const equipped = loadout.primary === w.id;
+              <div className="flex overflow-x-auto gap-3 pb-2">
+                {WEAPON_BLUEPRINTS.filter(
+                  (bp) =>
+                    bp.category !== "Pistol" && playerLevel >= bp.unlockLevel,
+                ).map((bp) => {
+                  const weaponId =
+                    bp.id === "bp_burst_00" || bp.category === "Burst Rifle"
+                      ? "burstRifle"
+                      : "assaultRifle";
+                  const equipped = loadout.primary === weaponId && (bp.id === "bp_ar_00" || bp.id === "bp_burst_00");
                   return (
                     <button
-                      key={w.id}
+                      key={bp.id}
                       type="button"
-                      disabled={!unlocked}
                       onClick={() =>
-                        setLoadout((prev) => ({ ...prev, primary: w.id }))
+                        setLoadout((prev) => ({
+                          ...prev,
+                          primary: weaponId,
+                        }))
                       }
-                      className={`p-3.5 border-2 text-left flex flex-col gap-1.5 transition-colors ${
+                      className={`shrink-0 w-44 p-3.5 border-2 text-left flex flex-col gap-1.5 transition-colors cursor-pointer ${
                         equipped
                           ? "border-marathon-accent bg-white/15"
-                          : unlocked
-                            ? "border-white/20 bg-black/40 hover:border-white/60 cursor-pointer"
-                            : "border-white/10 bg-black/30 opacity-50 cursor-not-allowed"
+                          : "border-white/20 bg-black/40 hover:border-marathon-accent/70"
                       }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-black uppercase tracking-widest">
-                          {w.name}
-                        </span>
-                        {!unlocked && (
-                          <Lock className="w-3.5 h-3.5 text-gray-400" />
-                        )}
-                      </div>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-gray-300">
-                        {equipped
-                          ? "Equipped in Slot 01"
-                          : unlocked
-                            ? "Equip to Slot 01"
-                            : `Locked // Unlocks Lvl ${w.unlockLevel}`}
+                      <span className="text-sm font-black uppercase tracking-widest text-white">
+                        {bp.name}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-widest text-gray-400">
+                        {bp.category}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-marathon-accent">
+                        {equipped ? "Equipped" : "Swap In"}
                       </span>
                     </button>
                   );
