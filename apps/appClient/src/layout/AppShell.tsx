@@ -1,5 +1,7 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import {
   BarChart3,
   Eye,
@@ -25,6 +27,49 @@ const AppShell = ({ children }: AppShellProps) => {
   const { data: session, isPending } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
+  const mainRef = useRef<HTMLElement>(null);
+  const authModalRef = useRef<HTMLDivElement>(null);
+  const authFormRef = useRef<HTMLFormElement>(null);
+
+  // crisp marathon style page enter animation respecting reduced motion
+  useGSAP(
+    () => {
+      const el = mainRef.current;
+      if (!el) return;
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.fromTo(
+          el,
+          { opacity: 0, y: 10 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.28,
+            ease: "power3.out",
+            clearProps: "transform",
+          },
+        );
+        const items = el.querySelectorAll("section, form, article, [data-reveal]");
+        if (items.length > 0) {
+          gsap.fromTo(
+            items,
+            { opacity: 0, y: 12 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.26,
+              stagger: 0.04,
+              delay: 0.04,
+              ease: "power3.out",
+              clearProps: "transform",
+            },
+          );
+        }
+      });
+      return () => mm.revert();
+    },
+    { scope: mainRef, dependencies: [location.pathname] },
+  );
 
   const [authOpen, setAuthOpen] = useState(false);
   const [mode, setMode] = useState<AuthMode>("signin");
@@ -34,6 +79,53 @@ const AppShell = ({ children }: AppShellProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // animate auth modal open and tab switch between sign in and sign up
+  useGSAP(
+    () => {
+      if (!authOpen || !authModalRef.current) return;
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.fromTo(
+          authModalRef.current,
+          { opacity: 0, y: 14, scale: 0.96 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.24,
+            ease: "power3.out",
+            clearProps: "transform",
+          },
+        );
+      });
+      return () => mm.revert();
+    },
+    { scope: authModalRef, dependencies: [authOpen] },
+  );
+
+  useGSAP(
+    () => {
+      if (!authOpen || !authFormRef.current) return;
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.fromTo(
+          authFormRef.current!.children,
+          { opacity: 0, y: 8 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.2,
+            stagger: 0.035,
+            ease: "power3.out",
+            clearProps: "transform",
+          },
+        );
+      });
+      return () => mm.revert();
+    },
+    { scope: authFormRef, dependencies: [authOpen, mode] },
+  );
 
   const isHome = location.pathname === "/";
   const user = session?.user;
@@ -231,6 +323,7 @@ const AppShell = ({ children }: AppShellProps) => {
       </header>
 
       <main
+        ref={mainRef}
         id="main-content"
         className={`relative z-10 flex-1 flex flex-col w-full ${
           isHome ? "" : "max-w-5xl mx-auto px-4 py-8"
@@ -290,6 +383,7 @@ const AppShell = ({ children }: AppShellProps) => {
           onClick={() => setAuthOpen(false)}
         >
           <div
+            ref={authModalRef}
             role="dialog"
             aria-modal="true"
             aria-label="Account sign in"
@@ -342,6 +436,7 @@ const AppShell = ({ children }: AppShellProps) => {
             </div>
 
             <form
+              ref={authFormRef}
               onSubmit={handleSubmit}
               className="flex flex-col flex-1 gap-3"
             >

@@ -15,10 +15,12 @@ import LeaderboardsPage from "./pages/LeaderboardsPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import TermsPage from "./pages/TermsPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import RouteErrorPage from "./pages/RouteErrorPage";
 
 export const primaryRouter = createBrowserRouter([
   {
     element: <App />,
+    errorElement: <RouteErrorPage />,
     children: [
       {
         path: "/",

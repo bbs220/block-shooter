@@ -1,4 +1,12 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import {
   Crosshair,
   Gamepad2,
@@ -130,6 +138,31 @@ const SettingsPage = () => {
   const { data: session, refetch } = useSession();
 
   const [category, setCategory] = useState<SettingsCategory>("controls");
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // animate settings controls cleanly when switching category tabs
+  useGSAP(
+    () => {
+      if (!panelRef.current) return;
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.fromTo(
+          panelRef.current!.children,
+          { opacity: 0, x: 10 },
+          {
+            opacity: 1,
+            x: 0,
+            duration: 0.2,
+            stagger: 0.035,
+            ease: "power3.out",
+            clearProps: "transform",
+          },
+        );
+      });
+      return () => mm.revert();
+    },
+    { scope: panelRef, dependencies: [category] },
+  );
   const [callsign, setCallsign] = useState(session?.user?.name || "");
   const [draft, setDraft] = useState<PlayerSettings>(settings);
   const [status, setStatus] = useState("");
@@ -264,7 +297,7 @@ const SettingsPage = () => {
           </nav>
 
           <div className="bg-black/50 border-4 border-white/15 p-6 flex flex-col justify-between gap-8 min-h-80">
-            <div className="flex flex-col gap-6">
+            <div ref={panelRef} className="flex flex-col gap-6">
               {category === "controls" && (
                 <>
                   {user && (
