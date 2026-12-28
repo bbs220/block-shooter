@@ -1,15 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useGameStore } from "../../../stores/useGameStore";
-import { WEAPONS } from "@block-shooter/shared";
-import { iconBank } from "../../../utils/assetPaths";
-
-const getWeaponIcon = (weaponKey: string) => {
-  if (weaponKey === "burstRifle") return iconBank.burstRifle;
-  if (weaponKey === "pistol") return iconBank.pistol;
-  return iconBank.assaultRifle;
-};
-
-const LOADOUT = [{ id: "assaultRifle" }, { id: "pistol" }];
+import { WEAPON_BLUEPRINTS, WEAPONS } from "@block-shooter/shared";
+import { loadLocalLoadout } from "../../../utils/loadout";
+import WeaponIcon from "./WeaponIcon";
 
 const LocalPlayerUI = () => {
   const players = useGameStore((state) => state.players);
@@ -74,10 +67,12 @@ const LocalPlayerUI = () => {
   const showRed = !me.isDead && (damageFlash || isLowHealth);
   const showGreen = !me.isDead && !damageFlash && healFlash;
 
-  const sortedLoadout = [
-    LOADOUT.find((w) => w.id === me.currentWeapon) || LOADOUT[0],
-    ...LOADOUT.filter((w) => w.id !== me.currentWeapon),
-  ];
+  const saved = loadLocalLoadout();
+  const activeLoadout = [{ id: saved.primary }, { id: saved.secondary }];
+  const activeSlot = activeLoadout.find((w) => w.id === me.currentWeapon);
+  const sortedLoadout = activeSlot
+    ? [activeSlot, ...activeLoadout.filter((w) => w.id !== activeSlot.id)]
+    : activeLoadout;
 
   return (
     <div className="absolute inset-0 pointer-events-none p-4 flex flex-col justify-end z-10">
@@ -171,7 +166,13 @@ const LocalPlayerUI = () => {
                           : "text-xs text-gray-400"
                       }`}
                     >
-                      {WEAPONS[wpn.id as keyof typeof WEAPONS].name}
+                      {WEAPON_BLUEPRINTS.find(
+                        (b) =>
+                          b.id ===
+                          (wpn.id === saved.primary
+                            ? saved.primaryBlueprint
+                            : saved.secondaryBlueprint),
+                      )?.name ?? WEAPONS[wpn.id as keyof typeof WEAPONS].name}
                     </span>
 
                     {isActive && (
@@ -195,11 +196,17 @@ const LocalPlayerUI = () => {
                     )}
                   </div>
 
-                  <img
-                    src={getWeaponIcon(wpn.id)}
-                    alt={wpn.id}
-                    className={`object-contain transition-all duration-300 ${
-                      isActive ? "h-10" : "h-6 opacity-80"
+                  <WeaponIcon
+                    category={
+                      wpn.id === saved.primary
+                        ? WEAPON_BLUEPRINTS.find(
+                            (b) => b.id === saved.primaryBlueprint,
+                          )?.category
+                        : undefined
+                    }
+                    weaponId={wpn.id}
+                    className={`transition-all duration-300 ${
+                      isActive ? "w-20 h-10" : "w-14 h-7 opacity-80"
                     }`}
                   />
                 </div>

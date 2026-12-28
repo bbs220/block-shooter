@@ -82,6 +82,7 @@ export type PlayerState = {
 
   // weapon state
   currentWeapon: WeaponId;
+  blueprintId?: string;
   ammo?: number;
   isReloading?: boolean;
 };

@@ -10,6 +10,7 @@ import { matchData, players } from "../state/gameState.js";
 import { logger } from "../utils/logger.js";
 import { world } from "../index.js";
 import {
+  BLUEPRINT_STATS,
   GAME_MODES,
   GUN_GAME_ORDER,
   WEAPONS,
@@ -426,7 +427,9 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
   shooter.yaw = parsed.data.yaw;
   shooter.pitch = parsed.data.pitch;
 
-  const weapon = WEAPONS[shooter.currentWeapon];
+  const weapon =
+    (shooter.blueprintId && BLUEPRINT_STATS[shooter.blueprintId]) ||
+    WEAPONS[shooter.currentWeapon];
   const range = weapon.range ?? 100;
   const now = Date.now();
 

@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  BLUEPRINT_STATS,
   COSMETICS_CATALOG,
+  DEFAULT_LOADOUT,
   UNLOCKABLE_WEAPONS,
+  WEAPON_BLUEPRINTS,
   calculateLevelProgress,
   calculateTotalXp,
   evaluateMilestones,
+  isSoloMode,
+  isTeamMode,
   pickVoteMaps,
   resolveHorizontalWallCollisions,
   MAPS,
@@ -50,15 +55,49 @@ describe("progression & unlocks", () => {
     expect(milestones.every((m) => !m.unlocked)).toBe(true);
   });
 
-  it("locks PULSE-3 and higher-tier cosmetics behind levels", () => {
-    const pulse = UNLOCKABLE_WEAPONS.find((w) => w.id === "burstRifle");
-    expect(pulse).toBeDefined();
-    expect(pulse?.unlockLevel).toBeGreaterThan(1);
+  it("locks PULSE-3 at level 5 in WEAPON_BLUEPRINTS and removes it from UNLOCKABLE_WEAPONS", () => {
+    const pulseInUnlockable = UNLOCKABLE_WEAPONS.find(
+      (w) => w.id === "burstRifle",
+    );
+    expect(pulseInUnlockable).toBeUndefined();
+
+    const pulseBp = WEAPON_BLUEPRINTS.find((bp) => bp.id === "bp_burst_00");
+    expect(pulseBp).toBeDefined();
+    expect(pulseBp?.name).toBe("PULSE-3");
+    expect(pulseBp?.unlockLevel).toBe(5);
 
     const starterItems = COSMETICS_CATALOG.filter((c) => c.unlockLevel <= 1);
     const lockedItems = COSMETICS_CATALOG.filter((c) => c.unlockLevel > 1);
     expect(starterItems.length).toBeGreaterThan(0);
     expect(lockedItems.length).toBeGreaterThan(0);
+  });
+
+  it("gives every blueprint unique tiered stats and valid defaults", () => {
+    for (const bp of WEAPON_BLUEPRINTS) {
+      const stats = BLUEPRINT_STATS[bp.id];
+      expect(stats).toBeDefined();
+      expect(stats.damage).toBeGreaterThan(0);
+      expect(stats.fireRate).toBeGreaterThan(0);
+      expect(stats.magSize).toBeGreaterThan(0);
+    }
+
+    expect(BLUEPRINT_STATS.bp_ar_02.damage).toBeGreaterThan(
+      BLUEPRINT_STATS.bp_ar_00.damage,
+    );
+    expect(BLUEPRINT_STATS.bp_burst_02.damage).toBeGreaterThan(
+      BLUEPRINT_STATS.bp_burst_00.damage,
+    );
+    expect(DEFAULT_LOADOUT.primary).toBe("assaultRifle");
+    expect(DEFAULT_LOADOUT.secondary).toBe("pistol");
+    expect(DEFAULT_LOADOUT.primaryBlueprint).toBe("bp_ar_00");
+    expect(DEFAULT_LOADOUT.secondaryBlueprint).toBe("bp_pistol_00");
+  });
+
+  it("classifies team and solo modes accurately", () => {
+    expect(isTeamMode("tdm")).toBe(true);
+    expect(isTeamMode("ctp")).toBe(true);
+    expect(isSoloMode("ffa")).toBe(true);
+    expect(isSoloMode("gun_game")).toBe(true);
   });
 });
 

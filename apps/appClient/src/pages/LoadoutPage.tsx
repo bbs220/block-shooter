@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
-import { Lock } from "lucide-react";
 import {
   COSMETICS_CATALOG,
   DEFAULT_LOADOUT,
   UNLOCKABLE_WEAPONS,
+  WEAPON_BLUEPRINTS,
+  calculateLevelProgress,
+  calculateTotalXp,
   type PlayerLoadout,
 } from "@block-shooter/shared";
 import AppShell from "../layout/AppShell";
 import AccountGate from "../components/AccountGate";
+import WeaponIcon from "../components/game/ui/WeaponIcon";
 
+const apiBase = import.meta.env.PROD ? "" : "http://localhost:9208";
 const STORAGE_KEY = "block_shooter_loadout";
 
 function loadLocalLoadout(): PlayerLoadout {
@@ -23,7 +27,24 @@ function loadLocalLoadout(): PlayerLoadout {
 
 const LoadoutPage = () => {
   const [loadout, setLoadout] = useState<PlayerLoadout>(loadLocalLoadout);
-  const playerLevel = 1;
+  const [playerLevel, setPlayerLevel] = useState(1);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${apiBase}/api/career`, { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.summary) return;
+        const xp = calculateTotalXp(data.summary);
+        setPlayerLevel(calculateLevelProgress(xp).level);
+      })
+      .catch(() => {
+        // keep default level fallback
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -50,54 +71,151 @@ const LoadoutPage = () => {
             </p>
           </div>
 
-          <section className="bg-black/40 border-4 border-white/15 p-5 flex flex-col gap-4">
+          <section className="bg-black/40 border-4 border-white/15 p-5 flex flex-col gap-5">
             <h2 className="text-xs font-black uppercase tracking-widest text-gray-300">
-              Primary & Secondary Weapons
+              Active Loadout (2 Slots)
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {UNLOCKABLE_WEAPONS.map((w) => {
-                const unlocked = playerLevel >= w.unlockLevel;
-                const equipped =
-                  loadout.primary === w.id || loadout.secondary === w.id;
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                {
+                  label: "Slot 01 // Primary",
+                  id: loadout.primary,
+                  blueprintId: loadout.primaryBlueprint ?? "bp_ar_00",
+                },
+                {
+                  label: "Slot 02 // Secondary",
+                  id: loadout.secondary,
+                  blueprintId: loadout.secondaryBlueprint ?? "bp_pistol_00",
+                },
+              ].map((slot) => {
+                const bp = WEAPON_BLUEPRINTS.find(
+                  (b) => b.id === slot.blueprintId,
+                );
+                const fallback = UNLOCKABLE_WEAPONS.find(
+                  (w) => w.id === slot.id,
+                );
+                const displayName = bp?.name ?? fallback?.name ?? slot.id;
+                const displayCategory =
+                  bp?.category ?? fallback?.category ?? "Weapon";
                 return (
-                  <button
-                    key={w.id}
-                    type="button"
-                    disabled={!unlocked}
-                    onClick={() => {
-                      if (w.id === "pistol") {
-                        setLoadout((prev) => ({ ...prev, secondary: w.id }));
-                      } else {
-                        setLoadout((prev) => ({ ...prev, primary: w.id }));
-                      }
-                    }}
-                    className={`p-4 border-2 text-left flex flex-col gap-2 transition-colors ${
-                      equipped
-                        ? "border-white bg-white/15"
-                        : unlocked
-                          ? "border-white/20 bg-black/40 hover:border-white/60 cursor-pointer"
-                          : "border-white/10 bg-black/30 opacity-50 cursor-not-allowed"
-                    }`}
+                  <div
+                    key={slot.label}
+                    className="p-4 border-2 border-marathon-accent/60 bg-white/10 flex items-center justify-between gap-3"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-black uppercase tracking-widest">
-                        {w.name}
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-marathon-accent">
+                        {slot.label}
                       </span>
-                      {!unlocked && <Lock className="w-3.5 h-3.5 text-gray-400" />}
+                      <span className="text-base font-black uppercase tracking-widest text-white">
+                        {displayName}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-widest text-gray-400">
+                        {displayCategory}
+                      </span>
                     </div>
-                    <span className="text-[10px] uppercase tracking-widest text-gray-400">
-                      {w.category}
-                    </span>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-gray-300">
-                      {equipped
-                        ? "Equipped"
-                        : unlocked
-                          ? "Equip"
-                          : `Unlock Lvl ${w.unlockLevel}`}
-                    </span>
-                  </button>
+                    <WeaponIcon
+                      category={displayCategory}
+                      weaponId={slot.id}
+                      className="w-20 h-9 shrink-0"
+                    />
+                  </div>
                 );
               })}
+            </div>
+
+            <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
+              <h3 className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                Unlocked Primary Weapons (Click To Swap Slot 01)
+              </h3>
+              <div className="flex overflow-x-auto gap-3 pb-2">
+                {WEAPON_BLUEPRINTS.filter(
+                  (bp) =>
+                    bp.category !== "Pistol" && playerLevel >= bp.unlockLevel,
+                ).map((bp) => {
+                  const weaponId =
+                    bp.id === "bp_burst_00" || bp.category === "Burst Rifle"
+                      ? "burstRifle"
+                      : "assaultRifle";
+                  const equipped =
+                    (loadout.primaryBlueprint ?? "bp_ar_00") === bp.id;
+                  return (
+                    <button
+                      key={bp.id}
+                      type="button"
+                      onClick={() =>
+                        setLoadout((prev) => ({
+                          ...prev,
+                          primary: weaponId,
+                          primaryBlueprint: bp.id,
+                        }))
+                      }
+                      className={`shrink-0 w-44 p-3.5 border-2 text-left flex flex-col gap-1.5 transition-colors cursor-pointer ${
+                        equipped
+                          ? "border-marathon-accent bg-white/15"
+                          : "border-white/20 bg-black/40 hover:border-marathon-accent/70"
+                      }`}
+                    >
+                      <WeaponIcon
+                        category={bp.category}
+                        className="w-16 h-7"
+                      />
+                      <span className="text-sm font-black uppercase tracking-widest text-white">
+                        {bp.name}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-widest text-gray-400">
+                        {bp.category}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-marathon-accent">
+                        {equipped ? "Equipped" : "Swap In"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
+              <h3 className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                Unlocked Secondary Weapons (Click To Swap Slot 02)
+              </h3>
+              <div className="flex overflow-x-auto gap-3 pb-2">
+                {WEAPON_BLUEPRINTS.filter(
+                  (bp) =>
+                    bp.category === "Pistol" && playerLevel >= bp.unlockLevel,
+                ).map((bp) => {
+                  const equipped =
+                    (loadout.secondaryBlueprint ?? "bp_pistol_00") === bp.id;
+                  return (
+                    <button
+                      key={bp.id}
+                      type="button"
+                      onClick={() =>
+                        setLoadout((prev) => ({
+                          ...prev,
+                          secondary: "pistol",
+                          secondaryBlueprint: bp.id,
+                        }))
+                      }
+                      className={`shrink-0 w-44 p-3.5 border-2 text-left flex flex-col gap-1.5 transition-colors cursor-pointer ${
+                        equipped
+                          ? "border-marathon-accent bg-white/15"
+                          : "border-white/20 bg-black/40 hover:border-marathon-accent/70"
+                      }`}
+                    >
+                      <WeaponIcon category={bp.category} className="w-16 h-7" />
+                      <span className="text-sm font-black uppercase tracking-widest text-white">
+                        {bp.name}
+                      </span>
+                      <span className="text-[10px] uppercase tracking-widest text-gray-400">
+                        {bp.category}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-marathon-accent">
+                        {equipped ? "Equipped" : "Swap In"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </section>
 

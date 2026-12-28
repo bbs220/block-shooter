@@ -15,7 +15,9 @@ const PlayButtonUI = () => {
   // apply chromium timeout restriction when pointer unlocks
   useEffect(() => {
     const handleLockChange = () => {
-      if (!document.pointerLockElement) {
+      const locked = Boolean(document.pointerLockElement);
+      useGameStore.getState().setLocked(locked);
+      if (!locked) {
         setIsCooldown(true);
 
         if (cooldownTimerRef.current) {
@@ -52,6 +54,9 @@ const PlayButtonUI = () => {
         onClick={(e) => {
           if (e.detail > 0) playClick();
           e.currentTarget.blur();
+          if (!isCooldown) {
+            window.dispatchEvent(new Event("request-pointer-lock"));
+          }
         }}
         disabled={isCooldown}
         id="play-button"

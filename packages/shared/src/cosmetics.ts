@@ -22,7 +22,6 @@ export type UnlockableWeapon = {
 export const UNLOCKABLE_WEAPONS: UnlockableWeapon[] = [
   { id: "assaultRifle", name: "KILN-4", category: "Assault Rifle", unlockLevel: 1 },
   { id: "pistol", name: "SLAB-9", category: "Pistol", unlockLevel: 1 },
-  { id: "burstRifle", name: "PULSE-3", category: "Burst Rifle", unlockLevel: 5 },
 ];
 
 export type WeaponBlueprint = {
@@ -37,10 +36,10 @@ export type WeaponBlueprint = {
 export const MAX_PLAYER_LEVEL = 100;
 
 export const WEAPON_BLUEPRINTS: WeaponBlueprint[] = [
-  { id: "bp_ar_00", name: "KILN-4 MK1", category: "Assault Rifle", modelKey: "assault_rifle_00", unlockLevel: 1, rarity: "common" },
-  { id: "bp_pistol_00", name: "SLAB-9 STD", category: "Pistol", modelKey: "pistol_00", unlockLevel: 1, rarity: "common" },
+  { id: "bp_ar_00", name: "KILN-4", category: "Assault Rifle", modelKey: "assault_rifle_00", unlockLevel: 1, rarity: "common" },
+  { id: "bp_pistol_00", name: "SLAB-9", category: "Pistol", modelKey: "pistol_00", unlockLevel: 1, rarity: "common" },
   { id: "bp_smg_00", name: "VEX-0", category: "SMG", modelKey: "smg_00", unlockLevel: 3, rarity: "common" },
-  { id: "bp_burst_00", name: "PULSE-3 MK1", category: "Burst Rifle", modelKey: "burst_rifle_00", unlockLevel: 6, rarity: "rare" },
+  { id: "bp_burst_00", name: "PULSE-3", category: "Burst Rifle", modelKey: "burst_rifle_00", unlockLevel: 5, rarity: "rare" },
   { id: "bp_shotgun_00", name: "BREACH-8", category: "Shotgun", modelKey: "shotgun_00", unlockLevel: 10, rarity: "rare" },
   { id: "bp_sniper_00", name: "LANCE-9", category: "Sniper", modelKey: "sniper_00", unlockLevel: 14, rarity: "rare" },
   { id: "bp_fusion_00", name: "ARC-5", category: "Fusion Rifle", modelKey: "fusion_rifle_00", unlockLevel: 18, rarity: "epic" },
@@ -72,6 +71,8 @@ export const COSMETICS_CATALOG: CosmeticItem[] = [
 export type PlayerLoadout = {
   primary: WeaponId;
   secondary: WeaponId;
+  primaryBlueprint?: string;
+  secondaryBlueprint?: string;
   weaponSkin: string;
   visor: string;
   callingCard: string;
@@ -80,6 +81,8 @@ export type PlayerLoadout = {
 export const DEFAULT_LOADOUT: PlayerLoadout = {
   primary: "assaultRifle",
   secondary: "pistol",
+  primaryBlueprint: "bp_ar_00",
+  secondaryBlueprint: "bp_pistol_00",
   weaponSkin: "skin_matte",
   visor: "visor_white",
   callingCard: "card_rookie",

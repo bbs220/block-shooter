@@ -37,6 +37,7 @@ import { runSettingsMigrations } from "./db/settings.js";
 import { recordMatchResults, runCareerMigrations } from "./db/career.js";
 import { fromNodeHeaders } from "better-auth/node";
 import {
+  BLUEPRINT_STATS,
   GAME_MODE_IDS,
   GRAVITY,
   MAPS,
@@ -337,6 +338,18 @@ async function startServer() {
       handleSwitchWeapon(socket.id, weaponId);
     });
 
+    socket.on("equipBlueprint", (bpId: unknown) => {
+      if (typeof bpId !== "string") return;
+      const stats = BLUEPRINT_STATS[bpId];
+      if (!stats) return;
+      const p = players.get(socket.id);
+      if (!p) return;
+      p.blueprintId = bpId;
+      p.currentWeapon = stats.id;
+      p.ammo = stats.magSize;
+      p.magazines[stats.id] = stats.magSize;
+    });
+
     socket.on("reload", () => {
       if (!allowReload()) return;
       handleReload(socket.id);
@@ -634,6 +647,29 @@ async function startServer() {
         0,
         matchData.mapVote.timeRemaining - 1,
       );
+      // fail safe force reset if the vote countdown reaches zero
+      if (matchData.mapVote.timeRemaining === 0) {
+        if (matchResetTimer) {
+          clearTimeout(matchResetTimer);
+          matchResetTimer = null;
+        }
+        const [optA, optB] = matchData.mapVote.options;
+        const votesA = matchData.mapVote.counts[optA] ?? 0;
+        const votesB = matchData.mapVote.counts[optB] ?? 0;
+        const winnerMapId = votesB > votesA ? optB : optA;
+        try {
+          loadMapColliders(winnerMapId);
+        } catch (err) {
+          logger.error({ err, winnerMapId }, "failed to load winning map");
+        }
+        matchData.mapVote.active = false;
+        matchData.mapVote.timeRemaining = 0;
+        mapVotes.clear();
+        matchData.matchState = players.size > 0 ? "playing" : "waiting";
+        matchData.timeRemaining = 240;
+        matchData.teamScores = { red: 0, blue: 0 };
+        io.emit("match_reset");
+      }
     }
 
     // tick the clock down if we are actively playing

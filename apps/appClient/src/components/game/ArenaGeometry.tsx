@@ -1,11 +1,60 @@
-import { useLoader } from "@react-three/fiber";
-import { TextureLoader, RepeatWrapping, Texture } from "three";
-import { useMemo } from "react";
-import { gridTextures } from "../../utils/assetPaths";
+import { useEffect, useMemo } from "react";
+import * as THREE from "three";
 import { DEFAULT_CAPTURE_POINTS, MAPS } from "@block-shooter/shared";
 import { useGameStore } from "../../stores/useGameStore";
+import arenaVert from "../../shaders/arena.vert.glsl?raw";
+import arenaFrag from "../../shaders/arena.frag.glsl?raw";
 
 const DEFAULT_MAP_ID = "courtyard";
+
+type MapPalette = {
+  floorBase: string;
+  wallBase: string;
+  grid: string;
+  accent: string;
+  pattern: number;
+  motifShift: [number, number];
+  motifScale: number;
+};
+
+const MAP_PALETTES: Record<string, MapPalette> = {
+  courtyard: {
+    floorBase: "#2e2e36",
+    wallBase: "#3f3f4a",
+    grid: "#6e6e7d",
+    accent: "#d4ff00",
+    pattern: 0,
+    motifShift: [0.0, 0.0],
+    motifScale: 1.0,
+  },
+  crossfire: {
+    floorBase: "#283545",
+    wallBase: "#38495e",
+    grid: "#5f7d9c",
+    accent: "#00e5ff",
+    pattern: 1,
+    motifShift: [1.4, 0.35],
+    motifScale: 0.78,
+  },
+  stacks: {
+    floorBase: "#3b2f28",
+    wallBase: "#4f3e35",
+    grid: "#826658",
+    accent: "#ff6b35",
+    pattern: 2,
+    motifShift: [2.8, 0.75],
+    motifScale: 1.25,
+  },
+  monolith: {
+    floorBase: "#302840",
+    wallBase: "#423657",
+    grid: "#735f96",
+    accent: "#c084fc",
+    pattern: 3,
+    motifShift: [4.2, 1.05],
+    motifScale: 0.9,
+  },
+};
 
 type ArenaGeometryProps = {
   mapId?: string;
@@ -13,59 +62,74 @@ type ArenaGeometryProps = {
 
 const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
   const mode = useGameStore((s) => s.mode);
-  const [greenTexture, darkTexture] = useLoader(TextureLoader, [
-    gridTextures.green2,
-    gridTextures.dark2,
-  ]);
-
   const queryMapId = new URLSearchParams(window.location.search).get("map");
-  const resolvedMapId = mapId || (queryMapId && MAPS[queryMapId] ? queryMapId : DEFAULT_MAP_ID);
+  const resolvedMapId =
+    mapId || (queryMapId && MAPS[queryMapId] ? queryMapId : DEFAULT_MAP_ID);
   const currentMap = MAPS[resolvedMapId] || MAPS[DEFAULT_MAP_ID];
+  const palette = MAP_PALETTES[resolvedMapId] || MAP_PALETTES.courtyard;
 
-  // helper function to easily clone, wrap, and scale textures
-  const setupTexture = (tex: Texture, repeatX: number, repeatY: number) => {
-    const cloned = tex.clone();
-    cloned.wrapS = cloned.wrapT = RepeatWrapping;
-    cloned.anisotropy = 16;
-    cloned.repeat.set(repeatX, repeatY);
-    cloned.needsUpdate = true;
-    return cloned;
-  };
+  const { floorMat, wallMat, coverMat } = useMemo(() => {
+    const fMat = new THREE.ShaderMaterial({
+      vertexShader: arenaVert,
+      fragmentShader: arenaFrag,
+      uniforms: {
+        uBaseColor: { value: new THREE.Color(palette.floorBase) },
+        uGridColor: { value: new THREE.Color(palette.grid) },
+        uAccentColor: { value: new THREE.Color(palette.accent) },
+        uGridScale: { value: 2.0 },
+        uIsFloor: { value: 1.0 },
+        uIsCover: { value: 0.0 },
+        uPattern: { value: palette.pattern },
+        uMotifShift: { value: new THREE.Vector2(...palette.motifShift) },
+        uMotifScale: { value: palette.motifScale },
+      },
+    });
+    const wMat = new THREE.ShaderMaterial({
+      vertexShader: arenaVert,
+      fragmentShader: arenaFrag,
+      uniforms: {
+        uBaseColor: { value: new THREE.Color(palette.wallBase) },
+        uGridColor: { value: new THREE.Color(palette.grid) },
+        uAccentColor: { value: new THREE.Color(palette.accent) },
+        uGridScale: { value: 2.0 },
+        uIsFloor: { value: 0.0 },
+        uIsCover: { value: 0.0 },
+        uPattern: { value: palette.pattern },
+        uMotifShift: { value: new THREE.Vector2(...palette.motifShift) },
+        uMotifScale: { value: palette.motifScale },
+      },
+    });
+    const cMat = new THREE.ShaderMaterial({
+      vertexShader: arenaVert,
+      fragmentShader: arenaFrag,
+      uniforms: {
+        uBaseColor: { value: new THREE.Color(palette.wallBase) },
+        uGridColor: { value: new THREE.Color(palette.grid) },
+        uAccentColor: { value: new THREE.Color(palette.accent) },
+        uGridScale: { value: 2.0 },
+        uIsFloor: { value: 0.0 },
+        uIsCover: { value: 1.0 },
+        uPattern: { value: palette.pattern },
+        uMotifShift: { value: new THREE.Vector2(...palette.motifShift) },
+        uMotifScale: { value: palette.motifScale },
+      },
+    });
+    return { floorMat: fMat, wallMat: wMat, coverMat: cMat };
+  }, [palette]);
 
-  const floorMap = useMemo(
-    () =>
-      setupTexture(
-        greenTexture,
-        currentMap.floor.width / 2,
-        currentMap.floor.depth / 2,
-      ),
-    [greenTexture, currentMap.floor.width, currentMap.floor.depth],
-  );
-
-  const nsWallMap = useMemo(
-    () =>
-      setupTexture(
-        darkTexture,
-        currentMap.floor.width / 2,
-        currentMap.walls[0].height / 2,
-      ),
-    [darkTexture, currentMap.floor.width, currentMap.walls],
-  );
-
-  const ewWallMap = useMemo(
-    () =>
-      setupTexture(
-        darkTexture,
-        currentMap.floor.depth / 2,
-        currentMap.walls[2].height / 2,
-      ),
-    [darkTexture, currentMap.floor.depth, currentMap.walls],
-  );
+  useEffect(() => {
+    return () => {
+      floorMat.dispose();
+      wallMat.dispose();
+      coverMat.dispose();
+    };
+  }, [floorMat, wallMat, coverMat]);
 
   return (
     <group>
       <mesh
         position={[currentMap.floor.x, currentMap.floor.y, currentMap.floor.z]}
+        material={floorMat}
         receiveShadow
         userData={{ isMapSurface: true }}
       >
@@ -76,11 +140,9 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
             currentMap.floor.depth,
           ]}
         />
-        <meshStandardMaterial map={floorMap} />
       </mesh>
 
       {currentMap.walls.map((wall) => {
-        const isNorthSouth = wall.name === "north" || wall.name === "south";
         const isPerimeter =
           wall.name === "north" ||
           wall.name === "south" ||
@@ -90,16 +152,12 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
           <mesh
             key={wall.name}
             position={[wall.x, wall.y, wall.z]}
+            material={isPerimeter ? wallMat : coverMat}
             receiveShadow
             castShadow
             userData={{ isMapSurface: true }}
           >
             <boxGeometry args={[wall.width, wall.height, wall.depth]} />
-            {isPerimeter ? (
-              <meshStandardMaterial map={isNorthSouth ? nsWallMap : ewWallMap} />
-            ) : (
-              <meshStandardMaterial color="#2a2a2e" roughness={0.85} metalness={0.1} />
-            )}
           </mesh>
         );
       })}
@@ -112,7 +170,7 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
             rotation={[-Math.PI / 2, 0, 0]}
           >
             <ringGeometry args={[pt.radius - 0.3, pt.radius, 32]} />
-            <meshBasicMaterial color="#ffffff" transparent opacity={0.65} />
+            <meshBasicMaterial color={palette.accent} transparent opacity={0.7} />
           </mesh>
         ))}
     </group>

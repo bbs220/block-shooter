@@ -38,11 +38,32 @@ export type PlayerSettings = {
 export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   sensitivity: 1.0,
   fov: 75,
-  masterVolume: 0.6,
-  sfxVolume: 0.8,
-  musicVolume: 0.5,
+  masterVolume: 0.5,
+  sfxVolume: 0.5,
+  musicVolume: 0.25,
   showControls: true,
   crosshairColor: "#ffffff",
+};
+
+export type KeybindAction =
+  | "forward"
+  | "backward"
+  | "left"
+  | "right"
+  | "sprint"
+  | "jump"
+  | "reload";
+
+export type Keybinds = Record<KeybindAction, string>;
+
+export const DEFAULT_KEYBINDS: Keybinds = {
+  forward: "w",
+  backward: "s",
+  left: "a",
+  right: "d",
+  sprint: "shift",
+  jump: " ",
+  reload: "r",
 };
 
 export type PlayerProfileResponse = {
