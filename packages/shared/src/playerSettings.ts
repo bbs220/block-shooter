@@ -45,6 +45,27 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   crosshairColor: "#ffffff",
 };
 
+export type KeybindAction =
+  | "forward"
+  | "backward"
+  | "left"
+  | "right"
+  | "sprint"
+  | "jump"
+  | "reload";
+
+export type Keybinds = Record<KeybindAction, string>;
+
+export const DEFAULT_KEYBINDS: Keybinds = {
+  forward: "w",
+  backward: "s",
+  left: "a",
+  right: "d",
+  sprint: "shift",
+  jump: " ",
+  reload: "r",
+};
+
 export type PlayerProfileResponse = {
   callsign: string;
   isAnonymous: boolean;

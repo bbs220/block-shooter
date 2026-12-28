@@ -14,6 +14,7 @@ import {
   resolveHorizontalWallCollisions,
 } from "@block-shooter/shared";
 import { movementState, combatState } from "../../utils/inputStates";
+import { loadKeybinds } from "../../utils/keybinds";
 import { calculateHeadbobOffset } from "../../utils/headbob";
 
 const euler = new THREE.Euler(0, 0, 0, "YXZ");
@@ -61,34 +62,36 @@ const LocalPlayer = () => {
   const sideVector = useRef(new THREE.Vector3());
 
   useEffect(() => {
+    const binds = loadKeybinds();
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!useGameStore.getState().isLocked || e.repeat) return;
 
       const key = e.key.toLowerCase();
 
-      // Write directly to your shared state
-      if (key === "w") {
+      // write directly to shared movement state
+      if (key === binds.forward) {
         movementState.forward = true;
         inputDirty.current = true;
       }
-      if (key === "s") {
+      if (key === binds.backward) {
         movementState.backward = true;
         inputDirty.current = true;
       }
-      if (key === "a") {
+      if (key === binds.left) {
         movementState.left = true;
         inputDirty.current = true;
       }
-      if (key === "d") {
+      if (key === binds.right) {
         movementState.right = true;
         inputDirty.current = true;
       }
-      if (key === "shift") {
+      if (key === binds.sprint) {
         movementState.sprint = true;
         inputDirty.current = true;
       }
 
-      if (key === " ") {
+      if (key === binds.jump) {
         movementState.jump = true;
         if (localY.current <= GROUND_Y + 0.08) {
           localVelY.current = PHYSICS_CONFIG.JUMP_FORCE;
@@ -96,34 +99,34 @@ const LocalPlayer = () => {
         if (channel) channel.emit("jump");
       }
 
-      // Reloading
-      if (key === "r" && channel) channel.emit("reload");
+      // reloading
+      if (key === binds.reload && channel) channel.emit("reload");
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
 
-      if (key === "w") {
+      if (key === binds.forward) {
         movementState.forward = false;
         inputDirty.current = true;
       }
-      if (key === "s") {
+      if (key === binds.backward) {
         movementState.backward = false;
         inputDirty.current = true;
       }
-      if (key === "a") {
+      if (key === binds.left) {
         movementState.left = false;
         inputDirty.current = true;
       }
-      if (key === "d") {
+      if (key === binds.right) {
         movementState.right = false;
         inputDirty.current = true;
       }
-      if (key === "shift") {
+      if (key === binds.sprint) {
         movementState.sprint = false;
         inputDirty.current = true;
       }
-      if (key === " ") movementState.jump = false;
+      if (key === binds.jump) movementState.jump = false;
     };
 
     const handleMouseDown = (e: MouseEvent) => {

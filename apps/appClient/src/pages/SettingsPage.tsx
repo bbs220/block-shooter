@@ -17,10 +17,18 @@ import {
   Volume2,
 } from "lucide-react";
 import {
+  DEFAULT_KEYBINDS,
   DEFAULT_PLAYER_SETTINGS,
   SETTINGS_LIMITS,
+  type KeybindAction,
+  type Keybinds,
   type PlayerSettings,
 } from "@block-shooter/shared";
+import {
+  formatKeyLabel,
+  loadKeybinds,
+  saveKeybinds,
+} from "../utils/keybinds";
 import AppShell from "../layout/AppShell";
 import { useAppStore } from "../stores/useAppStore";
 import { useSession } from "../lib/authClient";
@@ -68,6 +76,16 @@ const CATEGORIES: {
     desc: "Crosshair & hints",
     icon: <Crosshair className="w-4 h-4 shrink-0" />,
   },
+];
+
+const KEYBIND_ROWS: { action: KeybindAction; label: string }[] = [
+  { action: "forward", label: "Move Forward" },
+  { action: "backward", label: "Move Backward" },
+  { action: "left", label: "Move Left" },
+  { action: "right", label: "Move Right" },
+  { action: "sprint", label: "Sprint" },
+  { action: "jump", label: "Jump" },
+  { action: "reload", label: "Reload" },
 ];
 
 type RangeSliderProps = {
@@ -138,7 +156,29 @@ const SettingsPage = () => {
   const { data: session, refetch } = useSession();
 
   const [category, setCategory] = useState<SettingsCategory>("controls");
+  const [keybinds, setKeybinds] = useState<Keybinds>(() => loadKeybinds());
+  const [rebinding, setRebinding] = useState<KeybindAction | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!rebinding) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      e.preventDefault();
+      if (e.key === "Escape") {
+        setRebinding(null);
+        return;
+      }
+      const nextKey = e.key.toLowerCase();
+      setKeybinds((prev) => {
+        const updated = { ...prev, [rebinding]: nextKey };
+        saveKeybinds(updated);
+        return updated;
+      });
+      setRebinding(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [rebinding]);
 
   // animate settings controls cleanly when switching category tabs
   useGSAP(
@@ -235,6 +275,9 @@ const SettingsPage = () => {
 
   const handleResetDefaults = () => {
     setDraft({ ...DEFAULT_PLAYER_SETTINGS });
+    setKeybinds({ ...DEFAULT_KEYBINDS });
+    saveKeybinds({ ...DEFAULT_KEYBINDS });
+    setRebinding(null);
     setStatus("");
     setError("");
   };
@@ -331,6 +374,43 @@ const SettingsPage = () => {
                       setDraft((prev) => ({ ...prev, sensitivity }))
                     }
                   />
+                  <div className="flex flex-col gap-2 pt-4 border-t border-white/10">
+                    <span className="text-xs font-black uppercase tracking-widest text-gray-300">
+                      Keybindings
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {KEYBIND_ROWS.map((row) => {
+                        const isActive = rebinding === row.action;
+                        return (
+                          <button
+                            key={row.action}
+                            type="button"
+                            onClick={() =>
+                              setRebinding(isActive ? null : row.action)
+                            }
+                            className={`flex items-center justify-between px-3 py-2 border-2 text-xs font-black uppercase tracking-widest transition-colors cursor-pointer ${
+                              isActive
+                                ? "bg-marathon-accent text-black border-marathon-accent"
+                                : "bg-black/60 text-gray-200 border-white/15 hover:border-white/50"
+                            }`}
+                          >
+                            <span>{row.label}</span>
+                            <span
+                              className={`px-2 py-0.5 text-[10px] tabular-nums border ${
+                                isActive
+                                  ? "bg-black text-marathon-accent border-black"
+                                  : "bg-black/80 text-marathon-accent border-white/20"
+                              }`}
+                            >
+                              {isActive
+                                ? "Press key..."
+                                : formatKeyLabel(keybinds[row.action])}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </>
               )}
 
