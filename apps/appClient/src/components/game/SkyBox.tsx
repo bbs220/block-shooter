@@ -1,4 +1,4 @@
-import { Environment } from "@react-three/drei";
+import { Environment, Sky } from "@react-three/drei";
 import { useLoader } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
@@ -16,11 +16,14 @@ const skyboxUrlArrays = Object.values(skyboxBank).map((skybox) => [
   skybox.nz,
 ]);
 
-const MAP_SKY_COLORS: Record<string, string> = {
-  courtyard: "#26262e",
-  crossfire: "#202e3d",
-  stacks: "#30241e",
-  monolith: "#261e33",
+const MAP_SKY_CONFIG: Record<
+  string,
+  { sun: [number, number, number]; turbidity: number; rayleigh: number; hemi: string }
+> = {
+  courtyard: { sun: [35, 65, 25], turbidity: 10, rayleigh: 0.9, hemi: "#dce2e8" },
+  crossfire: { sun: [90, 45, 20], turbidity: 6, rayleigh: 2.0, hemi: "#dceeff" },
+  stacks: { sun: [-80, 22, 40], turbidity: 8, rayleigh: 3.0, hemi: "#ffe2c2" },
+  monolith: { sun: [-30, 14, -70], turbidity: 10, rayleigh: 2.5, hemi: "#d8ccf0" },
 };
 
 const SkyBox = () => {
@@ -42,12 +45,17 @@ const SkyBox = () => {
     (PROD_MAP_IDS as readonly string[]).indexOf(activeKey),
   );
   const activeSkyMap = envTextures[mapIdx % envTextures.length];
-  const skyColor = MAP_SKY_COLORS[activeKey] || MAP_SKY_COLORS.courtyard;
+  const sky = MAP_SKY_CONFIG[activeKey] || MAP_SKY_CONFIG.courtyard;
 
   return (
     <>
-      <color attach="background" args={[skyColor]} />
-      <fog attach="fog" args={[skyColor, 32, 110]} />
+      <Sky
+        distance={450}
+        sunPosition={sky.sun}
+        turbidity={sky.turbidity}
+        rayleigh={sky.rayleigh}
+      />
+      <hemisphereLight args={[sky.hemi, "#3f3f4a", 0.9]} />
       <Environment map={activeSkyMap} />
     </>
   );

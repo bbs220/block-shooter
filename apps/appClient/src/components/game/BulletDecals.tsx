@@ -77,9 +77,9 @@ const BulletDecals = () => {
         const geo = new THREE.CircleGeometry(0.08, 8);
         const mat = new THREE.MeshBasicMaterial({
           color: "#0a0a0a",
-          transparent: true,
-          opacity: 0.85,
-          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
         });
         mesh = new THREE.Mesh(geo, mat);
         group.add(mesh);
