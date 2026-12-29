@@ -2,12 +2,19 @@ import { useEffect, useRef } from "react";
 import { Clone, useGLTF } from "@react-three/drei";
 import { Group, MathUtils, Mesh, Object3D, Vector3 } from "three";
 import { useFrame } from "@react-three/fiber";
-import useSound from "use-sound";
 import { useGameStore } from "../../stores/useGameStore";
 import { useAppStore } from "../../stores/useAppStore";
-import { modelsBank, soundBank, weaponModelsBank } from "../../utils/assetPaths";
-import { WEAPON_BLUEPRINTS, type WeaponId } from "@block-shooter/shared";
+import { modelsBank, weaponModelsBank } from "../../utils/assetPaths";
+import {
+  COSMETICS_CATALOG,
+  WEAPON_BLUEPRINTS,
+  type WeaponId,
+} from "@block-shooter/shared";
 import { loadLocalLoadout } from "../../utils/loadout";
+import {
+  playProceduralReloadSound,
+  playProceduralWeaponSound,
+} from "../../utils/proceduralAudio";
 import { combatState } from "../../utils/inputStates";
 import {
   useEquipAnimation,
@@ -73,11 +80,37 @@ const WEAPON_TRANSFORMS: Record<WeaponId, WeaponTransform> = {
   },
 };
 
+// map weapon categories to tuned viewmodel transform data
+const CATEGORY_TRANSFORMS: Record<string, WeaponTransform> = {
+  "Assault Rifle": WEAPON_TRANSFORMS.assaultRifle,
+  "Burst Rifle": WEAPON_TRANSFORMS.burstRifle,
+  Pistol: WEAPON_TRANSFORMS.pistol,
+  SMG: { ...WEAPON_TRANSFORMS.assaultRifle, posZ: -0.49, adsZ: -0.38, scale: 0.15 },
+  Shotgun: { ...WEAPON_TRANSFORMS.assaultRifle, posY: -0.14, posZ: -0.56, scale: 0.17 },
+  Sniper: { ...WEAPON_TRANSFORMS.burstRifle, posZ: -0.58, adsZ: -0.46, scale: 0.165 },
+  "Fusion Rifle": { ...WEAPON_TRANSFORMS.burstRifle, posY: -0.12, posZ: -0.54, scale: 0.165 },
+  Railgun: { ...WEAPON_TRANSFORMS.burstRifle, posY: -0.12, posZ: -0.6, scale: 0.17 },
+  Flamethrower: { ...WEAPON_TRANSFORMS.assaultRifle, posY: -0.15, posZ: -0.55, scale: 0.17 },
+};
+
 // map weapon identifiers to muzzle flash coordinates
 const MUZZLE_FLASH_POS: Record<WeaponId, [number, number, number]> = {
   assaultRifle: [-0.0014, 0.3375, -1.367],
   burstRifle: [-0.0028, 0.1038, -1.5371],
   pistol: [0, 0.2902, -0.6094],
+};
+
+// map weapon categories to muzzle flash anchor coordinates
+const CATEGORY_MUZZLE_POS: Record<string, [number, number, number]> = {
+  "Assault Rifle": MUZZLE_FLASH_POS.assaultRifle,
+  "Burst Rifle": MUZZLE_FLASH_POS.burstRifle,
+  Pistol: MUZZLE_FLASH_POS.pistol,
+  SMG: [0, 0.3, -1.05],
+  Shotgun: [0, 0.32, -1.35],
+  Sniper: [0, 0.2, -1.85],
+  "Fusion Rifle": [0, 0.22, -1.45],
+  Railgun: [0, 0.22, -1.9],
+  Flamethrower: [0, 0.28, -1.55],
 };
 
 type WeaponViewModelProps = {
@@ -115,6 +148,14 @@ export default function WeaponViewModel({
   const activeBlueprint = slotBlueprintId
     ? WEAPON_BLUEPRINTS.find((bp) => bp.id === slotBlueprintId)
     : undefined;
+  const activeTransform =
+    (activeBlueprint && CATEGORY_TRANSFORMS[activeBlueprint.category]) ||
+    WEAPON_TRANSFORMS[currentWeapon] ||
+    WEAPON_TRANSFORMS.assaultRifle;
+  const activeMuzzlePos =
+    (activeBlueprint && CATEGORY_MUZZLE_POS[activeBlueprint.category]) ||
+    MUZZLE_FLASH_POS[currentWeapon] ||
+    MUZZLE_FLASH_POS.assaultRifle;
   const modelUrl =
     (activeBlueprint && weaponModelsBank[activeBlueprint.modelKey]) ||
     modelsBank[currentWeapon] ||
@@ -125,18 +166,10 @@ export default function WeaponViewModel({
   const magNodeRef = useRef<Object3D | null>(null);
   const originalMagPos = useRef(new Vector3());
 
-  // resolve dynamic sound urls based on current weapon state
-  const fireSoundUrl =
-    soundBank[`${currentWeapon}Fire`] || soundBank.assaultRifleFire;
-  const reloadSoundUrl =
-    soundBank[`${currentWeapon}Reload`] || soundBank.assaultRifleReload;
-
-  // initialize local player sounds dynamically
+  // initialize local player volume settings
   const masterVolume = useAppStore((state) => state.settings.masterVolume);
   const sfxVolume = useAppStore((state) => state.settings.sfxVolume);
   const gunVolume = masterVolume * sfxVolume;
-  const [playShoot] = useSound(fireSoundUrl, { volume: gunVolume });
-  const [playReload] = useSound(reloadSoundUrl, { volume: gunVolume });
 
   // expose live muzzle world position reader for zero lag tracers
   useEffect(() => {
@@ -157,22 +190,23 @@ export default function WeaponViewModel({
     };
   }, []);
 
-  // trigger shoot sound on global fire event
+  // trigger procedural shoot sound on global fire event
   useEffect(() => {
     const onShoot = () => {
-      playShoot();
+      const cat = activeBlueprint?.category ?? "Assault Rifle";
+      playProceduralWeaponSound(cat, gunVolume);
     };
 
     window.addEventListener("weapon-fired", onShoot);
     return () => window.removeEventListener("weapon-fired", onShoot);
-  }, [playShoot]);
+  }, [activeBlueprint?.category, gunVolume]);
 
-  // trigger reload sound when reloading state updates
+  // trigger procedural reload sound when reloading state updates
   useEffect(() => {
     if (isReloading) {
-      playReload();
+      playProceduralReloadSound(gunVolume);
     }
-  }, [isReloading, playReload]);
+  }, [isReloading, gunVolume]);
 
   // find and store the magazine mesh for reload animations
   useEffect(() => {
@@ -195,7 +229,7 @@ export default function WeaponViewModel({
 
   // read transforms directly from static config based on current weapon
   const { posX, posY, posZ, adsX, adsY, adsZ, rotX, rotY, rotZ, scale } =
-    WEAPON_TRANSFORMS[currentWeapon] || WEAPON_TRANSFORMS.assaultRifle;
+    activeTransform;
 
   // initialize animation hooks
   const getEquipOffset = useEquipAnimation(currentWeapon);
@@ -250,12 +284,24 @@ export default function WeaponViewModel({
     );
   });
 
-  // keep viewmodel meshes in a high render order so they never clip into world geometry
+  // keep viewmodel meshes in a high render order and apply equipped skin tint
   useEffect(() => {
     if (!cloneRef.current) return;
+    const saved = loadLocalLoadout();
+    const skin = COSMETICS_CATALOG.find(
+      (c) => c.id === saved.weaponSkin && c.category === "weapon_skin",
+    );
+    const tint =
+      skin && skin.id !== "skin_matte" ? skin.colorHex : undefined;
+
     cloneRef.current.traverse((child) => {
       if (child instanceof Mesh) {
         child.renderOrder = 100;
+        if (tint && child.material && "color" in child.material) {
+          const cloned = child.material.clone();
+          cloned.color.set(tint);
+          child.material = cloned;
+        }
       }
     });
   }, [currentWeapon, scene]);
@@ -276,17 +322,12 @@ export default function WeaponViewModel({
       {/* render the cloned weapon model */}
       <Clone ref={cloneRef} object={scene} />
       {/* position the muzzle flash dynamically based on equipped weapon */}
-      <group
-        ref={muzzleAnchorRef}
-        position={
-          MUZZLE_FLASH_POS[currentWeapon] || MUZZLE_FLASH_POS.assaultRifle
-        }
-      />
-      <MuzzleFlash
-        position={
-          MUZZLE_FLASH_POS[currentWeapon] || MUZZLE_FLASH_POS.assaultRifle
-        }
-      />
+      <group ref={muzzleAnchorRef} position={activeMuzzlePos} />
+      {activeBlueprint?.category !== "Flamethrower" &&
+        activeBlueprint?.category !== "Railgun" &&
+        activeBlueprint?.category !== "Fusion Rifle" && (
+          <MuzzleFlash position={activeMuzzlePos} />
+        )}
     </group>
   );
 }

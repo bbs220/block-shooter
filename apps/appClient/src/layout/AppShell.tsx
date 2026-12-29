@@ -371,6 +371,13 @@ const AppShell = ({ children }: AppShellProps) => {
             className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] font-black uppercase tracking-widest text-gray-400"
           >
             <Link
+              to="/changelog"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="hover:text-marathon-accent hover:underline underline-offset-4 transition-colors"
+            >
+              Changelog
+            </Link>
+            <Link
               to="/privacy"
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
               className="hover:text-marathon-accent hover:underline underline-offset-4 transition-colors"

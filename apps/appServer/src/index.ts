@@ -642,13 +642,13 @@ async function startServer() {
       logger.info("players detected, starting match!");
     }
 
-    if (matchData.matchState === "ended" && matchData.mapVote.active) {
+    if (matchData.matchState === "ended") {
       matchData.mapVote.timeRemaining = Math.max(
         0,
         matchData.mapVote.timeRemaining - 1,
       );
       // fail safe force reset if the vote countdown reaches zero
-      if (matchData.mapVote.timeRemaining === 0) {
+      if (!matchData.mapVote.active || matchData.mapVote.timeRemaining === 0) {
         if (matchResetTimer) {
           clearTimeout(matchResetTimer);
           matchResetTimer = null;
@@ -668,6 +668,12 @@ async function startServer() {
         matchData.matchState = players.size > 0 ? "playing" : "waiting";
         matchData.timeRemaining = 240;
         matchData.teamScores = { red: 0, blue: 0 };
+        players.forEach((p) => {
+          p.health = 100;
+          p.isDead = false;
+          p.kills = 0;
+          p.deaths = 0;
+        });
         io.emit("match_reset");
       }
     }

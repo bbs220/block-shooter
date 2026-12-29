@@ -47,7 +47,7 @@ type typeAppStore = {
 };
 
 export const useAppStore = create<typeAppStore>((set) => ({
-  appVersion: 0.1,
+  appVersion: 0.3,
   activePage: "welcome",
   setActivePage: (page) => set({ activePage: page }),
 

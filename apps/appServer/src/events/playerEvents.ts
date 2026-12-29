@@ -399,7 +399,9 @@ export function handleReload(id: string) {
   const player = players.get(id);
   if (!player || player.isDead || player.isReloading) return;
 
-  const weapon = WEAPONS[player.currentWeapon];
+  const weapon =
+    (player.blueprintId && BLUEPRINT_STATS[player.blueprintId]) ||
+    WEAPONS[player.currentWeapon];
   if (player.ammo === weapon.magSize) return;
 
   player.isReloading = true;
@@ -507,20 +509,94 @@ export function handleShoot(id: string, rawData: unknown, io: Server) {
     }
   }
 
-  const hitDist = hit ? Math.min(range, hit.timeOfImpact) : range;
-  io.emit("player_shot", {
-    shooterId: id,
-    start: {
-      x: Math.round((origin.x + direction.x * 0.6) * 100) / 100,
-      y: Math.round((origin.y + direction.y * 0.6 - 0.12) * 100) / 100,
-      z: Math.round((origin.z + direction.z * 0.6) * 100) / 100,
-    },
-    end: {
-      x: Math.round((origin.x + direction.x * hitDist) * 100) / 100,
-      y: Math.round((origin.y + direction.y * hitDist) * 100) / 100,
-      z: Math.round((origin.z + direction.z * hitDist) * 100) / 100,
-    },
-  });
+  const pelletCount = weapon.category === "Shotgun" ? 6 : 1;
+  const spreadRad =
+    weapon.category === "Shotgun"
+      ? 0.055
+      : weapon.category === "Flamethrower"
+        ? 0.07
+        : 0;
+  const perPelletDamage =
+    pelletCount > 1 ? Math.round(weapon.damage / pelletCount) : weapon.damage;
+
+  const castPellet = (pelletYaw: number, pelletPitch: number) => {
+    const teamBased = isTeamMode(matchData.mode);
+    const pDir = directionFromAngles(pelletYaw, pelletPitch);
+    const pRay = new RAPIER.Ray(origin, pDir);
+    const pHit = world.castRay(
+      pRay,
+      range,
+      true,
+      undefined,
+      undefined,
+      undefined,
+      shooter.body,
+      (collider: RAPIER.Collider) => {
+        if (!teamBased) return true;
+        const targetId = collider.parent()?.userData?.id;
+        if (!targetId || targetId === id) return true;
+        const target = players.get(targetId);
+        return !(target && target.team === shooter.team);
+      },
+    );
+    const pDist = pHit ? Math.min(range, pHit.timeOfImpact) : range;
+    io.emit("player_shot", {
+      shooterId: id,
+      start: {
+        x: Math.round((origin.x + pDir.x * 0.6) * 100) / 100,
+        y: Math.round((origin.y + pDir.y * 0.6 - 0.12) * 100) / 100,
+        z: Math.round((origin.z + pDir.z * 0.6) * 100) / 100,
+      },
+      end: {
+        x: Math.round((origin.x + pDir.x * pDist) * 100) / 100,
+        y: Math.round((origin.y + pDir.y * pDist) * 100) / 100,
+        z: Math.round((origin.z + pDir.z * pDist) * 100) / 100,
+      },
+    });
+    return pHit;
+  };
+
+  if (pelletCount > 1) {
+    let bestHit = hit;
+    for (let i = 1; i < pelletCount; i++) {
+      const pHit = castPellet(
+        shooter.yaw + (Math.random() - 0.5) * 2 * spreadRad,
+        shooter.pitch + (Math.random() - 0.5) * 2 * spreadRad,
+      );
+      if (pHit && pHit.collider) {
+        const pHitId = pHit.collider.parent()?.userData?.id;
+        const pTarget = pHitId && pHitId !== id ? players.get(pHitId) : null;
+        if (pTarget && !pTarget.isDead && pTarget.team !== shooter.team) {
+          pTarget.health -= perPelletDamage;
+          pTarget.lastDamageTime = Date.now();
+          shooter.matchShotsHit += 1;
+          shooter.matchDamageDealt += perPelletDamage;
+          bestHit = pHit;
+        }
+      }
+    }
+    hit = bestHit;
+  } else if (spreadRad > 0) {
+    hit = castPellet(
+      shooter.yaw + (Math.random() - 0.5) * 2 * spreadRad,
+      shooter.pitch + (Math.random() - 0.5) * 2 * spreadRad,
+    );
+  } else {
+    const hitDist = hit ? Math.min(range, hit.timeOfImpact) : range;
+    io.emit("player_shot", {
+      shooterId: id,
+      start: {
+        x: Math.round((origin.x + direction.x * 0.6) * 100) / 100,
+        y: Math.round((origin.y + direction.y * 0.6 - 0.12) * 100) / 100,
+        z: Math.round((origin.z + direction.z * 0.6) * 100) / 100,
+      },
+      end: {
+        x: Math.round((origin.x + direction.x * hitDist) * 100) / 100,
+        y: Math.round((origin.y + direction.y * hitDist) * 100) / 100,
+        z: Math.round((origin.z + direction.z * hitDist) * 100) / 100,
+      },
+    });
+  }
 
   if (hit && hit.collider) {
     const hitId = hit.collider.parent()?.userData?.id;

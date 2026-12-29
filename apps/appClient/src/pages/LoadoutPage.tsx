@@ -52,6 +52,14 @@ const LoadoutPage = () => {
     } catch {
       // ignore storage quota errors
     }
+    fetch(`${apiBase}/api/loadout`, {
+      method: "PUT",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(loadout),
+    }).catch(() => {
+      // keep localStorage fallback on network error or guest session
+    });
   }, [loadout]);
 
   const skins = COSMETICS_CATALOG.filter((c) => c.category === "weapon_skin");

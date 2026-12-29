@@ -22,6 +22,7 @@ import {
   upsertPlayerSettings,
 } from "./db/settings.js";
 import { getLeaderboard, getPlayerCareer } from "./db/career.js";
+import { getPlayerLoadout, upsertPlayerLoadout } from "./db/loadout.js";
 import {
   createRoom,
   getRoomSummary,
@@ -264,6 +265,73 @@ const isAnonymousUser = (user: unknown): boolean =>
   );
 
 // load authenticated player career stats weapon breakdown and match history
+const loadoutBodySchema = z.object({
+  primary: z.enum(["assaultRifle", "pistol", "burstRifle"]).default("assaultRifle"),
+  secondary: z.enum(["assaultRifle", "pistol", "burstRifle"]).default("pistol"),
+  primaryBlueprint: z.string().nullish(),
+  secondaryBlueprint: z.string().nullish(),
+  weaponSkin: z.string().min(1).max(64).default("skin_matte"),
+  visor: z.string().min(1).max(64).default("visor_white"),
+  callingCard: z.string().min(1).max(64).default("card_rookie"),
+});
+
+expressApp.get("/api/loadout", async (req: Request, res: Response) => {
+  if (!auth) {
+    res.status(503).json({ error: "auth unavailable" });
+    return;
+  }
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+    if (!session?.user?.id) {
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
+    if (isAnonymousUser(session.user)) {
+      res.status(403).json({ error: "account required" });
+      return;
+    }
+    const loadout = await getPlayerLoadout(session.user.id);
+    res.status(200).json({ loadout });
+  } catch {
+    res.status(500).json({ error: "failed to load loadout" });
+  }
+});
+
+expressApp.put("/api/loadout", async (req: Request, res: Response) => {
+  if (!auth) {
+    res.status(503).json({ error: "auth unavailable" });
+    return;
+  }
+  const parsed = loadoutBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "invalid loadout payload" });
+    return;
+  }
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+    if (!session?.user?.id) {
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
+    if (isAnonymousUser(session.user)) {
+      res.status(403).json({ error: "account required" });
+      return;
+    }
+    const saved = await upsertPlayerLoadout(session.user.id, {
+      ...parsed.data,
+      primaryBlueprint: parsed.data.primaryBlueprint ?? undefined,
+      secondaryBlueprint: parsed.data.secondaryBlueprint ?? undefined,
+    });
+    res.status(200).json({ loadout: saved });
+  } catch {
+    res.status(500).json({ error: "failed to save loadout" });
+  }
+});
+
 expressApp.get("/api/career", async (req: Request, res: Response) => {
   if (!auth) {
     res.status(503).json({ error: "auth unavailable" });

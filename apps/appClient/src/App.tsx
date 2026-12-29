@@ -123,7 +123,7 @@ function App() {
       >
         Skip to main content
       </a>
-      <div className="font-inter overflow-x-hidden h-full w-full">
+      <div className="font-mono overflow-x-hidden h-full w-full">
         <Outlet />
       </div>
       <Toaster position="bottom-right" />

@@ -8,7 +8,8 @@ import {
   type PlayerState,
 } from "../../stores/useGameStore";
 import RemotePlayersUI from "./ui/RemotePlayersUI";
-import { modelsBank } from "../../utils/assetPaths";
+import { modelsBank, weaponModelsBank } from "../../utils/assetPaths";
+import { WEAPON_BLUEPRINTS } from "@block-shooter/shared";
 
 const INTERP_DELAY_MS = 70;
 
@@ -38,10 +39,21 @@ const REMOTE_WEAPON_TRANSFORMS: Record<
   },
 };
 
-const RemoteWeapon = ({ weaponId }: { weaponId: string }) => {
+const RemoteWeapon = ({
+  weaponId,
+  blueprintId,
+}: {
+  weaponId: string;
+  blueprintId?: string;
+}) => {
   // fallback to assault rifle if weaponid is invalid
   const safeWeaponId = modelsBank[weaponId] ? weaponId : "assaultRifle";
-  const { scene } = useGLTF(modelsBank[safeWeaponId]);
+  const bp = blueprintId
+    ? WEAPON_BLUEPRINTS.find((b) => b.id === blueprintId)
+    : undefined;
+  const modelUrl =
+    (bp && weaponModelsBank[bp.modelKey]) || modelsBank[safeWeaponId];
+  const { scene } = useGLTF(modelUrl);
 
   const transform =
     REMOTE_WEAPON_TRANSFORMS[safeWeaponId] ||
@@ -69,7 +81,7 @@ export const HoverBotModel = ({
   mainColor,
   glowColor,
 }: {
-  pos: { x: number; currentWeapon?: string };
+  pos: { x: number; currentWeapon?: string; blueprintId?: string };
   pitchRef?: MutableRefObject<number>;
   mainColor: string;
   glowColor: string;
@@ -199,7 +211,10 @@ export const HoverBotModel = ({
                 color={mainColor}
               />
             </mesh>
-            <RemoteWeapon weaponId={pos.currentWeapon || "assaultRifle"} />
+            <RemoteWeapon
+              weaponId={pos.currentWeapon || "assaultRifle"}
+              blueprintId={pos.blueprintId}
+            />
           </group>
 
           <mesh castShadow receiveShadow geometry={nodes.neck.geometry}>

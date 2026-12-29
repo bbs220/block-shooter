@@ -13,13 +13,6 @@ export const soundBank: Record<string, string> = {
   click: "/sounds/click.mp3",
   hit: "/sounds/hitMarker.mp3",
   kill: "/sounds/kill.mp3",
-  thunder: "/sounds/thunder.mp3",
-  pistolFire: "/sounds/pistolFire.mp3",
-  pistolReload: "/sounds/pistolReload.mp3",
-  assaultRifleFire: "/sounds/assaultRifleFire.mp3",
-  assaultRifleReload: "/sounds/assaultRifleReload.mp3",
-  burstRifleFire: "/sounds/burstRifleFire.mp3",
-  burstRifleReload: "/sounds/burstRifleReload.mp3",
   hubMusic: "/sounds/hub-music.mp3",
 };
 
