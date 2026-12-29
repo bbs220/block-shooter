@@ -72,9 +72,12 @@ type ArenaGeometryProps = {
 
 const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
   const mode = useGameStore((s) => s.mode);
+  const storeMapId = useGameStore((s) => s.mapId);
   const queryMapId = new URLSearchParams(window.location.search).get("map");
   const resolvedMapId =
-    mapId || (queryMapId && MAPS[queryMapId] ? queryMapId : DEFAULT_MAP_ID);
+    mapId ||
+    (storeMapId && MAPS[storeMapId] ? storeMapId : null) ||
+    (queryMapId && MAPS[queryMapId] ? queryMapId : DEFAULT_MAP_ID);
   const currentMap = MAPS[resolvedMapId] || MAPS[DEFAULT_MAP_ID];
   const palette = MAP_PALETTES[resolvedMapId] || MAP_PALETTES.courtyard;
 
