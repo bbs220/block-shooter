@@ -10,6 +10,7 @@ type Tracer = {
   life: number;
   maxLife: number;
   baseOpacity: number;
+  isLocal: boolean;
 };
 
 type RemoteFlash = {
@@ -32,7 +33,7 @@ const FLASH_LIFETIME = 0.06;
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
 
 const BulletTracers = () => {
-  const { camera, scene } = useThree();
+  const { camera } = useThree();
   const channel = useGameStore((state) => state.channel);
   const localId = useGameStore((state) => state.localId);
 
@@ -41,7 +42,6 @@ const BulletTracers = () => {
   const tracersRef = useRef<Tracer[]>([]);
   const flashesRef = useRef<RemoteFlash[]>([]);
 
-  const raycasterRef = useRef(new THREE.Raycaster());
   const dirRef = useRef(new THREE.Vector3());
   const segDirRef = useRef(new THREE.Vector3());
   const posRef = useRef(new THREE.Vector3());
@@ -94,22 +94,6 @@ const BulletTracers = () => {
   useEffect(() => {
     const onFire = () => {
       camera.getWorldDirection(dirRef.current).normalize();
-      raycasterRef.current.set(camera.position, dirRef.current);
-      raycasterRef.current.near = 0.5;
-      raycasterRef.current.far = TRACER_RANGE;
-
-      const hits = raycasterRef.current
-        .intersectObjects(scene.children, true)
-        .filter(
-          (h) =>
-            h.object instanceof THREE.Mesh &&
-            h.object.userData?.isMapSurface === true,
-        );
-
-      const end =
-        hits.length > 0
-          ? hits[0].point.clone()
-          : camera.position.clone().addScaledVector(dirRef.current, TRACER_RANGE);
 
       // read exact world muzzle anchor exposed by weapon viewmodel
       const start = new THREE.Vector3();
@@ -118,12 +102,16 @@ const BulletTracers = () => {
         start.copy(camera.position).addScaledVector(dirRef.current, 0.65);
       }
 
+      // shoot a crisp straight visual line along aim direction
+      const end = start.clone().addScaledVector(dirRef.current, TRACER_RANGE);
+
       tracersRef.current.push({
         start,
         end,
         life: TRACER_LIFETIME,
         maxLife: TRACER_LIFETIME,
         baseOpacity: 1,
+        isLocal: true,
       });
       if (tracersRef.current.length > MAX_TRACERS) {
         tracersRef.current.shift();
@@ -132,7 +120,7 @@ const BulletTracers = () => {
 
     window.addEventListener("weapon-fired", onFire);
     return () => window.removeEventListener("weapon-fired", onFire);
-  }, [camera, scene]);
+  }, [camera]);
 
   useEffect(() => {
     if (!channel) return;
@@ -147,6 +135,7 @@ const BulletTracers = () => {
         life: TRACER_LIFETIME,
         maxLife: TRACER_LIFETIME,
         baseOpacity: 0.65,
+        isLocal: false,
       });
       if (tracersRef.current.length > MAX_TRACERS) {
         tracersRef.current.shift();
@@ -182,6 +171,12 @@ const BulletTracers = () => {
       tMesh.count = tracers.length;
       for (let i = 0; i < tracers.length; i++) {
         const t = tracers[i];
+        // keep local tracer locked straight out from the live muzzle anchor
+        if (t.isLocal) {
+          combatState.getMuzzleWorldPos?.(t.start);
+          camera.getWorldDirection(dirRef.current).normalize();
+          t.end.copy(t.start).addScaledVector(dirRef.current, TRACER_RANGE);
+        }
         segDirRef.current.subVectors(t.end, t.start);
         const length = Math.max(0.05, segDirRef.current.length());
         segDirRef.current.divideScalar(length);
