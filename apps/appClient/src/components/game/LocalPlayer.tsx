@@ -23,15 +23,6 @@ const euler = new THREE.Euler(0, 0, 0, "YXZ");
 
 const GROUND_Y = PLAYER_CONFIG.HALF_HEIGHT + PLAYER_CONFIG.RADIUS;
 
-// pre-calculate bounds same as server
-const queryMapId =
-  typeof window !== "undefined"
-    ? new URLSearchParams(window.location.search).get("map")
-    : null;
-const currentMap = (queryMapId && MAPS[queryMapId]) || MAPS.courtyard;
-const maxBoundX = currentMap.floor.width / 2 - 1.5;
-const maxBoundZ = currentMap.floor.depth / 2 - 1.5;
-
 const LocalPlayer = () => {
   const localId = useGameStore((state) => state.localId);
   const channel = useGameStore((state) => state.channel);
@@ -314,6 +305,11 @@ const LocalPlayer = () => {
         pendingCorrection.current.y -= stepY;
       }
     }
+
+    const liveMapId = useGameStore.getState().mapId;
+    const currentMap = (liveMapId && MAPS[liveMapId]) || MAPS.courtyard;
+    const maxBoundX = currentMap.floor.width / 2 - 1.5;
+    const maxBoundZ = currentMap.floor.depth / 2 - 1.5;
 
     // predict vertical jump and gravity smoothly between server snapshots
     const floorY =
