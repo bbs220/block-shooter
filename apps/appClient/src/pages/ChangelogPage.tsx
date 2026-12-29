@@ -10,9 +10,43 @@ type ChangelogEntry = {
 
 const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "Unreleased",
-    date: "Dec 2026",
-    tag: "CURRENT",
+    version: "v0.2.0",
+    date: "Dec 29, 2026",
+    tag: "LATEST",
+    sections: [
+      {
+        title: "Weapon Feel & VFX",
+        items: [
+          "Split dedicated instanced VFX components: FlamethrowerVFX, RailgunVFX (with cyan sparks), FusionRifleVFX (with lime sparks), ShotgunVFX (6-pellet burst), and BulletTracers",
+          "Disabled gunshot muzzle flash on Flamethrower, Railgun, and Fusion Rifle",
+          "Set recoil to 0 on Fusion Rifle (ARC-5), Railgun (RAIL-01), and Flamethrower (PYRE-01)",
+          "Added Destiny-style hold-to-charge firing for Fusion Rifle (550ms) and Railgun (850ms) with live charge bar under the crosshair",
+          "Switched local tracers to straight non-raycasted lines locked to the live muzzle anchor",
+        ],
+      },
+      {
+        title: "Reticles & Mechanics",
+        items: [
+          "Added class-specific reticles in CrosshairUI (Shotgun ring, Sniper/Railgun cross, Fusion diamond, Flamethrower arc, Burst 3-tick, Pistol 2-tick, AR/SMG 4-tick)",
+          "Synced reload spinner duration directly to each weapon blueprint's reloadTime",
+          "Added shotgun 6-pellet cone spread and flamethrower cone spread in server handleShoot",
+          "Synced BLUEPRINT_STATS into client firing loop and server handleReload",
+          "Fixed pistol crosshair misalignment and switched pointer lock to explicit ref + event",
+        ],
+      },
+      {
+        title: "Progression, Auth & Polish",
+        items: [
+          "Cleared full localStorage/sessionStorage on guest sign-out",
+          "Expanded progression.test.ts to cover blueprints, defaults, and mode helpers (17 tests passing)",
+        ],
+      },
+    ],
+  },
+  {
+    version: "v0.1.0",
+    date: "Dec 28, 2026",
+    tag: "PREVIOUS",
     sections: [
       {
         title: "Weapons & Loadout",
