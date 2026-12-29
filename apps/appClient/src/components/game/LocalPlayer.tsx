@@ -279,6 +279,11 @@ const LocalPlayer = () => {
         }
       }
 
+      const liveMapId = useGameStore.getState().mapId;
+      const currentMap = (liveMapId && MAPS[liveMapId]) || MAPS.courtyard;
+      const maxBoundX = currentMap.floor.width / 2 - 1.5;
+      const maxBoundZ = currentMap.floor.depth / 2 - 1.5;
+
       // smoothly drain any genuine prediction error without fighting latency
       const corrAlpha = 1 - Math.exp(-8 * safeDelta);
       if (Math.abs(pendingCorrection.current.x) > 0.005) {

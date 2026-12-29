@@ -266,13 +266,13 @@ const isAnonymousUser = (user: unknown): boolean =>
 
 // load authenticated player career stats weapon breakdown and match history
 const loadoutBodySchema = z.object({
-  primary: z.enum(["assaultRifle", "pistol", "burstRifle"]),
-  secondary: z.enum(["assaultRifle", "pistol", "burstRifle"]),
-  primaryBlueprint: z.string().optional(),
-  secondaryBlueprint: z.string().optional(),
-  weaponSkin: z.string().min(1).max(64),
-  visor: z.string().min(1).max(64),
-  callingCard: z.string().min(1).max(64),
+  primary: z.enum(["assaultRifle", "pistol", "burstRifle"]).default("assaultRifle"),
+  secondary: z.enum(["assaultRifle", "pistol", "burstRifle"]).default("pistol"),
+  primaryBlueprint: z.string().nullish(),
+  secondaryBlueprint: z.string().nullish(),
+  weaponSkin: z.string().min(1).max(64).default("skin_matte"),
+  visor: z.string().min(1).max(64).default("visor_white"),
+  callingCard: z.string().min(1).max(64).default("card_rookie"),
 });
 
 expressApp.get("/api/loadout", async (req: Request, res: Response) => {
@@ -321,7 +321,11 @@ expressApp.put("/api/loadout", async (req: Request, res: Response) => {
       res.status(403).json({ error: "account required" });
       return;
     }
-    const saved = await upsertPlayerLoadout(session.user.id, parsed.data);
+    const saved = await upsertPlayerLoadout(session.user.id, {
+      ...parsed.data,
+      primaryBlueprint: parsed.data.primaryBlueprint ?? undefined,
+      secondaryBlueprint: parsed.data.secondaryBlueprint ?? undefined,
+    });
     res.status(200).json({ loadout: saved });
   } catch {
     res.status(500).json({ error: "failed to save loadout" });

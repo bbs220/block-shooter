@@ -10,9 +10,44 @@ type ChangelogEntry = {
 
 const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "v0.2.0",
+    version: "v0.3.0",
     date: "Dec 29, 2026",
     tag: "LATEST",
+    sections: [
+      {
+        title: "Audio, Cosmetics & Persistence",
+        items: [
+          "Switched all weapon firing and reload sounds to procedural Web Audio API synthesis (removed old unused .mp3 assets including thunder.mp3)",
+          "Added burst (SLAB-9 TAC) and auto (SLAB-9 OPS) pistol variants",
+          "Added per-category viewmodel alignment and remote player blueprint models",
+          "Applied equipped weapon skin color tinting in-match via WeaponViewModel",
+          "Added Drizzle-backed GET/PUT /api/loadout persistence with relaxed validation",
+        ],
+      },
+      {
+        title: "Maps, Shaders & Visuals",
+        items: [
+          "Replaced dark skyboxes/Environment with procedural Drei Sky and hemisphere lighting",
+          "Split monolithic arena shader into 4 dedicated fragment shaders: courtyard, crossfire, stacks, and monolith",
+          "Added matte Graphic Realism palettes and fixed BulletDecals depth occlusion",
+        ],
+      },
+      {
+        title: "Fixes & Performance",
+        items: [
+          "Synced ArenaGeometry and LocalPlayer physics live from useGameStore.mapId",
+          "Fixed ReferenceError on maxBoundX in LocalPlayer and guarded camera.updateProjectionMatrix()",
+          "Removed per-frame THREE.Color allocation in BulletTracers",
+          "Hardened server match-end map-vote fail-safe and reset player stats cleanly",
+          "Switched PrimaryCanvas shadows from variance to standard PCF",
+        ],
+      },
+    ],
+  },
+  {
+    version: "v0.2.0",
+    date: "Dec 29, 2026",
+    tag: "PREVIOUS",
     sections: [
       {
         title: "Weapon Feel & VFX",
