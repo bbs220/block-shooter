@@ -224,7 +224,7 @@ export const BLUEPRINT_STATS: Record<string, WeaponStats> = {
     range: 110,
     mode: "semi",
     moveSpeedMultiplier: 0.9,
-    recoil: 1.5,
+    recoil: 0,
     aimPenalty: 0.75,
   },
   bp_railgun_00: {
@@ -239,7 +239,7 @@ export const BLUEPRINT_STATS: Record<string, WeaponStats> = {
     range: 320,
     mode: "single",
     moveSpeedMultiplier: 0.82,
-    recoil: 2.4,
+    recoil: 0,
     aimPenalty: 0.45,
   },
   bp_flame_00: {
@@ -254,7 +254,7 @@ export const BLUEPRINT_STATS: Record<string, WeaponStats> = {
     range: 20,
     mode: "auto",
     moveSpeedMultiplier: 0.88,
-    recoil: 0.35,
+    recoil: 0,
     aimPenalty: 0.9,
   },
 };

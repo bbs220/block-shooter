@@ -11,7 +11,15 @@ type Pulse = {
   maxLife: number;
 };
 
+type Spark = {
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  life: number;
+  maxLife: number;
+};
+
 const MAX_PULSES = 8;
+const MAX_SPARKS = 32;
 const PULSE_RANGE = 70;
 const PULSE_LIFETIME = 0.14;
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
@@ -19,7 +27,9 @@ const Z_AXIS = new THREE.Vector3(0, 0, 1);
 const FusionRifleVFX = () => {
   const { camera } = useThree();
   const meshRef = useRef<THREE.InstancedMesh>(null);
+  const sparkMeshRef = useRef<THREE.InstancedMesh>(null);
   const pulsesRef = useRef<Pulse[]>([]);
+  const sparksRef = useRef<Spark[]>([]);
   const dirRef = useRef(new THREE.Vector3());
   const segDirRef = useRef(new THREE.Vector3());
   const posRef = useRef(new THREE.Vector3());
@@ -27,13 +37,20 @@ const FusionRifleVFX = () => {
   const scaleRef = useRef(new THREE.Vector3());
   const matRef = useRef(new THREE.Matrix4());
 
-  const { geo, mat } = useMemo(() => {
+  const { geo, mat, sparkGeo, sparkMat } = useMemo(() => {
     return {
       geo: new THREE.BoxGeometry(0.028, 0.028, 1),
       mat: new THREE.MeshBasicMaterial({
         color: "#d4ff00",
         transparent: true,
         opacity: 0.9,
+        depthWrite: false,
+      }),
+      sparkGeo: new THREE.OctahedronGeometry(0.032, 0),
+      sparkMat: new THREE.MeshBasicMaterial({
+        color: "#f4ff8a",
+        transparent: true,
+        opacity: 0.95,
         depthWrite: false,
       }),
     };
@@ -45,11 +62,18 @@ const FusionRifleVFX = () => {
       meshRef.current.frustumCulled = false;
       meshRef.current.count = 0;
     }
+    if (sparkMeshRef.current) {
+      sparkMeshRef.current.raycast = () => {};
+      sparkMeshRef.current.frustumCulled = false;
+      sparkMeshRef.current.count = 0;
+    }
     return () => {
       geo.dispose();
       mat.dispose();
+      sparkGeo.dispose();
+      sparkMat.dispose();
     };
-  }, [geo, mat]);
+  }, [geo, mat, sparkGeo, sparkMat]);
 
   useEffect(() => {
     const onFire = () => {
@@ -67,6 +91,20 @@ const FusionRifleVFX = () => {
         maxLife: PULSE_LIFETIME,
       });
       if (pulsesRef.current.length > MAX_PULSES) pulsesRef.current.shift();
+
+      for (let i = 0; i < 6; i++) {
+        sparksRef.current.push({
+          pos: start.clone(),
+          vel: new THREE.Vector3(
+            (Math.random() - 0.5) * 5,
+            (Math.random() - 0.5) * 5,
+            (Math.random() - 0.5) * 5,
+          ),
+          life: 0.14 + Math.random() * 0.1,
+          maxLife: 0.24,
+        });
+        if (sparksRef.current.length > MAX_SPARKS) sparksRef.current.shift();
+      }
     };
 
     window.addEventListener("weapon-fired", onFire);
@@ -103,9 +141,37 @@ const FusionRifleVFX = () => {
       mesh.setMatrixAt(i, matRef.current);
     }
     mesh.instanceMatrix.needsUpdate = true;
+
+    const sMesh = sparkMeshRef.current;
+    if (sMesh) {
+      const sparks = sparksRef.current;
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        sparks[i].life -= delta;
+        if (sparks[i].life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        sparks[i].pos.addScaledVector(sparks[i].vel, delta);
+      }
+      sMesh.count = sparks.length;
+      quatRef.current.identity();
+      for (let i = 0; i < sparks.length; i++) {
+        const sp = sparks[i];
+        const r = Math.max(0, sp.life / sp.maxLife);
+        scaleRef.current.set(r, r, r);
+        matRef.current.compose(sp.pos, quatRef.current, scaleRef.current);
+        sMesh.setMatrixAt(i, matRef.current);
+      }
+      sMesh.instanceMatrix.needsUpdate = true;
+    }
   });
 
-  return <instancedMesh ref={meshRef} args={[geo, mat, MAX_PULSES]} />;
+  return (
+    <>
+      <instancedMesh ref={meshRef} args={[geo, mat, MAX_PULSES]} />
+      <instancedMesh ref={sparkMeshRef} args={[sparkGeo, sparkMat, MAX_SPARKS]} />
+    </>
+  );
 };
 
 export default FusionRifleVFX;

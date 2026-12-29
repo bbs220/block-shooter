@@ -11,7 +11,15 @@ type Beam = {
   maxLife: number;
 };
 
+type Spark = {
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  life: number;
+  maxLife: number;
+};
+
 const MAX_BEAMS = 6;
+const MAX_SPARKS = 36;
 const BEAM_RANGE = 100;
 const BEAM_LIFETIME = 0.22;
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
@@ -19,7 +27,9 @@ const Z_AXIS = new THREE.Vector3(0, 0, 1);
 const RailgunVFX = () => {
   const { camera } = useThree();
   const meshRef = useRef<THREE.InstancedMesh>(null);
+  const sparkMeshRef = useRef<THREE.InstancedMesh>(null);
   const beamsRef = useRef<Beam[]>([]);
+  const sparksRef = useRef<Spark[]>([]);
   const dirRef = useRef(new THREE.Vector3());
   const segDirRef = useRef(new THREE.Vector3());
   const posRef = useRef(new THREE.Vector3());
@@ -27,11 +37,18 @@ const RailgunVFX = () => {
   const scaleRef = useRef(new THREE.Vector3());
   const matRef = useRef(new THREE.Matrix4());
 
-  const { geo, mat } = useMemo(() => {
+  const { geo, mat, sparkGeo, sparkMat } = useMemo(() => {
     return {
       geo: new THREE.BoxGeometry(0.032, 0.032, 1),
       mat: new THREE.MeshBasicMaterial({
         color: "#00e5ff",
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+      }),
+      sparkGeo: new THREE.OctahedronGeometry(0.035, 0),
+      sparkMat: new THREE.MeshBasicMaterial({
+        color: "#a5f3fc",
         transparent: true,
         opacity: 0.95,
         depthWrite: false,
@@ -45,11 +62,18 @@ const RailgunVFX = () => {
       meshRef.current.frustumCulled = false;
       meshRef.current.count = 0;
     }
+    if (sparkMeshRef.current) {
+      sparkMeshRef.current.raycast = () => {};
+      sparkMeshRef.current.frustumCulled = false;
+      sparkMeshRef.current.count = 0;
+    }
     return () => {
       geo.dispose();
       mat.dispose();
+      sparkGeo.dispose();
+      sparkMat.dispose();
     };
-  }, [geo, mat]);
+  }, [geo, mat, sparkGeo, sparkMat]);
 
   useEffect(() => {
     const onFire = () => {
@@ -67,6 +91,20 @@ const RailgunVFX = () => {
         maxLife: BEAM_LIFETIME,
       });
       if (beamsRef.current.length > MAX_BEAMS) beamsRef.current.shift();
+
+      for (let i = 0; i < 8; i++) {
+        sparksRef.current.push({
+          pos: start.clone(),
+          vel: new THREE.Vector3(
+            (Math.random() - 0.5) * 6,
+            (Math.random() - 0.5) * 6,
+            (Math.random() - 0.5) * 6,
+          ),
+          life: 0.16 + Math.random() * 0.12,
+          maxLife: 0.28,
+        });
+        if (sparksRef.current.length > MAX_SPARKS) sparksRef.current.shift();
+      }
     };
 
     window.addEventListener("weapon-fired", onFire);
@@ -103,9 +141,37 @@ const RailgunVFX = () => {
       mesh.setMatrixAt(i, matRef.current);
     }
     mesh.instanceMatrix.needsUpdate = true;
+
+    const sMesh = sparkMeshRef.current;
+    if (sMesh) {
+      const sparks = sparksRef.current;
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        sparks[i].life -= delta;
+        if (sparks[i].life <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        sparks[i].pos.addScaledVector(sparks[i].vel, delta);
+      }
+      sMesh.count = sparks.length;
+      quatRef.current.identity();
+      for (let i = 0; i < sparks.length; i++) {
+        const sp = sparks[i];
+        const r = Math.max(0, sp.life / sp.maxLife);
+        scaleRef.current.set(r, r, r);
+        matRef.current.compose(sp.pos, quatRef.current, scaleRef.current);
+        sMesh.setMatrixAt(i, matRef.current);
+      }
+      sMesh.instanceMatrix.needsUpdate = true;
+    }
   });
 
-  return <instancedMesh ref={meshRef} args={[geo, mat, MAX_BEAMS]} />;
+  return (
+    <>
+      <instancedMesh ref={meshRef} args={[geo, mat, MAX_BEAMS]} />
+      <instancedMesh ref={sparkMeshRef} args={[sparkGeo, sparkMat, MAX_SPARKS]} />
+    </>
+  );
 };
 
 export default RailgunVFX;

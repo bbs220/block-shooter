@@ -282,11 +282,15 @@ export default function WeaponViewModel({
           MUZZLE_FLASH_POS[currentWeapon] || MUZZLE_FLASH_POS.assaultRifle
         }
       />
-      <MuzzleFlash
-        position={
-          MUZZLE_FLASH_POS[currentWeapon] || MUZZLE_FLASH_POS.assaultRifle
-        }
-      />
+      {activeBlueprint?.category !== "Flamethrower" &&
+        activeBlueprint?.category !== "Railgun" &&
+        activeBlueprint?.category !== "Fusion Rifle" && (
+          <MuzzleFlash
+            position={
+              MUZZLE_FLASH_POS[currentWeapon] || MUZZLE_FLASH_POS.assaultRifle
+            }
+          />
+        )}
     </group>
   );
 }
