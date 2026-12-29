@@ -18,6 +18,10 @@ import AdsVignette from "./AdsVigette";
 import ArenaGeometry from "./ArenaGeometry";
 import BulletDecals from "./BulletDecals";
 import BulletTracers from "./BulletTracers";
+import FlamethrowerVFX from "./vfx/FlamethrowerVFX";
+import RailgunVFX from "./vfx/RailgunVFX";
+import FusionRifleVFX from "./vfx/FusionRifleVFX";
+import ShotgunVFX from "./vfx/ShotgunVFX";
 import LocalPlayer from "./LocalPlayer";
 import NetworkManager from "./NetworkManager";
 import RemotePlayers from "./RemotePlayers";
@@ -73,6 +77,10 @@ const PrimaryScene = () => {
         {/* bullet impact decals */}
         <BulletDecals />
       <BulletTracers />
+      <FlamethrowerVFX />
+      <RailgunVFX />
+      <FusionRifleVFX />
+      <ShotgunVFX />
       </>
     </>
   );
