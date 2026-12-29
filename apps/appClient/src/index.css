@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-inter: "Inter", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Barlow Condensed", sans-serif;
   --color-marathon-bg: #0b0b0d;
   --color-marathon-surface: #141418;
   --color-marathon-accent: #d4ff00;
@@ -12,6 +13,12 @@
 
 html {
   scrollbar-gutter: stable;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
 }
 
 h1,
