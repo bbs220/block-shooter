@@ -345,12 +345,15 @@ const LocalPlayer = () => {
     }
 
     const targetFov = combatState.isAiming ? baseFov / 1.5 : baseFov;
-    camera.fov = THREE.MathUtils.lerp(
+    const nextFov = THREE.MathUtils.lerp(
       camera.fov,
       targetFov,
       1 - Math.exp(-10 * delta),
     );
-    camera.updateProjectionMatrix();
+    if (Math.abs(nextFov - camera.fov) > 0.01) {
+      camera.fov = nextFov;
+      camera.updateProjectionMatrix();
+    }
 
     // read from movement state
     const forward =

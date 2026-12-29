@@ -85,6 +85,7 @@ const BulletTracers = () => {
   const quatRef = useRef(new THREE.Quaternion());
   const scaleRef = useRef(new THREE.Vector3());
   const matRef = useRef(new THREE.Matrix4());
+  const colorRef = useRef(new THREE.Color());
 
   const { tracerGeo, tracerMat, flashGeo, flashMat, flameGeo, flameMat } =
     useMemo(() => {
@@ -275,7 +276,8 @@ const BulletTracers = () => {
         scaleRef.current.set(thickness, thickness, length);
         matRef.current.compose(posRef.current, quatRef.current, scaleRef.current);
         tMesh.setMatrixAt(i, matRef.current);
-        tMesh.setColorAt(i, new THREE.Color(t.color));
+        colorRef.current.set(t.color);
+        tMesh.setColorAt(i, colorRef.current);
       }
       tMesh.instanceMatrix.needsUpdate = true;
       if (tMesh.instanceColor) tMesh.instanceColor.needsUpdate = true;

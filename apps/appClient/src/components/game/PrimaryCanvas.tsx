@@ -155,7 +155,7 @@ const PrimaryCanvas = () => {
       {/* main viewport with black fallback background */}
       <CanvasErrorBoundary>
         <Canvas
-          shadows="variance"
+          shadows
           dpr={Math.min(setDpr, videoSettings.renderScale)}
           gl={{ toneMapping: getThreeToneMapping(videoSettings.toneMapping) }}
           style={{ backgroundColor: "black" }}
