@@ -12,6 +12,7 @@ export const CLIENT_ROUTES = [
   "/leaderboards",
   "/privacy",
   "/terms",
+  "/changelog",
 ] as const;
 
 export const SETTINGS_LIMITS = {

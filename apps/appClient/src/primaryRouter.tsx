@@ -14,6 +14,7 @@ import CareerPage from "./pages/CareerPage";
 import LeaderboardsPage from "./pages/LeaderboardsPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import TermsPage from "./pages/TermsPage";
+import ChangelogPage from "./pages/ChangelogPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import RouteErrorPage from "./pages/RouteErrorPage";
 
@@ -82,6 +83,10 @@ export const primaryRouter = createBrowserRouter([
       {
         path: "/terms",
         element: <TermsPage />,
+      },
+      {
+        path: "/changelog",
+        element: <ChangelogPage />,
       },
       {
         path: "*",
