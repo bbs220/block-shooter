@@ -30,6 +30,16 @@ const CrosshairUI = () => {
   const reloadDurationMs = activeWeapon.reloadTime;
 
   const [isHoldingTab, setIsHoldingTab] = useState(false);
+  const [chargePct, setChargePct] = useState(0);
+
+  useEffect(() => {
+    const onCharge = (e: Event) => {
+      const val = (e as CustomEvent<number>).detail ?? 0;
+      setChargePct(Math.max(0, Math.min(1, val)));
+    };
+    window.addEventListener("weapon-charge", onCharge);
+    return () => window.removeEventListener("weapon-charge", onCharge);
+  }, []);
 
   const topRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -179,6 +189,21 @@ const CrosshairUI = () => {
         className="absolute w-1 h-1 rounded-full shadow-[0_0_2px_rgba(0,0,0,0.8)]"
         style={{ backgroundColor: crosshairColor }}
       />
+
+      {/* charge bar for fusion rifle and railgun */}
+      {(category === "Fusion Rifle" || category === "Railgun") &&
+        chargePct > 0 && (
+          <div className="absolute translate-y-8 w-16 h-1 bg-black/70 border border-white/30 overflow-hidden">
+            <div
+              className="h-full"
+              style={{
+                width: `${Math.round(chargePct * 100)}%`,
+                backgroundColor:
+                  category === "Railgun" ? "#00e5ff" : "#d4ff00",
+              }}
+            />
+          </div>
+        )}
 
       {/* reload spinner synced to active weapon reloadTime */}
       <div

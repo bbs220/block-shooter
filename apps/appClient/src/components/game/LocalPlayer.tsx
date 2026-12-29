@@ -52,6 +52,8 @@ const LocalPlayer = () => {
   const lastShotClient = useRef(0);
   const triggerReady = useRef(true);
   const burstShotsLeft = useRef(0);
+  const chargeTimerRef = useRef(0);
+  const chargeFiredRef = useRef(false);
   const currentSpread = useRef(0);
   const lastReportedSpread = useRef(-1);
   const bobTime = useRef(0);
@@ -453,6 +455,12 @@ const LocalPlayer = () => {
           : (saved.primaryBlueprint ?? me.blueprintId);
       const weapon =
         (activeBpId && BLUEPRINT_STATS[activeBpId]) || WEAPONS[me.currentWeapon];
+      const chargeTimeMs =
+        weapon.category === "Railgun"
+          ? 850
+          : weapon.category === "Fusion Rifle"
+            ? 550
+            : 0;
 
       // burst override: If we are in the middle of a burst, finish it
       if (burstShotsLeft.current > 0) {
@@ -467,6 +475,44 @@ const LocalPlayer = () => {
           lastShotClient.current = now;
           burstShotsLeft.current -= 1;
           currentSpread.current = Math.min(currentSpread.current + 15, 40);
+        }
+      }
+      // handle charge to fire weapons like fusion rifle and railgun
+      else if (chargeTimeMs > 0) {
+        if (combatState.isShooting && channel && !chargeFiredRef.current) {
+          chargeTimerRef.current = Math.min(
+            chargeTimeMs,
+            chargeTimerRef.current + safeDelta * 1000,
+          );
+          window.dispatchEvent(
+            new CustomEvent("weapon-charge", {
+              detail: chargeTimerRef.current / chargeTimeMs,
+            }),
+          );
+          if (
+            chargeTimerRef.current >= chargeTimeMs &&
+            now - lastShotClient.current >= weapon.fireRate
+          ) {
+            euler.setFromQuaternion(camera.quaternion);
+            channel.emit("shoot", { yaw: euler.y, pitch: euler.x });
+            window.dispatchEvent(new Event("weapon-fired"));
+            lastShotClient.current = now;
+            chargeTimerRef.current = 0;
+            chargeFiredRef.current = true;
+            window.dispatchEvent(
+              new CustomEvent("weapon-charge", { detail: 0 }),
+            );
+          }
+        } else {
+          if (chargeTimerRef.current > 0) {
+            chargeTimerRef.current = 0;
+            window.dispatchEvent(
+              new CustomEvent("weapon-charge", { detail: 0 }),
+            );
+          }
+          if (!combatState.isShooting) {
+            chargeFiredRef.current = false;
+          }
         }
       }
       // handle standard shooting
