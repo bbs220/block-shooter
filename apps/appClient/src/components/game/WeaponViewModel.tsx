@@ -5,7 +5,11 @@ import { useFrame } from "@react-three/fiber";
 import { useGameStore } from "../../stores/useGameStore";
 import { useAppStore } from "../../stores/useAppStore";
 import { modelsBank, weaponModelsBank } from "../../utils/assetPaths";
-import { WEAPON_BLUEPRINTS, type WeaponId } from "@block-shooter/shared";
+import {
+  COSMETICS_CATALOG,
+  WEAPON_BLUEPRINTS,
+  type WeaponId,
+} from "@block-shooter/shared";
 import { loadLocalLoadout } from "../../utils/loadout";
 import {
   playProceduralReloadSound,
@@ -280,12 +284,24 @@ export default function WeaponViewModel({
     );
   });
 
-  // keep viewmodel meshes in a high render order so they never clip into world geometry
+  // keep viewmodel meshes in a high render order and apply equipped skin tint
   useEffect(() => {
     if (!cloneRef.current) return;
+    const saved = loadLocalLoadout();
+    const skin = COSMETICS_CATALOG.find(
+      (c) => c.id === saved.weaponSkin && c.category === "weapon_skin",
+    );
+    const tint =
+      skin && skin.id !== "skin_matte" ? skin.colorHex : undefined;
+
     cloneRef.current.traverse((child) => {
       if (child instanceof Mesh) {
         child.renderOrder = 100;
+        if (tint && child.material && "color" in child.material) {
+          const cloned = child.material.clone();
+          cloned.color.set(tint);
+          child.material = cloned;
+        }
       }
     });
   }, [currentWeapon, scene]);
