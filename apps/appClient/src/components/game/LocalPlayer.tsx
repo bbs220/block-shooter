@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { useGameStore } from "../../stores/useGameStore";
 import { useAppStore } from "../../stores/useAppStore";
 import {
+  BLUEPRINT_STATS,
   GRAVITY,
   WEAPONS,
   PLAYER_CONFIG,
@@ -445,7 +446,13 @@ const LocalPlayer = () => {
     // combat state
     const currentAmmo = me?.ammo ?? 0;
     if (me && !me.isDead && !me.isReloading && currentAmmo > 0) {
-      const weapon = WEAPONS[me.currentWeapon];
+      const saved = loadLocalLoadout();
+      const activeBpId =
+        me.currentWeapon === "pistol"
+          ? saved.secondaryBlueprint
+          : (saved.primaryBlueprint ?? me.blueprintId);
+      const weapon =
+        (activeBpId && BLUEPRINT_STATS[activeBpId]) || WEAPONS[me.currentWeapon];
 
       // burst override: If we are in the middle of a burst, finish it
       if (burstShotsLeft.current > 0) {

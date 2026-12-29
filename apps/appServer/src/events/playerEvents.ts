@@ -399,7 +399,9 @@ export function handleReload(id: string) {
   const player = players.get(id);
   if (!player || player.isDead || player.isReloading) return;
 
-  const weapon = WEAPONS[player.currentWeapon];
+  const weapon =
+    (player.blueprintId && BLUEPRINT_STATS[player.blueprintId]) ||
+    WEAPONS[player.currentWeapon];
   if (player.ammo === weapon.magSize) return;
 
   player.isReloading = true;
