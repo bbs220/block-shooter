@@ -2,12 +2,15 @@ import { useEffect, useRef } from "react";
 import { Clone, useGLTF } from "@react-three/drei";
 import { Group, MathUtils, Mesh, Object3D, Vector3 } from "three";
 import { useFrame } from "@react-three/fiber";
-import useSound from "use-sound";
 import { useGameStore } from "../../stores/useGameStore";
 import { useAppStore } from "../../stores/useAppStore";
-import { modelsBank, soundBank, weaponModelsBank } from "../../utils/assetPaths";
+import { modelsBank, weaponModelsBank } from "../../utils/assetPaths";
 import { WEAPON_BLUEPRINTS, type WeaponId } from "@block-shooter/shared";
 import { loadLocalLoadout } from "../../utils/loadout";
+import {
+  playProceduralReloadSound,
+  playProceduralWeaponSound,
+} from "../../utils/proceduralAudio";
 import { combatState } from "../../utils/inputStates";
 import {
   useEquipAnimation,
@@ -159,18 +162,10 @@ export default function WeaponViewModel({
   const magNodeRef = useRef<Object3D | null>(null);
   const originalMagPos = useRef(new Vector3());
 
-  // resolve dynamic sound urls based on current weapon state
-  const fireSoundUrl =
-    soundBank[`${currentWeapon}Fire`] || soundBank.assaultRifleFire;
-  const reloadSoundUrl =
-    soundBank[`${currentWeapon}Reload`] || soundBank.assaultRifleReload;
-
-  // initialize local player sounds dynamically
+  // initialize local player volume settings
   const masterVolume = useAppStore((state) => state.settings.masterVolume);
   const sfxVolume = useAppStore((state) => state.settings.sfxVolume);
   const gunVolume = masterVolume * sfxVolume;
-  const [playShoot] = useSound(fireSoundUrl, { volume: gunVolume });
-  const [playReload] = useSound(reloadSoundUrl, { volume: gunVolume });
 
   // expose live muzzle world position reader for zero lag tracers
   useEffect(() => {
@@ -191,22 +186,23 @@ export default function WeaponViewModel({
     };
   }, []);
 
-  // trigger shoot sound on global fire event
+  // trigger procedural shoot sound on global fire event
   useEffect(() => {
     const onShoot = () => {
-      playShoot();
+      const cat = activeBlueprint?.category ?? "Assault Rifle";
+      playProceduralWeaponSound(cat, gunVolume);
     };
 
     window.addEventListener("weapon-fired", onShoot);
     return () => window.removeEventListener("weapon-fired", onShoot);
-  }, [playShoot]);
+  }, [activeBlueprint?.category, gunVolume]);
 
-  // trigger reload sound when reloading state updates
+  // trigger procedural reload sound when reloading state updates
   useEffect(() => {
     if (isReloading) {
-      playReload();
+      playProceduralReloadSound(gunVolume);
     }
-  }, [isReloading, playReload]);
+  }, [isReloading, gunVolume]);
 
   // find and store the magazine mesh for reload animations
   useEffect(() => {
