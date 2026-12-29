@@ -3,7 +3,17 @@ import * as THREE from "three";
 import { DEFAULT_CAPTURE_POINTS, MAPS } from "@block-shooter/shared";
 import { useGameStore } from "../../stores/useGameStore";
 import arenaVert from "../../shaders/arena.vert.glsl?raw";
-import arenaFrag from "../../shaders/arena.frag.glsl?raw";
+import courtyardFrag from "../../shaders/courtyard.frag.glsl?raw";
+import crossfireFrag from "../../shaders/crossfire.frag.glsl?raw";
+import stacksFrag from "../../shaders/stacks.frag.glsl?raw";
+import monolithFrag from "../../shaders/monolith.frag.glsl?raw";
+
+const MAP_SHADERS: Record<string, string> = {
+  courtyard: courtyardFrag,
+  crossfire: crossfireFrag,
+  stacks: stacksFrag,
+  monolith: monolithFrag,
+};
 
 const DEFAULT_MAP_ID = "courtyard";
 
@@ -69,9 +79,10 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
   const palette = MAP_PALETTES[resolvedMapId] || MAP_PALETTES.courtyard;
 
   const { floorMat, wallMat, coverMat } = useMemo(() => {
+    const fragmentShader = MAP_SHADERS[resolvedMapId] || courtyardFrag;
     const fMat = new THREE.ShaderMaterial({
       vertexShader: arenaVert,
-      fragmentShader: arenaFrag,
+      fragmentShader,
       uniforms: {
         uBaseColor: { value: new THREE.Color(palette.floorBase) },
         uGridColor: { value: new THREE.Color(palette.grid) },
@@ -79,14 +90,13 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
         uGridScale: { value: 2.0 },
         uIsFloor: { value: 1.0 },
         uIsCover: { value: 0.0 },
-        uPattern: { value: palette.pattern },
         uMotifShift: { value: new THREE.Vector2(...palette.motifShift) },
         uMotifScale: { value: palette.motifScale },
       },
     });
     const wMat = new THREE.ShaderMaterial({
       vertexShader: arenaVert,
-      fragmentShader: arenaFrag,
+      fragmentShader,
       uniforms: {
         uBaseColor: { value: new THREE.Color(palette.wallBase) },
         uGridColor: { value: new THREE.Color(palette.grid) },
@@ -94,14 +104,13 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
         uGridScale: { value: 2.0 },
         uIsFloor: { value: 0.0 },
         uIsCover: { value: 0.0 },
-        uPattern: { value: palette.pattern },
         uMotifShift: { value: new THREE.Vector2(...palette.motifShift) },
         uMotifScale: { value: palette.motifScale },
       },
     });
     const cMat = new THREE.ShaderMaterial({
       vertexShader: arenaVert,
-      fragmentShader: arenaFrag,
+      fragmentShader,
       uniforms: {
         uBaseColor: { value: new THREE.Color(palette.wallBase) },
         uGridColor: { value: new THREE.Color(palette.grid) },
@@ -109,13 +118,12 @@ const ArenaGeometry = ({ mapId }: ArenaGeometryProps = {}) => {
         uGridScale: { value: 2.0 },
         uIsFloor: { value: 0.0 },
         uIsCover: { value: 1.0 },
-        uPattern: { value: palette.pattern },
         uMotifShift: { value: new THREE.Vector2(...palette.motifShift) },
         uMotifScale: { value: palette.motifScale },
       },
     });
     return { floorMat: fMat, wallMat: wMat, coverMat: cMat };
-  }, [palette]);
+  }, [palette, resolvedMapId]);
 
   useEffect(() => {
     return () => {
