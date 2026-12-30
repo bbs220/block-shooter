@@ -79,13 +79,6 @@ const PrivacyPage = () => {
             </p>
           </section>
         </div>
-
-        <Link
-          to="/terms"
-          className="text-xs font-black uppercase tracking-widest text-gray-400 hover:text-white w-fit"
-        >
-          View Terms of Service â†’
-        </Link>
       </div>
     </AppShell>
   );
