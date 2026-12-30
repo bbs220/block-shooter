@@ -3,6 +3,7 @@ import type { WeaponId } from "./weapons.js";
 
 export type CareerSummary = {
   kills: number;
+  elims?: number;
   deaths: number;
   wins: number;
   losses: number;
@@ -29,6 +30,7 @@ export type MatchHistoryItem = {
   blueScore: number;
   winnerTeam: TeamType;
   kills: number;
+  elims?: number;
   deaths: number;
   damageDealt: number;
   shotsFired: number;
@@ -50,6 +52,7 @@ export type LeaderboardEntry = {
   callsign: string;
   isAnonymous: boolean;
   kills: number;
+  elims?: number;
   deaths: number;
   wins: number;
   losses: number;

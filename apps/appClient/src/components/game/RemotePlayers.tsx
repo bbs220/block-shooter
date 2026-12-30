@@ -90,8 +90,10 @@ export const HoverBotModel = ({
   const rightArmRef = useRef<THREE.Group>(null);
   const hoverRootRef = useRef<THREE.Group>(null);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { nodes, materials } = useGLTF(modelsBank.robot) as any;
+  const { nodes, materials } = useGLTF(modelsBank.robot) as unknown as {
+    nodes: Record<string, THREE.Mesh>;
+    materials: Record<string, THREE.MeshStandardMaterial>;
+  };
 
   useFrame((_state, delta) => {
     // clamp pitch to max 85 degrees to prevent neck snapping

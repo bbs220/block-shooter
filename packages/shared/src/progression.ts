@@ -29,6 +29,7 @@ export type MilestoneProgress = {
 export function calculateTotalXp(summary: CareerSummary): number {
   return (
     summary.kills * XP_RULES.kill +
+    (summary.elims ?? 0) * XP_RULES.elim +
     summary.wins * XP_RULES.win +
     summary.matchesPlayed * XP_RULES.matchPlayed +
     summary.shotsHit * XP_RULES.hit

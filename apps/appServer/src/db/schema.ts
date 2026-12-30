@@ -73,6 +73,7 @@ export const playerSettings = pgTable("player_settings", {
 export const playerStats = pgTable("player_stats", {
   userId: text("user_id").primaryKey(),
   kills: integer("kills").notNull().default(0),
+  elims: integer("elims").notNull().default(0),
   deaths: integer("deaths").notNull().default(0),
   wins: integer("wins").notNull().default(0),
   losses: integer("losses").notNull().default(0),
