@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { FileText } from "lucide-react";
 import AppShell from "../layout/AppShell";
 
@@ -75,13 +74,6 @@ const TermsPage = () => {
             </p>
           </section>
         </div>
-
-        <Link
-          to="/privacy"
-          className="text-xs font-black uppercase tracking-widest text-gray-400 hover:text-white w-fit"
-        >
-          View Privacy Policy â†’
-        </Link>
       </div>
     </AppShell>
   );
