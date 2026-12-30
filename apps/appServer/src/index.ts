@@ -673,6 +673,15 @@ async function startServer() {
           p.isDead = false;
           p.kills = 0;
           p.deaths = 0;
+          p.matchJoinedAt = Date.now();
+          p.matchShotsFired = 0;
+          p.matchShotsHit = 0;
+          p.matchDamageDealt = 0;
+          p.matchWeaponStats = {
+            assaultRifle: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
+            pistol: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
+            burstRifle: { kills: 0, shotsFired: 0, shotsHit: 0, damageDealt: 0 },
+          };
         });
         io.emit("match_reset");
       }
@@ -738,11 +747,14 @@ async function startServer() {
         // flush completed match stats atomically for authenticated players
         const nowMs = Date.now();
         const winnerTeam =
-          matchData.teamScores.red > matchData.teamScores.blue
-            ? "red"
-            : matchData.teamScores.blue > matchData.teamScores.red
-              ? "blue"
-              : "none";
+          matchData.mode === "ffa" || matchData.mode === "gun_game"
+            ? (Array.from(players.values()).sort((a, b) => b.kills - a.kills)[0]
+                ?.team ?? "none")
+            : matchData.teamScores.red > matchData.teamScores.blue
+              ? "red"
+              : matchData.teamScores.blue > matchData.teamScores.red
+                ? "blue"
+                : "none";
         const participants = Array.from(players.values())
           .filter((p) => Boolean(p.userId))
           .map((p) => ({
@@ -798,7 +810,7 @@ async function startServer() {
           matchData.timeRemaining = 240;
           matchData.teamScores = { red: 0, blue: 0 };
 
-          const modes: (typeof GAME_MODE_IDS)[number][] = ["tdm"];
+          const modes: (typeof GAME_MODE_IDS)[number][] = [...GAME_MODE_IDS];
           matchData.mode = modes[Math.floor(Math.random() * modes.length)];
           logger.info(
             `server selected new mode: ${matchData.mode.toUpperCase()}`,

@@ -1,0 +1,128 @@
+[
+  {
+    "version": "v0.3.0",
+    "date": "Dec 29, 2026",
+    "tag": "LATEST",
+    "sections": [
+      {
+        "title": "Audio, Cosmetics & Persistence",
+        "items": [
+          "Switched all weapon firing and reload sounds to procedural Web Audio API synthesis (removed old unused .mp3 assets including thunder.mp3)",
+          "Added burst (SLAB-9 TAC) and auto (SLAB-9 OPS) pistol variants",
+          "Added per-category viewmodel alignment and remote player blueprint models",
+          "Applied equipped weapon skin color tinting in-match via WeaponViewModel",
+          "Added Drizzle-backed GET/PUT /api/loadout persistence with relaxed validation"
+        ]
+      },
+      {
+        "title": "Maps, Shaders & Visuals",
+        "items": [
+          "Replaced dark skyboxes/Environment with procedural Drei Sky and hemisphere lighting",
+          "Split monolithic arena shader into 4 dedicated fragment shaders: courtyard, crossfire, stacks, and monolith",
+          "Added matte Graphic Realism palettes and fixed BulletDecals depth occlusion"
+        ]
+      },
+      {
+        "title": "Fixes & Performance",
+        "items": [
+          "Synced ArenaGeometry and LocalPlayer physics live from useGameStore.mapId",
+          "Fixed ReferenceError on maxBoundX in LocalPlayer and guarded camera.updateProjectionMatrix()",
+          "Removed per-frame THREE.Color allocation in BulletTracers",
+          "Hardened server match-end map-vote fail-safe and reset player stats cleanly",
+          "Switched PrimaryCanvas shadows from variance to standard PCF",
+          "Capped calculateLevelProgress at MAX_PLAYER_LEVEL (100) and fixed solo-mode winnerTeam assignment",
+          "Added elims to Drizzle schema, CareerSummary types, and calculateTotalXp",
+          "Enabled full mode rotation on post-match reset and replaced as any in RemotePlayers GLTF typing"
+        ]
+      }
+    ]
+  },
+  {
+    "version": "v0.2.0",
+    "date": "Dec 29, 2026",
+    "tag": "PREVIOUS",
+    "sections": [
+      {
+        "title": "Weapon Feel & VFX",
+        "items": [
+          "Split dedicated instanced VFX components: FlamethrowerVFX, RailgunVFX (with cyan sparks), FusionRifleVFX (with lime sparks), ShotgunVFX (6-pellet burst), and BulletTracers",
+          "Disabled gunshot muzzle flash on Flamethrower, Railgun, and Fusion Rifle",
+          "Set recoil to 0 on Fusion Rifle (ARC-5), Railgun (RAIL-01), and Flamethrower (PYRE-01)",
+          "Added Destiny-style hold-to-charge firing for Fusion Rifle (550ms) and Railgun (850ms) with live charge bar under the crosshair",
+          "Switched local tracers to straight non-raycasted lines locked to the live muzzle anchor"
+        ]
+      },
+      {
+        "title": "Reticles & Mechanics",
+        "items": [
+          "Added class-specific reticles in CrosshairUI (Shotgun ring, Sniper/Railgun cross, Fusion diamond, Flamethrower arc, Burst 3-tick, Pistol 2-tick, AR/SMG 4-tick)",
+          "Synced reload spinner duration directly to each weapon blueprint's reloadTime",
+          "Added shotgun 6-pellet cone spread and flamethrower cone spread in server handleShoot",
+          "Synced BLUEPRINT_STATS into client firing loop and server handleReload",
+          "Fixed pistol crosshair misalignment and switched pointer lock to explicit ref + event"
+        ]
+      },
+      {
+        "title": "Progression, Auth & Polish",
+        "items": [
+          "Cleared full localStorage/sessionStorage on guest sign-out",
+          "Expanded progression.test.ts to cover blueprints, defaults, and mode helpers (17 tests passing)"
+        ]
+      }
+    ]
+  },
+  {
+    "version": "v0.1.0",
+    "date": "Dec 28, 2026",
+    "tag": "PREVIOUS",
+    "sections": [
+      {
+        "title": "Weapons & Loadout",
+        "items": [
+          "Added BLUEPRINT_STATS for all 17 weapon blueprints with unique tiered stats",
+          "Rebuilt LoadoutPage with 2 active slots and horizontal unlocked primary/secondary strips",
+          "Added 3-tone Marathon SVG WeaponIcon component for all 9 weapon categories",
+          "Added Rarity / Unlocked / A-Z sorting with asc/desc arrows to ShopPage",
+          "Synced blueprintId across server handleShoot and client WeaponViewModel"
+        ]
+      },
+      {
+        "title": "Gameplay & Combat",
+        "items": [
+          "Added instanced world-space bullet tracers and remote muzzle flashes",
+          "Added server-authoritative out-of-combat health regen (20 HP/s after 4s) with red/green 2D vignettes",
+          "Added walkable box roof prediction (getFloorHeightAt) and viewmodel depth-clear to stop wall clipping",
+          "Added directional scroll lock and wall/player-free spawn clearance"
+        ]
+      },
+      {
+        "title": "Modes, Maps & Bots",
+        "items": [
+          "Added isTeamMode / isSoloMode helpers in shared",
+          "Updated scoreboard & match timer with Blue-left / Red-right layout and map name",
+          "Added end-of-match winner banner to MapVoteUI with countdown fail-safe",
+          "Gave bots random guest names and split ctp bots into half objective / half gunplay",
+          "Removed arena_01 (Test Map) in both dev and prod"
+        ]
+      },
+      {
+        "title": "UI, Audio & Typography",
+        "items": [
+          "Switched fonts to IBM Plex Mono (main) and Barlow Condensed (display), removed Inter",
+          "Renamed HubLayout to AppShell and added persistent looping hubMusic across hub routes",
+          "Added global delegated UI click/hover sounds (skipping disabled items) and 24-bar GSAP HubWaveform",
+          "Categorized SettingsPage with custom sliders, Master/SFX/Music volume (MUTED at 0%), keybind remapping, Render Scale (0.1-1.0), Neutral/ACES/Reinhard/Cineon tone mapping, and chat toggle",
+          "Added RouteErrorPage, /privacy, /terms, favicon.ico, apple-touch-icon.png, and Marathon vector motif shader"
+        ]
+      },
+      {
+        "title": "Tooling & Tests",
+        "items": [
+          "Expanded npm run lint to cover all 3 workspaces (appClient, appServer, @block-shooter/shared)",
+          "Hoisted single drizzle-orm copy to repo root",
+          "Expanded progression.test.ts covering blueprints, defaults, and mode helpers (17 tests passing)"
+        ]
+      }
+    ]
+  }
+]

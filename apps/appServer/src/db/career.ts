@@ -44,6 +44,7 @@ export async function runCareerMigrations(): Promise<void> {
       CREATE TABLE IF NOT EXISTS player_stats (
         user_id TEXT PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
         kills INTEGER NOT NULL DEFAULT 0,
+        elims INTEGER NOT NULL DEFAULT 0,
         deaths INTEGER NOT NULL DEFAULT 0,
         wins INTEGER NOT NULL DEFAULT 0,
         losses INTEGER NOT NULL DEFAULT 0,
@@ -107,6 +108,7 @@ export type MatchParticipantFlush = {
   userId: string;
   team: "red" | "blue";
   kills: number;
+  elims?: number;
   deaths: number;
   shotsFired: number;
   shotsHit: number;
@@ -162,11 +164,13 @@ export async function recordMatchResults(
         won,
       });
 
+      const elims = p.elims ?? 0;
       await tx
         .insert(playerStats)
         .values({
           userId: p.userId,
           kills: p.kills,
+          elims,
           deaths: p.deaths,
           wins: won ? 1 : 0,
           losses: lost ? 1 : 0,
@@ -181,6 +185,7 @@ export async function recordMatchResults(
           target: playerStats.userId,
           set: {
             kills: sql`${playerStats.kills} + ${p.kills}`,
+            elims: sql`${playerStats.elims} + ${elims}`,
             deaths: sql`${playerStats.deaths} + ${p.deaths}`,
             wins: sql`${playerStats.wins} + ${won ? 1 : 0}`,
             losses: sql`${playerStats.losses} + ${lost ? 1 : 0}`,
@@ -234,6 +239,7 @@ export async function recordMatchResults(
 export async function getPlayerCareer(userId: string): Promise<CareerResponse> {
   const emptySummary = {
     kills: 0,
+    elims: 0,
     deaths: 0,
     wins: 0,
     losses: 0,
@@ -251,6 +257,7 @@ export async function getPlayerCareer(userId: string): Promise<CareerResponse> {
   const [summaryRow] = await db
     .select({
       kills: playerStats.kills,
+      elims: playerStats.elims,
       deaths: playerStats.deaths,
       wins: playerStats.wins,
       losses: playerStats.losses,
@@ -317,6 +324,7 @@ export async function getPlayerCareer(userId: string): Promise<CareerResponse> {
 
 let leaderboardCache: {
   expiresAt: number;
+  limit: number;
   data: LeaderboardResponse;
 } | null = null;
 
@@ -330,9 +338,12 @@ export async function getLeaderboard(
   if (
     leaderboardCache &&
     leaderboardCache.expiresAt > now &&
-    leaderboardCache.data.entries.length <= safeLimit
+    leaderboardCache.limit >= safeLimit
   ) {
-    return leaderboardCache.data;
+    return {
+      ...leaderboardCache.data,
+      entries: leaderboardCache.data.entries.slice(0, safeLimit),
+    };
   }
 
   if (!pool) {
@@ -397,6 +408,7 @@ export async function getLeaderboard(
 
   leaderboardCache = {
     expiresAt: now + 30_000,
+    limit: safeLimit,
     data,
   };
 

@@ -3,6 +3,7 @@ import {
   BLUEPRINT_STATS,
   COSMETICS_CATALOG,
   DEFAULT_LOADOUT,
+  MAX_PLAYER_LEVEL,
   UNLOCKABLE_WEAPONS,
   WEAPON_BLUEPRINTS,
   calculateLevelProgress,
@@ -34,6 +35,16 @@ describe("progression & unlocks", () => {
     expect(progress.level).toBeGreaterThanOrEqual(1);
     expect(progress.progressPct).toBeGreaterThanOrEqual(0);
     expect(progress.progressPct).toBeLessThanOrEqual(100);
+  });
+
+  it("caps level progress at MAX_PLAYER_LEVEL and handles zero XP", () => {
+    const zero = calculateLevelProgress(0);
+    expect(zero.level).toBe(1);
+    expect(zero.progressPct).toBe(0);
+
+    const maxed = calculateLevelProgress(999_999_999);
+    expect(maxed.level).toBe(MAX_PLAYER_LEVEL);
+    expect(maxed.progressPct).toBe(100);
   });
 
   it("evaluates milestones against career summary", () => {
