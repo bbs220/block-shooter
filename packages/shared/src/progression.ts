@@ -1,4 +1,5 @@
 import type { CareerSummary, WeaponCareerStat } from "./careerTypes.js";
+import { MAX_PLAYER_LEVEL } from "./cosmetics.js";
 
 export const XP_RULES = {
   kill: 50,
@@ -40,7 +41,7 @@ export function calculateLevelProgress(totalXp: number): LevelProgress {
   let remaining = Math.max(0, Math.floor(totalXp));
   let required = 500 * level;
 
-  while (remaining >= required) {
+  while (level < MAX_PLAYER_LEVEL && remaining >= required) {
     remaining -= required;
     level += 1;
     required = 500 * level;
@@ -49,9 +50,12 @@ export function calculateLevelProgress(totalXp: number): LevelProgress {
   return {
     level,
     totalXp: Math.max(0, Math.floor(totalXp)),
-    currentLevelXp: remaining,
+    currentLevelXp: level >= MAX_PLAYER_LEVEL ? required : remaining,
     nextLevelXp: required,
-    progressPct: Math.min(100, Math.round((remaining / required) * 100)),
+    progressPct:
+      level >= MAX_PLAYER_LEVEL
+        ? 100
+        : Math.min(100, Math.round((remaining / required) * 100)),
   };
 }
 
